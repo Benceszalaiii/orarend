@@ -67,6 +67,23 @@ fekvő lapra is kinyomtatható.
   telítettséget a kód számolja ki úgy, hogy minden szín beleférjen az sRGB-be.
   Belépve a „Felület" is választható: a beépített **Mandarin** (mandarinpapír,
   Black Iris tinta — `lib/builtin-presets.ts`) vagy egy tweakcn-preset.
+- **Beágyazás** (`/embed`). A heti rács más oldalba is betehető iframe-ként,
+  a lap kerete (fejléc, közlemények, szinkronok, telepítési tipp) nélkül. A
+  befogadó a címben (`?class=13C`, `?teacher=`, `?classroom=`, `week`, `theme`,
+  `toolbar=0`, `themePicker=0`, `origin`, `changes`) és élőben `postMessage`-dzsel
+  mondja meg, mit mutasson, és **óraváltozásokat** is ráhúzhat: elmaradó
+  (áthúzva marad), módosult (terem, tanár, tárgy) és új órákat — a kártyán
+  mindegyik jelölve van. Visszafelé `ready`, `view`, `resize` (automatikus
+  magasság), `lesson-click`, `theme` és `error` üzenetet kap. A rácsban
+  téma-választó is van. A magában álló csoportbontott óra beágyazva a teljes
+  oszlopot kapja (az `/orarend` fél oszlopa helyett); ahol két csoport órája
+  egyszerre fut, azok fél-fél szélességben állnak. A változások csak az
+  iframe-ben élnek; a beágyazott
+  rács semmit nem ír a látogató böngészőjébe, és nem számít a használati
+  statisztikába. Egysoros beágyazás: `<script src="/embed.js">` +
+  `JedlikOrarend.mount("#elem", { class: "13C" })`. A szerződés a
+  `src/lib/embed.ts`-ben van; a fejlesztőknek szóló leírás a `/docs` lapon
+  (sehonnan nincs rá link, és `noindex`).
 - **Nyomtatás.** `@page { size: A4 landscape }`, saját világos palettával, ami
   megtartja a tantárgyak színeit: a szín itt információ, nem dekoráció.
 - **Megnevezett hibák.** Az órarend adatai nem a mieink, ezért minden hibafajtának
@@ -391,6 +408,8 @@ src/
     valtozasok/    változások listája
     belepes/       opcionális iskolai belépés
     adatvedelem/   adatvédelmi tájékoztató
+    embed/         a beágyazható heti rács (iframe, `postMessage`)
+    docs/          a beágyazás leírása — sehonnan nincs rá link, `noindex`
     admin/         üzemeltetői pult (isAdmin): felhasználók, statisztika, közlemények
     api/auth/      bejelentkezés és passkey-végpontok
     api/beallitasok/ beállítás-szinkron végpontok
@@ -409,6 +428,7 @@ src/
     changelog.ts        a Változások lap bejegyzései
     timetable.ts        API-kliens, típusok, hibafajták
     timetable-merge.ts  ütközések klaszterezése, csoportbontás feloldása
+    embed.ts            a beágyazás szerződése: cím, üzenetek, óraváltozások
     hall-duty.ts        folyosóügyeleti beosztás, terület szerint csoportosítva
     dualis.ts           A/B hét-jelölés → munkahelyi vagy iskolai nap
     accent.ts           tantárgy neve → a 12 kiemelőszín egyike

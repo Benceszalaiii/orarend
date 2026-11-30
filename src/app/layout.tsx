@@ -8,6 +8,7 @@ import { Announcements } from "@/components/announcements";
 import { AppearanceScript } from "@/components/appearance/appearance-script";
 import { ThemeStyle } from "@/components/appearance/theme-style";
 import { CalendarSync } from "@/components/calendar-sync";
+import { OutsideEmbed } from "@/components/chrome/outside-embed";
 import { PrefsSync } from "@/components/prefs-sync";
 import { AddToHomeScreen } from "@/components/pwa/add-to-home-screen";
 import { PushSync } from "@/components/pwa/push-sync";
@@ -51,12 +52,23 @@ export const metadata: Metadata = {
   description:
     "A Győri SZC Jedlik Ányos technikum órarendje osztályokra, csoportbontásokra és duális hetekre bontva.",
   applicationName: "Jedlik Info",
-  //* Telepítve iOS-en teljes képernyős alkalmazásként fut; a fekete áttetsző
-  //* státuszsáv a `viewport-fit=cover`-rel együtt ér valamit.
+  //* Telepítve iOS-en teljes képernyős alkalmazásként fut.
+  //*
+  //! `default`, NEM `black-translucent` (JDLK-46). Áttetsző státuszsávnál a lap
+  //! a sáv ALÁ fut, és az iOS 26.1 óta — iOS 27-en még erősebben — a rendszer
+  //! egy saját, színátmenetes elmosást rajzol a lap tetejére, a státuszsáv
+  //! alatt még ~35 pt-nyit: pont a ragadó fejlécre és a gombjaira. Ezt CSS-ből
+  //! vagy metából kikapcsolni nem lehet. `default`-tal a lap a sáv ALATT
+  //! kezdődik, a sávot a `themeColor` színezi (világos és sötét módban is), és
+  //! az elmosásnak nincs mit eltakarnia.
+  //*
+  //! A STÍLUST AZ iOS TELEPÍTÉSKOR JEGYZI MEG: a már telepített példányokon
+  //! az elmosás addig marad, amíg az alkalmazást nem törlik és adják újra a
+  //! Főképernyőhöz.
   appleWebApp: {
     capable: true,
     title: "Jedlik Info",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
   formatDetection: { telephone: false },
 };
@@ -138,12 +150,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
         {/*//! AZ ÜZEMELTETŐ KÖZLEMÉNYEI (`/admin`). A tartalom ELŐTT, hogy a sáv
             //! a lap tetején álljon; a buborék és a teljes lapos hiba `fixed`. */}
-        <Announcements />
+        {/*//! Az `/embed` (idegen oldalba ágyazott rács) keret nélkül fut: se
+            //! közlemény, se szinkron, se telepítési tipp (`OutsideEmbed`). */}
+        <OutsideEmbed>
+          <Announcements />
+        </OutsideEmbed>
 
         {children}
 
-        <RegisterSW />
-        {/*//! A BEÁLLÍTÁS-SZINKRON MOTORJA. Nem rajzol semmit; azért ül a
+        <OutsideEmbed>
+          <RegisterSW />
+          {/*//! A BEÁLLÍTÁS-SZINKRON MOTORJA. Nem rajzol semmit; azért ül a
             //! gyökérben, mert a lap MINDEN nézetéből lehet beállítást
             //! módosítani, és mindegyiket ugyanaz a kör kell hogy felvigye.
             //*
@@ -153,8 +170,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             //! kliense összevonja őket), és pár száz bájt — ezért fér bele.
             //! Aki nincs bejelentkezve, annál ezen az egy kérésen túl semmi nem
             //! történik: se szinkron, se további hálózati forgalom. */}
-        <PrefsSync />
-        {/*//! A NAPTÁR-LINK FRISSEN TARTÁSA. Ugyanaz a helye és ugyanaz az
+          <PrefsSync />
+          {/*//! A NAPTÁR-LINK FRISSEN TARTÁSA. Ugyanaz a helye és ugyanaz az
             //! indoka, mint a beállítás-szinkronnak: a csoportbontás-döntés a lap
             //! MINDEN nézetéből átállítható (a rácson, a kártyán, a `/ma`
             //! paneljén), a naptár-feliratkozásnak viszont mindegyikről tudnia
@@ -164,15 +181,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             //! AKI NEM KÉRT NAPTÁR-LINKET, ANNÁL EGYETLEN KÉRÉST SEM INDÍT: a
             //! kör első lépése egy `localStorage`-olvasás, és üres tárolónál
             //! azonnal visszatér. */}
-        <CalendarSync />
-        {/*//! AZ ÉRTESÍTÉS IS A RÁCS DÖNTÉSEIVEL SZÓL. Ugyanaz az indok, mint a
+          <CalendarSync />
+          {/*//! AZ ÉRTESÍTÉS IS A RÁCS DÖNTÉSEIVEL SZÓL. Ugyanaz az indok, mint a
             //! naptárnál: a duális nap és a csoportbontás bárhol átállítható,
             //! és a szervernek mindegyikről tudnia kell. Aki nem kapcsolta be
             //! az értesítéseket, annál egyetlen kérést sem indít. */}
-        <PushSync />
-        {/*//* A telepítés tippje csak iOS-en, csak egyszer — a döntést maga a
+          <PushSync />
+          {/*//* A telepítés tippje csak iOS-en, csak egyszer — a döntést maga a
             //* komponens hozza meg (lásd `lib/a2hs.ts`). */}
-        <AddToHomeScreen />
+          <AddToHomeScreen />
+        </OutsideEmbed>
         <SpeedInsights />
         <Analytics />
       </body>

@@ -92,3 +92,34 @@ holiday). This site did not cause these; retry later if `retryable` is true.
 - [Free rooms](https://jedlik.info/teremkereso)
 - [Subjects](https://jedlik.info/tantargyak): who teaches a subject, and to which classes (`?tantargy=Fizika`)
 - [Hall duty](https://jedlik.info/ugyelet)
+
+## Embedding the timetable
+
+The week grid can be embedded in another site as an iframe at
+`https://jedlik.info/embed`. Only this route may be framed by other sites.
+
+- One subject: `?class=13C`, `?teacher=AA` or `?classroom=102` (the default is 13C).
+- Optional: `&week=YYYY-MM-DD` (any day in the week), `&theme=light|dark|auto`,
+  `&toolbar=0` (hide the week stepper and theme picker), `&themePicker=0`,
+  `&origin=https://host.example` (accept and send messages only to that origin),
+  `&changes=<URL-encoded JSON array>`.
+- Helper script: `<script src="https://jedlik.info/embed.js">`, then
+  `JedlikOrarend.mount("#el", { class: "13C" })`. It returns
+  `{ set(config), setChanges(list), on(type, fn), destroy(), iframe }` and
+  sizes the iframe to its content.
+- Live control: `postMessage({ source: "jedlik-orarend", type: "set", config }, "https://jedlik.info")`,
+  where `config` is a partial `{ class | teacher | classroom, week, theme, toolbar, themePicker, changes }`.
+  `changes` replaces the whole list (max 200 items, message max 64 KB).
+- Lesson changes (display only, shown with a visible mark on the card):
+  `{ type: "cancel", match, note? }`, `{ type: "update", match, set: { subject?, subjectShort?, teacher?, teacherShort?, room? }, note? }`,
+  `{ type: "add", date, period? | start + end, subject, subjectShort?, teacher?, teacherShort?, room?, note? }`.
+  `match` is `{ date: "YYYY-MM-DD", period?: number, start?: "HH:MM", subject?: string }`;
+  without `period` and `start` it matches every lesson that day.
+- Messages out (all with `source: "jedlik-orarend"`): `ready`, `view`
+  `{ kind, subject, weekStart }`, `resize` `{ height }`, `lesson-click`
+  `{ lesson }`, `theme` `{ theme }`, `error` `{ kind, message }`.
+- Layout: a split-group lesson with no other group running at the same time
+  fills the whole day column in the embed; lessons that run at the same time
+  sit side by side at half width.
+- Changes stay inside the iframe: they are never sent to this server, and the
+  embed stores nothing in the visitor's browser.

@@ -239,6 +239,27 @@ describe("appearanceScript", () => {
     expect(() => new Function(appearanceScript())).not.toThrow();
   });
 
+  test("beágyazva a cím témája erősebb a tároltnál", () => {
+    const g = globalThis as Record<string, unknown>;
+    g.location = { pathname: "/embed", search: "?class=13C&theme=dark" };
+    try {
+      const root = run({ [THEME_STORAGE_KEY]: "light" }, false);
+      expect(root.classList.contains("dark")).toBe(true);
+      expect(root.dataset.theme).toBe("dark");
+      g.location = { pathname: "/embed", search: "?theme=auto" };
+      expect(run({ [THEME_STORAGE_KEY]: "light" }, true).dataset.theme).toBe(
+        "system",
+      );
+      //* Más lapon a `?theme=` semmit nem jelent.
+      g.location = { pathname: "/orarend", search: "?theme=dark" };
+      expect(run({ [THEME_STORAGE_KEY]: "light" }, false).dataset.theme).toBe(
+        "light",
+      );
+    } finally {
+      delete g.location;
+    }
+  });
+
   test("tárolt választás alkalmazása", () => {
     const root = run(
       { [THEME_STORAGE_KEY]: "light", [PALETTE_STORAGE_KEY]: "alkony" },

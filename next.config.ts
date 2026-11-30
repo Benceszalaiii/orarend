@@ -26,6 +26,38 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      //! ─── CSAK AZ `/embed` KERETEZHETŐ BÁRHONNAN ─────────────────────────
+      //! A beágyazott rács dolga, hogy idegen oldalak iframe-jében fusson —
+      //! ezért ott a `frame-ancestors *` KIMONDJA, hogy bárki keretezheti. A
+      //! tartalom nyilvános órarend; a befogadó csak a megjelenítést
+      //! befolyásolhatja, és az is meg van jelölve a rácson (`lib/embed.ts`).
+      //! A lap többi útvonala NEM kapja meg ezt a fejlécet.
+      {
+        source: "/embed",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors *" },
+          { key: "X-Robots-Tag", value: "noindex" },
+        ],
+      },
+      //! A LEÍRÁS (`/docs`) NEM KERESŐBE VALÓ, és SEHONNAN NINCS RÁ LINK —
+      //! a robots.txt-ben sem, mert az nyilvános. A fejléc a `noindex` meta
+      //! mellett a nem-HTML kérőknek is kimondja.
+      {
+        source: "/docs",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      //* A segédszkript: egy óráig gyorsítótárazható, hogy a befogadó oldalak
+      //* ne kérjék le minden betöltéskor, de egy javítás aznap kiérjen.
+      {
+        source: "/embed.js",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "application/javascript; charset=utf-8",
+          },
+          { key: "Cache-Control", value: "public, max-age=3600" },
+        ],
+      },
     ];
   },
   async rewrites() {

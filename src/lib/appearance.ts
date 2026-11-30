@@ -473,10 +473,18 @@ export function applyAppearance(theme: Theme, palette: Palette): void {
 //*
 //* Szándékosan tömör és ES5-es: ez a szkript blokkolja a festést, minden bájt
 //* és minden elemzési lépés a lap első képének a késleltetése.
+//*
+//! A BEÁGYAZOTT RÁCS (`/embed`) TÉMÁJÁT A BEFOGADÓ ADJA (`?theme=`), és az
+//! ERŐSEBB a tárolt választásnál — itt kell eldőlnie, különben az iframe előbb
+//! a látogató saját témájával villanna fel. A tároló olvasása ezért külön
+//! `try`-ban áll: egy idegen oldal keretében a böngésző letilthatja, és attól
+//! még a cím témája érvényes.
 export function appearanceScript(): string {
   return [
-    "(function(){try{",
-    `var s=localStorage,t=s.getItem(${JSON.stringify(THEME_STORAGE_KEY)}),p=s.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)});`,
+    "(function(){try{var t,p;",
+    `try{var s=localStorage;t=s.getItem(${JSON.stringify(THEME_STORAGE_KEY)});p=s.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)})}catch(e){}`,
+    'try{if(location.pathname==="/embed"){var q=new URLSearchParams(location.search).get("theme");if(q==="auto")q="system";',
+    `if(${JSON.stringify(THEMES)}.indexOf(q)>=0)t=q}}catch(e){}`,
     `if(${JSON.stringify(THEMES)}.indexOf(t)<0)t=${JSON.stringify(DEFAULT_THEME)};`,
     `if(${JSON.stringify(PALETTES)}.indexOf(p)<0)p=${JSON.stringify(DEFAULT_PALETTE)};`,
     'var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);',
