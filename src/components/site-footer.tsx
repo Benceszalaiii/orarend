@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, Download, Star } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { BrandLockup } from "@/components/brand/ji-mark";
 import { IosInstallSteps } from "@/components/pwa/add-to-home-screen";
 import {
@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 //! sor apró szöveg pontosan annyi hangsúly, amennyit ér.
 //*
 //! EZÉRT VAN EGY HELYEN. Ezek a hivatkozások eddig szétszórva éltek (az
-//! adatvédelem a `/orarend` jelmagyarázat-buborékában, a telepítés egy
+//! adatvédelem a `/orarend` Infó-buborékában, a telepítés egy
 //! egyszer felbukkanó kártyán), vagy sehol. Ha mindegyiknek külön helyet
 //! keresünk, mindegyik útban lesz valahol. Egy lábléc egyszer kerül útba: a
 //! lap alján, ahol már úgyis vége a tartalomnak.
@@ -36,6 +36,33 @@ import { cn } from "@/lib/utils";
 
 const REPO_URL = "https://github.com/Benceszalaiii/orarend";
 const DEVELOPER = "Szalai Bence";
+const DEVELOPER_URL = "https://benceszalai.hu";
+
+//! A NÉV MINDENHOL HIVATKOZÁS, ÉS MINDENHOL UGYANODA. Ahol a lap kimondja, ki
+//! készítette (lábléc, `/orarend` Infó-buboréka, adatvédelem), ott a név a
+//! készítő saját oldalára visz — egy komponensből, hogy a cím ne szóródjon szét.
+//* A `children` a ragozott alakhoz kell („Szalai Bencéhez"); alapból a név.
+export function DeveloperLink({
+  className,
+  children = DEVELOPER,
+}: {
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <a
+      href={DEVELOPER_URL}
+      target="_blank"
+      rel="noopener"
+      className={cn(
+        "rounded-sm underline decoration-current/30 underline-offset-2 transition-colors hover:text-foreground hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+        className,
+      )}
+    >
+      {children}
+    </a>
+  );
+}
 
 //! A GOOGLE ÁTVISZ MINKET A SAJÁT FELÜLETÉRE — A SAJÁT SZKRIPTJE NÉLKÜL.
 //! A Google ad egy kész, beágyazható gombot (`news.google.com/swg/js`), de
@@ -133,7 +160,7 @@ function PreferredSourceItem() {
 
 //! A HIVATKOZÁSOK KÉT HELYEN KELLENEK, EGY HELYEN ÁLLNAK. A `/orarend` teljes
 //! képernyős rácsa alá nem kerülhet lábléc (az a lap szándékosan nem gördül),
-//! ezért ott a jelmagyarázat-buborék veszi át ugyanezt a listát — lásd
+//! ezért ott az Infó-buborék veszi át ugyanezt a listát — lásd
 //! `timetable/calendar.tsx`. Ha a két helyen két lista lenne, az egyik előbb-
 //! utóbb lemaradna a másikról.
 export function SiteFooterLinks({ className }: { className?: string }) {
@@ -191,8 +218,8 @@ export function SiteFooter({ className }: { className?: string }) {
           <BrandLockup className="text-sm text-foreground" />
           <p className="text-xs text-muted-foreground">
             Készítette{" "}
-            <span className="font-medium text-muted-strong">{DEVELOPER}</span> —
-            nem hivatalos, magánjellegű projekt.
+            <DeveloperLink className="font-medium text-muted-strong" /> — nem
+            hivatalos, magánjellegű projekt.
           </p>
         </div>
         <SiteFooterLinks />
