@@ -300,6 +300,29 @@ describe("resolveClass / resolveTeacher", () => {
 });
 
 describe("getTimetableWeek", () => {
+  //! A forrás a szombati munkanapot a követett nap nevén küldi (JDLK-49).
+  test("a nap neve a dátumból jön, nem a forrás `name` mezőjéből", async () => {
+    jedlik((url) =>
+      url.endsWith("timetable/cards")
+        ? json({
+            ...WEEK,
+            days: [
+              { name: "Péntek", date: "2032.01.09", week: "A", dayOfWeek: 5 },
+              { name: "Péntek", date: "2032.01.10", week: "A", dayOfWeek: 6 },
+            ],
+          })
+        : undefined,
+    );
+    const week = await getTimetableWeek({
+      class: "12A",
+      weekStart: "2032-01-05",
+    });
+    expect(week.days.map((d) => [d.name, d.dayOfWeek])).toEqual([
+      ["Péntek", 5],
+      ["Szombat", 6],
+    ]);
+  });
+
   test("osztály-nézet: a hét a Jedlikinfo kártyáiból", async () => {
     const { calls } = jedlik();
     const week = await getTimetableWeek({

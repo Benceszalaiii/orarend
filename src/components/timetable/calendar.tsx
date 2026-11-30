@@ -98,6 +98,7 @@ import {
   focusMondayKey,
   minLabel,
   mondayKey,
+  shortDayName,
   todayKey,
   weekLabel,
 } from "./shared";
@@ -2919,7 +2920,7 @@ export function TimetableCalendar({
                         )}
                       >
                         <span className="text-[13px] font-semibold leading-tight">
-                          {DAY_SHORT[i] ?? d.name.slice(0, 2)}
+                          {shortDayName(d.name)}
                         </span>
                         <span className="text-[10px] leading-tight tabular-nums">
                           {d.dateLabel.replace(/\.$/, "")}

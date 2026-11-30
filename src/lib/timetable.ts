@@ -18,6 +18,7 @@ import {
   loadSchoolPlan,
   type SchoolDayPlan,
 } from "./school-calendar";
+import { weekdayName } from "./weekday";
 
 export { JEDLIK_API_ORIGIN };
 
@@ -976,7 +977,8 @@ export async function getTimetableWeek(options: {
   const rawDays: TimetableDay[] = (data.days ?? []).map((d) => {
     const dateKey = toDateKey(d.date);
     return {
-      name: d.name,
+      //! A forrás `name` mezője szombati munkanapon hibás — lásd `weekday.ts`.
+      name: weekdayName(dateKey),
       dateKey,
       dateLabel: dateKey.slice(5).replace("-", ".").concat("."),
       week: d.week ?? "",
