@@ -1,5 +1,7 @@
 import "server-only";
 
+import { builtInPreset } from "./builtin-presets";
+
 //! ═══════════════════════════════════════════════════════════════════════════
 //! FELHASZNÁLÓNKÉNTI PALETTA — tweakcn-presetek
 //! ═══════════════════════════════════════════════════════════════════════════
@@ -111,6 +113,9 @@ const BLOCKED_TOKENS = new Set([
   "h-ciklus",
   "h-prizma",
   "h-nyugodt",
+  "h-alkony",
+  "h-nyar",
+  "h-mandarin",
 ]);
 
 //! Egy CSS-érték nem tartalmazhat olyan karaktert, amivel ki lehet lépni a
@@ -230,6 +235,17 @@ export async function getThemePresetTokens(
 ): Promise<PresetTokens> {
   if (!slug || slug === DEFAULT_PRESET || !isValidPresetSlug(slug)) {
     return EMPTY_TOKENS;
+  }
+
+  //* A beépített felület (`lib/builtin-presets.ts`) hálózat nélkül jön, de
+  //* UGYANAZON a szűrőn megy át, mint a tweakcn válasza.
+  const local = builtInPreset(slug);
+  if (local) {
+    return {
+      base: Object.fromEntries(sanitizeVars(local.tokens.base)),
+      light: Object.fromEntries(sanitizeVars(local.tokens.light)),
+      dark: Object.fromEntries(sanitizeVars(local.tokens.dark)),
+    };
   }
 
   try {

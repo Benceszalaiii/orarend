@@ -532,6 +532,19 @@
     --acc-c: var(--c-nyar, 1);
     --acc-l: var(--l-nyar, 0);
   }
+  [data-palette="mandarin"]
+    :is(
+      .acc-tint,
+      .acc-tint-strong,
+      .acc-dot,
+      .acc-text,
+      .acc-break,
+      .acc-glow
+    ) {
+    --acc-h: var(--h-mandarin, 210);
+    --acc-c: var(--c-mandarin, 1);
+    --acc-l: var(--l-mandarin, 0);
+  }
 
   /*//! A HALVÁNY KITÖLTÉS VILÁGOS ALAPON. Ez a szabály sokáig NEM LÉTEZETT: a
       //! lap kizárólag sötétben futott, ezért a `.acc-tint`-nek csak `.dark`

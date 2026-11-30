@@ -135,8 +135,8 @@ function PresetPicker() {
         getViewerPresetAction(),
       ]);
       if (!alive) return;
-      //* Üres lista = vagy nincs belépve, vagy a tweakcn nem válaszolt.
-      //* Mindkét esetben ugyanaz a helyes viselkedés: nem kínáljuk fel.
+      //* Üres lista = nincs belépve (a beépített felületek miatt a tweakcn
+      //* kiesése önmagában már nem üríti ki). Ilyenkor nem kínáljuk fel.
       setAvailable(list.length > 0);
       setPresets(list);
       setCurrent(slug);
