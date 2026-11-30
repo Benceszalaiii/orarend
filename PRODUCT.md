@@ -117,7 +117,10 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
   lesson changes (cancelled / changed / added). Those are **display only**,
   always visibly marked on the card so nobody mistakes them for Jedlikinfo
   data, never sent to our server, and the embed stores nothing on the
-  visitor's device.
+  visitor's device. Hosts may also repaint the grid in their own colors
+  (JDLK-50: surface tokens, subject palette, radius) — strictly validated
+  color values only; the "changed/cancelled/added" markings and the Jedlik
+  Info mark stay visible under any theme.
 - The subject-color system is **data, not decoration**: a hash of the subject
   seeds one of 12 accent hues (`src/lib/accent.ts`), and print explicitly
   re-requests those backgrounds because the color identifies the subject.

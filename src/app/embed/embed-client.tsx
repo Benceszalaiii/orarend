@@ -3,6 +3,7 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BrandLockup } from "@/components/brand/ji-mark";
 import { TimetableCalendar } from "@/components/timetable/calendar";
 import { focusMondayKey } from "@/components/timetable/shared";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,9 @@ import { applyAppearance, DEFAULT_PALETTE, isPalette } from "@/lib/appearance";
 import {
   appearanceThemeOf,
   applyEmbedChanges,
+  EMBED_COLOR_TOKENS,
   EMBED_SOURCE,
+  type EmbedColorToken,
   type EmbedConfig,
   type EmbedOutgoing,
   type EmbedTheme,
@@ -151,15 +154,37 @@ export function EmbedClient() {
   //* ── A TÉMA ────────────────────────────────────────────────────────────────
   //! A TÉMA A LÁTOGATÓ SAJÁT BEÁLLÍTÁSÁT NEM ÍRJA FELÜL. Az `applyAppearance`
   //! csak a `<html>`-t állítja, a tárolóhoz nem nyúl — ugyanaz a függvény,
-  //! amit a lap a saját menüjéből hív, csak mentés nélkül. A palettát (a
-  //! tantárgyszíneket) a festés előtti szkript már beállította; azt megtartjuk.
+  //! amit a lap a saját menüjéből hív, csak mentés nélkül. Ha a befogadó nem
+  //! kért palettát, a festés előtti szkript választását megtartjuk.
   useEffect(() => {
     const current = document.documentElement.dataset.palette;
     applyAppearance(
       appearanceThemeOf(config.theme),
-      isPalette(current) ? current : DEFAULT_PALETTE,
+      config.palette ?? (isPalette(current) ? current : DEFAULT_PALETTE),
     );
-  }, [config.theme]);
+  }, [config.theme, config.palette]);
+
+  //! A BEFOGADÓ SZÍNEI A `<html>` SORON BELÜLI STÍLUSÁBA KERÜLNEK — az erősebb
+  //! a `.dark` szabálynál, így a téma váltása sem írja felül őket. A teljes
+  //! listát mindig újraírjuk: ami az új listából kimaradt, az visszaáll a lap
+  //! sajátjára. A minta már a szerződésben átment; a `CSS.supports` a
+  //! böngésző saját ítélete arról, hogy tényleg szín-e.
+  useEffect(() => {
+    const style = document.documentElement.style;
+    for (const [key, variable] of Object.entries(EMBED_COLOR_TOKENS)) {
+      const value = config.colors[key as EmbedColorToken];
+      if (value && CSS.supports("color", value)) {
+        style.setProperty(variable, value);
+      } else {
+        style.removeProperty(variable);
+      }
+    }
+    if (config.radius && CSS.supports("border-radius", config.radius)) {
+      style.setProperty("--radius", config.radius);
+    } else {
+      style.removeProperty("--radius");
+    }
+  }, [config.colors, config.radius]);
 
   const pickTheme = useCallback(
     (theme: EmbedTheme) => {
@@ -251,6 +276,27 @@ export function EmbedClient() {
           <MorphingInfinity className="size-16 text-muted-foreground" />
         </div>
       )}
+      <Watermark />
+    </div>
+  );
+}
+
+//! ─── A VÍZJEL ──────────────────────────────────────────────────────────────
+//! A rács ALATT, jobbra — nem rajta, hogy egy órakártyát se takarjon. A
+//! `rootRef`-en belül van, így a `resize` üzenet magassága már vele számol.
+//! Új lapon nyílik: a befogadó oldalról ne navigáljon el az iframe-en belül.
+function Watermark() {
+  return (
+    <div className="flex justify-end px-3 pb-2 pt-1">
+      <a
+        href="https://jedlik.info/orarend"
+        target="_blank"
+        rel="noopener"
+        aria-label="Jedlik Info órarend (új lapon nyílik)"
+        className="rounded-md px-1 py-0.5 text-[11px] text-muted-foreground opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+      >
+        <BrandLockup />
+      </a>
     </div>
   );
 }

@@ -2,8 +2,13 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
+import { PALETTES } from "@/lib/appearance";
 import { highlightCode } from "@/lib/code-highlight";
-import { EMBED_MAX_CHANGES, EMBED_MAX_MESSAGE_CHARS } from "@/lib/embed";
+import {
+  EMBED_COLOR_TOKENS,
+  EMBED_MAX_CHANGES,
+  EMBED_MAX_MESSAGE_CHARS,
+} from "@/lib/embed";
 import { DemoFrame } from "./demo-frame";
 
 //! ═══════════════════════════════════════════════════════════════════════════
@@ -43,6 +48,24 @@ const SNIPPET_IFRAME = `<iframe
   title="Órarend"
   style="width: 100%; height: 640px; border: 0"
 ></iframe>`;
+
+const SNIPPET_COLORS = `const orarend = JedlikOrarend.mount("#orarend", {
+  class: "13C",
+  theme: "dark",
+  palette: "mandarin",     // a tantárgyszínek palettája
+  radius: "14px",          // a lekerekítés alapja
+  colors: {
+    background: "transparent",
+    card: "#1b1430",
+    border: "oklch(0.32 0.04 290)",
+    foreground: "#f4efe9",
+    mutedForeground: "rgb(244 239 233 / 0.6)",
+    primary: "#ff7a3d",
+  },
+});
+
+// Ha az oldalad témát vált, küldd el az új színeket (a lista egészben cserél):
+orarend.set({ theme: "light", colors: { card: "#fff7f0", border: "#f0d9c8" } });`;
 
 const SNIPPET_CHANGES = `orarend.setChanges([
   // Elmarad a kedd 3. óra — a rácson áthúzva marad, „elmarad" jelöléssel.
@@ -109,6 +132,15 @@ const URL_PARAMS: [string, string][] = [
   ["toolbar=0", "Elrejti a fejléc sort (hét-léptető és téma-választó)."],
   ["themePicker=0", "Csak a téma-választót rejti el."],
   [
+    "colors={…}",
+    "Saját színek URL-kódolt JSON-ként — lásd a Saját színek részt.",
+  ],
+  [
+    `palette=${PALETTES.join("|")}`,
+    "A tantárgyszínek palettája. Alapból a látogató saját beállítása.",
+  ],
+  ["radius=14px", "A lekerekítés alapja (`px`, `rem` vagy `em`)."],
+  [
     "origin=https://pelda.hu",
     "A befogadó oldal eredete: üzenetet csak innen fogad, és csak ide küld. Az `embed.js` magától beállítja.",
   ],
@@ -117,6 +149,11 @@ const URL_PARAMS: [string, string][] = [
     "Óraváltozások URL-kódolt JSON-ként — változatlan beágyazáshoz.",
   ],
 ];
+
+//* A színkulcsok a szerződésből jönnek, hogy a táblázat ne maradhasson le.
+const COLOR_ROWS: [string, string][] = Object.entries(EMBED_COLOR_TOKENS).map(
+  ([key, variable]) => [key, `\`${variable}\``],
+);
 
 const OUT_MESSAGES: [string, string][] = [
   ["ready", "Az iframe figyel — innentől küldhetsz `set` üzenetet."],
@@ -271,6 +308,48 @@ export default function DocsPage() {
             <Table head={["Paraméter", "Mit csinál"]} rows={URL_PARAMS} />
           </Section>
 
+          <Section title="Saját színek">
+            <p>
+              A rács a te oldalad színeire is festhető. A{" "}
+              <code className="font-mono text-foreground">colors</code> a
+              felület tokenjeit állítja (bármelyik elhagyható), a{" "}
+              <code className="font-mono text-foreground">palette</code> a
+              tantárgyszíneket, a{" "}
+              <code className="font-mono text-foreground">radius</code> a
+              lekerekítést. A színek a témától függetlenül érvényesek: ha az
+              oldalad világos és sötét között vált, küldd el a{" "}
+              <code className="font-mono text-foreground">theme</code>-et és a
+              hozzá tartozó színeket együtt. Az{" "}
+              <code className="font-mono text-foreground">embed.js</code> a
+              címben adja át őket, így már az első képkocka a te színeiddel
+              jelenik meg.
+            </p>
+            <Code code={SNIPPET_COLORS} language="javascript" />
+            <p>
+              Értéknek csak szín jöhet: hex, egy színfüggvény (
+              <code className="font-mono text-foreground">rgb()</code>,{" "}
+              <code className="font-mono text-foreground">hsl()</code>,{" "}
+              <code className="font-mono text-foreground">oklch()</code>,{" "}
+              <code className="font-mono text-foreground">color()</code>…)
+              beágyazás nélkül, vagy{" "}
+              <code className="font-mono text-foreground">transparent</code>.{" "}
+              <code className="font-mono text-foreground">var()</code> nem
+              működik — a saját változóidat előbb oldd fel (például{" "}
+              <code className="font-mono text-foreground">
+                getComputedStyle
+              </code>
+              -gal egy elemen). Hibás vagy ismeretlen kulcs esetén a színek
+              kimaradnak, és{" "}
+              <code className="font-mono text-foreground">error</code> üzenet
+              jön.
+            </p>
+            <Table head={["Kulcs", "Token"]} rows={COLOR_ROWS} />
+            <p>
+              Az óraváltozások jelölése („elmarad”, „módosítva”, „új”) és a
+              Jedlik Info jele minden színnel látható marad.
+            </p>
+          </Section>
+
           <Section title="Óraváltozások">
             <p>
               A változások listáját mindig egészben küldöd: a{" "}
@@ -321,7 +400,7 @@ export default function DocsPage() {
               jelölést visel; befelé egyetlen típus van,{" "}
               <code className="font-mono text-foreground">set</code>, ami
               részleges beállítást fogad (alany, hét, téma, kapcsolók,
-              változások).
+              változások, színek).
             </p>
             <Code code={SNIPPET_MESSAGES} language="javascript" />
             <Table head={["Kifelé", "Tartalom"]} rows={OUT_MESSAGES} />

@@ -1,4 +1,13 @@
 import { z } from "zod";
+import { PALETTES, type Palette } from "./appearance";
+import {
+  EMBED_COLOR_MAX,
+  EMBED_COLOR_PATTERN,
+  EMBED_COLOR_TOKENS,
+  EMBED_RADIUS_PATTERN,
+  type EmbedColors,
+  type EmbedColorToken,
+} from "./embed-colors";
 import { foldSearch } from "./subjects";
 import {
   mondayOf,
@@ -30,6 +39,11 @@ import {
 //* Minden üzenet (be és ki) ezzel a jelöléssel jár — a befogadó lapján más
 //* szkriptek is küldhetnek `postMessage`-et, azokat némán átengedjük.
 export const EMBED_SOURCE = "jedlik-orarend";
+export {
+  EMBED_COLOR_TOKENS,
+  type EmbedColors,
+  type EmbedColorToken,
+} from "./embed-colors";
 export const EMBED_MAX_CHANGES = 200;
 export const EMBED_MAX_MESSAGE_CHARS = 64 * 1024;
 const TEXT_MAX = 120;
@@ -38,6 +52,31 @@ export const EMBED_THEMES = ["light", "dark", "auto"] as const;
 export type EmbedTheme = (typeof EMBED_THEMES)[number];
 
 const SUBJECT_KINDS = ["class", "teacher", "classroom"] as const;
+
+//* A befogadó színeinek kulcsai és mintái: `embed-colors.ts`.
+const color = z
+  .string()
+  .trim()
+  .max(EMBED_COLOR_MAX)
+  .regex(
+    EMBED_COLOR_PATTERN,
+    "CSS-szín kell (hex, színfüggvény vagy transparent)",
+  );
+
+const colorsSchema = z
+  .object(
+    Object.fromEntries(
+      Object.keys(EMBED_COLOR_TOKENS).map((key) => [key, color.optional()]),
+    ) as Record<EmbedColorToken, z.ZodOptional<typeof color>>,
+  )
+  .strict();
+
+const radiusSchema = z
+  .string()
+  .trim()
+  .regex(EMBED_RADIUS_PATTERN, "hossz kell (pl. 12px vagy 1rem)");
+
+const paletteSchema = z.enum(PALETTES);
 
 const text = z.string().trim().min(1).max(TEXT_MAX);
 const optText = z.string().trim().max(TEXT_MAX).optional();
@@ -108,6 +147,9 @@ const configPatchSchema = z
     toolbar: z.boolean().optional(),
     themePicker: z.boolean().optional(),
     changes: changesSchema.optional(),
+    colors: colorsSchema.optional(),
+    palette: paletteSchema.optional(),
+    radius: radiusSchema.optional(),
   })
   .refine((c) => SUBJECT_KINDS.filter((k) => c[k] !== undefined).length <= 1, {
     message:
@@ -134,6 +176,12 @@ export type EmbedConfig = {
   /** A befogadó pontos eredete; `null` = bárki (a válasz `"*"`-ra megy). */
   origin: string | null;
   changes: EmbedChange[];
+  /** A befogadó színei; üres = a lap saját színei. */
+  colors: EmbedColors;
+  /** A tantárgyszínek palettája; `null` = ami a látogatónál be van állítva. */
+  palette: Palette | null;
+  /** A lekerekítés alapja (`--radius`); `null` = a lap sajátja. */
+  radius: string | null;
 };
 
 export const DEFAULT_EMBED_CONFIG: EmbedConfig = {
@@ -144,6 +192,9 @@ export const DEFAULT_EMBED_CONFIG: EmbedConfig = {
   themePicker: true,
   origin: null,
   changes: [],
+  colors: {},
+  palette: null,
+  radius: null,
 };
 
 function zodMessage(error: z.ZodError): string {
@@ -203,7 +254,11 @@ export function parseEmbedParams(params: URLSearchParams): {
   errors: string[];
 } {
   const errors: string[] = [];
-  const config: EmbedConfig = { ...DEFAULT_EMBED_CONFIG, changes: [] };
+  const config: EmbedConfig = {
+    ...DEFAULT_EMBED_CONFIG,
+    changes: [],
+    colors: {},
+  };
 
   for (const kind of SUBJECT_KINDS) {
     const short = params.get(kind)?.trim();
@@ -255,6 +310,35 @@ export function parseEmbedParams(params: URLSearchParams): {
       if (parsed.success) config.changes = parsed.data;
       else errors.push(`changes: ${zodMessage(parsed.error)}`);
     }
+  }
+
+  const rawColors = params.get("colors");
+  if (rawColors) {
+    let json: unknown;
+    try {
+      json = JSON.parse(rawColors);
+    } catch {
+      errors.push("colors: érvénytelen JSON");
+    }
+    if (json !== undefined) {
+      const parsed = colorsSchema.safeParse(json);
+      if (parsed.success) config.colors = parsed.data;
+      else errors.push(`colors: ${zodMessage(parsed.error)}`);
+    }
+  }
+
+  const palette = params.get("palette");
+  if (palette !== null) {
+    const parsed = paletteSchema.safeParse(palette.trim().toLowerCase());
+    if (parsed.success) config.palette = parsed.data;
+    else errors.push(`palette: ${PALETTES.join(", ")}`);
+  }
+
+  const radius = params.get("radius");
+  if (radius !== null) {
+    const parsed = radiusSchema.safeParse(radius);
+    if (parsed.success) config.radius = parsed.data;
+    else errors.push("radius: hossz kell (pl. 12px vagy 1rem)");
   }
 
   return { config, errors };
@@ -314,6 +398,10 @@ export function mergeEmbedConfig(
   if (patch.toolbar !== undefined) next.toolbar = patch.toolbar;
   if (patch.themePicker !== undefined) next.themePicker = patch.themePicker;
   if (patch.changes) next.changes = patch.changes;
+  //* A színek is egészben cserélődnek: `{}` visszaadja a lap saját színeit.
+  if (patch.colors) next.colors = patch.colors;
+  if (patch.palette) next.palette = patch.palette;
+  if (patch.radius) next.radius = patch.radius;
   return next;
 }
 

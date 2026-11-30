@@ -7,6 +7,7 @@
  *     const tt = JedlikOrarend.mount("#orarend", { class: "13C" });
  *     tt.on("lesson-click", (e) => console.log(e.lesson));
  *     tt.setChanges([{ type: "cancel", match: { date: "2026-12-01", period: 3 } }]);
+ *     tt.set({ colors: { card: "#1b1430", border: "#ff7a3d" }, palette: "mandarin" });
  *   </script>
  *
  * Szándékosan függőség és fordítás nélküli, mai böngészőkre írt JS: bármilyen oldalba
@@ -17,7 +18,15 @@
   var script = document.currentScript;
   var BASE = script?.src ? new URL(script.src).origin : "https://jedlik.info";
 
-  var URL_KEYS = ["class", "teacher", "classroom", "week", "theme"];
+  var URL_KEYS = [
+    "class",
+    "teacher",
+    "classroom",
+    "week",
+    "theme",
+    "palette",
+    "radius",
+  ];
 
   function mount(target, options) {
     var el =
@@ -34,6 +43,10 @@
     });
     if (opts.toolbar === false) src.searchParams.set("toolbar", "0");
     if (opts.themePicker === false) src.searchParams.set("themePicker", "0");
+    //* A színek a címben mennek, hogy a rács már az első képkockán a befogadó
+    //* színeivel fessen, ne üzenetre várva.
+    if (opts.colors)
+      src.searchParams.set("colors", JSON.stringify(opts.colors));
     //* A befogadó saját eredete: a rács csak innen fogad üzenetet, és csak
     //* ide válaszol.
     src.searchParams.set("origin", window.location.origin);
@@ -96,7 +109,7 @@
 
     return {
       iframe: iframe,
-      /** Részleges beállítás: { class | teacher | classroom, week, theme, toolbar, themePicker, changes } */
+      /** Részleges beállítás: { class | teacher | classroom, week, theme, toolbar, themePicker, changes, colors, palette, radius } */
       set: (config) => {
         send(config);
       },

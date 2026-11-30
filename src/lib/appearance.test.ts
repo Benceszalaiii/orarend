@@ -260,6 +260,44 @@ describe("appearanceScript", () => {
     }
   });
 
+  test("beágyazva a cím palettája és színei festenek, a hibás kimarad", () => {
+    const g = globalThis as Record<string, unknown>;
+    const colors = JSON.stringify({
+      card: "oklch(0.25 0.03 280 / 0.6)",
+      border: "#ff7a3d",
+      primary: "var(--x)",
+      ring: "url(x)",
+      bogus: "#000",
+    });
+    g.location = {
+      pathname: "/embed",
+      search: `?palette=Mandarin&radius=20px&colors=${encodeURIComponent(colors)}`,
+    };
+    try {
+      const root = run({ [PALETTE_STORAGE_KEY]: "alkony" }, false);
+      expect(root.dataset.palette).toBe("mandarin");
+      expect(root.style.vars).toEqual({
+        "--card": "oklch(0.25 0.03 280 / 0.6)",
+        "--border": "#ff7a3d",
+        "--radius": "20px",
+      });
+      //* Hibás JSON: a téma és a paletta attól még érvényes.
+      g.location = {
+        pathname: "/embed",
+        search: "?theme=dark&palette=nyar&colors=%7Bnem-json",
+      };
+      const broken = run({}, false);
+      expect(broken.dataset.theme).toBe("dark");
+      expect(broken.dataset.palette).toBe("nyar");
+      expect(broken.style.vars).toEqual({});
+      //* Más lapon a cím színei semmit nem jelentenek.
+      g.location = { pathname: "/orarend", search: "?palette=nyar" };
+      expect(run({}, false).dataset.palette).toBe(DEFAULT_PALETTE);
+    } finally {
+      delete g.location;
+    }
+  });
+
   test("tárolt választás alkalmazása", () => {
     const root = run(
       { [THEME_STORAGE_KEY]: "light", [PALETTE_STORAGE_KEY]: "alkony" },
