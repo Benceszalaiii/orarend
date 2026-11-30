@@ -88,14 +88,37 @@ const fullFmt = new Intl.DateTimeFormat("hu-HU", {
 //! ismétlés. A rövid alak ezért csak a napot mondja el másodszor — ennyin
 //! múlik, hogy a hónapfordulós heteken se törjön sorba a sáv. A hosszabb,
 //! hónapfordulós alak marad ott, ahol tényleg két hónapról van szó.
-export function weekLabel(weekStart: string, compact = false): string {
+//*
+//! A HÉT NEM MINDIG PÉNTEKIG TART. Szombati munkanapos héten a forrás hat
+//! napot küld, és a felirat addig a napig ér, ameddig a rács (JDLK-49). Ezt a
+//! `weekEndKey` dönti el; enélkül a hétfő + 4 nap a vége.
+export function weekLabel(
+  weekStart: string,
+  compact = false,
+  weekEnd = addDaysKey(weekStart, 4),
+): string {
   const start = dateFromKey(weekStart);
-  const end = dateFromKey(addDaysKey(weekStart, 4));
+  const end = dateFromKey(weekEnd);
   if (compact && start.getMonth() === end.getMonth()) {
     return `${rangeFmt.format(start)} – ${end.getDate()}.`;
   }
   const from = compact ? rangeFmt.format(start) : fullFmt.format(start);
   return `${from} – ${rangeFmt.format(end)}`;
+}
+
+//* A hét utolsó napja a felirathoz: a péntek, vagy ha a hétnek van későbbi
+//* napja (szombati munkanap), akkor az. Rövidebbre sosem húzza össze — egy
+//* csonka válasz (csak hétfő-kedd) attól még hétfőtől péntekig tartó hét.
+export function weekEndKey(
+  weekStart: string,
+  days: readonly { dateKey: string }[],
+): string {
+  const friday = addDaysKey(weekStart, 4);
+  const last = days.reduce(
+    (max, d) => (d.dateKey > max ? d.dateKey : max),
+    friday,
+  );
+  return last <= addDaysKey(weekStart, 6) ? last : friday;
 }
 
 export const DAY_NAMES = ["Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek"];

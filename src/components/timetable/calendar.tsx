@@ -100,6 +100,7 @@ import {
   mondayKey,
   shortDayName,
   todayKey,
+  weekEndKey,
   weekLabel,
 } from "./shared";
 import { useClockDay, useClockMinute } from "./use-clock";
@@ -1138,6 +1139,8 @@ export function TimetableCalendar({
         : viewDays,
     [viewDays, clockDay],
   );
+  //* A fejléc hét-felirata addig ér, ameddig a rács (szombati munkanap).
+  const weekEnd = weekEndKey(weekStart, viewDays);
 
   //! A „MOSTANI" HÉT NEM MINDIG A MAI. Hétvégén a mai hét öt tanítási napja
   //! már elmúlt, ezért a lap a következő hetet tekinti a mostaninak — ide tér
@@ -2555,7 +2558,7 @@ export function TimetableCalendar({
         <p className="hidden pb-2 text-[15px] font-bold text-foreground print:block">
           {view.subject?.name ?? view.subject?.short ?? "Órarend"}
           <span className="ml-2 font-medium text-muted-strong">
-            {weekLabel(weekStart)}
+            {weekLabel(weekStart, false, weekEnd)}
           </span>
           {abWeek && (
             <span className="ml-2 font-medium text-muted-strong">
@@ -2600,7 +2603,7 @@ export function TimetableCalendar({
                   (mode !== "class"
                     ? view.subject?.name || view.subject?.short
                     : view.subject?.short) || words.oneCapital,
-                context: weekLabel(weekStart, narrowBar),
+                context: weekLabel(weekStart, narrowBar, weekEnd),
                 weekLetter: abWeek ?? undefined,
                 //* Szűretlenül a szűrések száma nem igaz a rácsra — a sor
                 //* ilyenkor a szűretlen jelzést viseli helyette.
@@ -2655,8 +2658,8 @@ export function TimetableCalendar({
                       //! betűje itt, a dátum mellett marad olvasható.
                       summary={
                         abWeek
-                          ? `${weekLabel(weekStart, true)} · ${abWeek} hét`
-                          : weekLabel(weekStart)
+                          ? `${weekLabel(weekStart, true, weekEnd)} · ${abWeek} hét`
+                          : weekLabel(weekStart, false, weekEnd)
                       }
                       action={
                         //! A „MAI HÉT" A CSUKOTT SORON IS OTT VAN — de csak
@@ -2783,7 +2786,7 @@ export function TimetableCalendar({
               </Button>
             </div>
             <span className="text-sm font-semibold tabular-nums text-foreground">
-              {weekLabel(weekStart, narrowBar)}
+              {weekLabel(weekStart, narrowBar, weekEnd)}
             </span>
             {pending && (
               <Spinner className="size-4 shrink-0 text-muted-foreground" />
