@@ -70,12 +70,16 @@ fekvő lapra is kinyomtatható.
 - **Beágyazás** (`/embed`). A heti rács más oldalba is betehető iframe-ként,
   a lap kerete (fejléc, közlemények, szinkronok, telepítési tipp) nélkül. A
   befogadó a címben (`?class=13C`, `?teacher=`, `?classroom=`, `week`, `theme`,
-  `toolbar=0`, `themePicker=0`, `origin`, `changes`) és élőben `postMessage`-dzsel
-  mondja meg, mit mutasson, és **óraváltozásokat** is ráhúzhat: elmaradó
+  `toolbar=0`, `themePicker=0`, `origin`, `changes`, `colors`, `palette`,
+  `radius`) és élőben `postMessage`-dzsel mondja meg, mit mutasson. A rácsot
+  a **saját színeire** festheti (a felület tokenjei — háttér, kártya, keret,
+  szöveg, kiemelés —, a tantárgyszínek palettája és a lekerekítés), és
+  **óraváltozásokat** is ráhúzhat: elmaradó
   (áthúzva marad), módosult (terem, tanár, tárgy) és új órákat — a kártyán
   mindegyik jelölve van. Visszafelé `ready`, `view`, `resize` (automatikus
   magasság), `lesson-click`, `theme` és `error` üzenetet kap. A rácsban
-  téma-választó is van. A magában álló csoportbontott óra beágyazva a teljes
+  téma-választó is van, a jobb alsó sarkában pedig a Jedlik Info jele és
+  neve, hivatkozásként a jedlik.info órarendjére. A magában álló csoportbontott óra beágyazva a teljes
   oszlopot kapja (az `/orarend` fél oszlopa helyett); ahol két csoport órája
   egyszerre fut, azok fél-fél szélességben állnak. A változások csak az
   iframe-ben élnek; a beágyazott
@@ -429,6 +433,7 @@ src/
     timetable.ts        API-kliens, típusok, hibafajták
     timetable-merge.ts  ütközések klaszterezése, csoportbontás feloldása
     embed.ts            a beágyazás szerződése: cím, üzenetek, óraváltozások
+    embed-colors.ts     a befogadó színeinek kulcsai és mintái (a szerződés és a festés előtti szkript közös forrása)
     hall-duty.ts        folyosóügyeleti beosztás, terület szerint csoportosítva
     dualis.ts           A/B hét-jelölés → munkahelyi vagy iskolai nap
     accent.ts           tantárgy neve → a 12 kiemelőszín egyike

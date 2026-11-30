@@ -102,19 +102,30 @@ The week grid can be embedded in another site as an iframe at
 - Optional: `&week=YYYY-MM-DD` (any day in the week), `&theme=light|dark|auto`,
   `&toolbar=0` (hide the week stepper and theme picker), `&themePicker=0`,
   `&origin=https://host.example` (accept and send messages only to that origin),
-  `&changes=<URL-encoded JSON array>`.
+  `&changes=<URL-encoded JSON array>`, `&colors=<URL-encoded JSON object>`,
+  `&palette=ciklus|prizma|nyugodt|alkony|nyar|mandarin`, `&radius=14px`.
 - Helper script: `<script src="https://jedlik.info/embed.js">`, then
   `JedlikOrarend.mount("#el", { class: "13C" })`. It returns
   `{ set(config), setChanges(list), on(type, fn), destroy(), iframe }` and
   sizes the iframe to its content.
 - Live control: `postMessage({ source: "jedlik-orarend", type: "set", config }, "https://jedlik.info")`,
-  where `config` is a partial `{ class | teacher | classroom, week, theme, toolbar, themePicker, changes }`.
+  where `config` is a partial `{ class | teacher | classroom, week, theme, toolbar, themePicker, changes, colors, palette, radius }`.
   `changes` replaces the whole list (max 200 items, message max 64 KB).
 - Lesson changes (display only, shown with a visible mark on the card):
   `{ type: "cancel", match, note? }`, `{ type: "update", match, set: { subject?, subjectShort?, teacher?, teacherShort?, room? }, note? }`,
   `{ type: "add", date, period? | start + end, subject, subjectShort?, teacher?, teacherShort?, room?, note? }`.
   `match` is `{ date: "YYYY-MM-DD", period?: number, start?: "HH:MM", subject?: string }`;
   without `period` and `start` it matches every lesson that day.
+- Host colors: `colors` sets the grid's surface tokens — `background`, `foreground`,
+  `card`, `cardForeground`, `popover`, `popoverForeground`, `primary`,
+  `primaryForeground`, `secondary`, `secondaryForeground`, `muted`,
+  `mutedForeground`, `accent`, `accentForeground`, `destructive`, `border`,
+  `input`, `ring` (any subset). Values must be plain colors: hex, an un-nested
+  color function (`rgb()`, `hsl()`, `oklch()`, `lab()`, `color()`…) or
+  `transparent`; no `var()`, `url()` or `calc()`. Unknown keys or bad values
+  reject the whole `colors` object with an `error` message. A new `colors`
+  replaces the previous one (`{}` restores the defaults). `palette` picks the
+  subject colors, `radius` the corner rounding (`px`, `rem` or `em`).
 - Messages out (all with `source: "jedlik-orarend"`): `ready`, `view`
   `{ kind, subject, weekStart }`, `resize` `{ height }`, `lesson-click`
   `{ lesson }`, `theme` `{ theme }`, `error` `{ kind, message }`.

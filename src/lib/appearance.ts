@@ -1,3 +1,8 @@
+import {
+  EMBED_COLOR_PATTERN,
+  EMBED_COLOR_TOKENS,
+  EMBED_RADIUS_PATTERN,
+} from "./embed-colors";
 import { notifyPrefsChanged } from "./prefs-events";
 
 //! ═══════════════════════════════════════════════════════════════════════════
@@ -479,12 +484,22 @@ export function applyAppearance(theme: Theme, palette: Palette): void {
 //! a látogató saját témájával villanna fel. A tároló olvasása ezért külön
 //! `try`-ban áll: egy idegen oldal keretében a böngésző letilthatja, és attól
 //! még a cím témája érvényes.
+//*
+//! UGYANITT DŐL EL A BEFOGADÓ PALETTÁJA ÉS A SZÍNEI (`?palette=`, `?colors=`,
+//! `?radius=`) — ugyanazzal a mintával, mint a szerződésben (`embed-colors.ts`),
+//! és csak az ismert kulcsokra. Ami nem felel meg, azt némán kihagyjuk: a
+//! hibát a rács jelenti (`error` üzenet), a szkript csak fest.
 export function appearanceScript(): string {
+  const tokens = JSON.stringify(EMBED_COLOR_TOKENS);
   return [
     "(function(){try{var t,p;",
     `try{var s=localStorage;t=s.getItem(${JSON.stringify(THEME_STORAGE_KEY)});p=s.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)})}catch(e){}`,
-    'try{if(location.pathname==="/embed"){var q=new URLSearchParams(location.search).get("theme");if(q==="auto")q="system";',
-    `if(${JSON.stringify(THEMES)}.indexOf(q)>=0)t=q}}catch(e){}`,
+    'try{if(location.pathname==="/embed"){var u=new URLSearchParams(location.search),q=u.get("theme");if(q==="auto")q="system";',
+    `if(${JSON.stringify(THEMES)}.indexOf(q)>=0)t=q;`,
+    `var g=(u.get("palette")||"").toLowerCase();if(${JSON.stringify(PALETTES)}.indexOf(g)>=0)p=g;`,
+    `var e=document.documentElement.style,c=JSON.parse(u.get("colors")||"{}"),k=${tokens},x=new RegExp(${JSON.stringify(EMBED_COLOR_PATTERN.source)},"i");`,
+    'for(var n in k)if(typeof c[n]==="string"&&x.test(c[n].trim()))e.setProperty(k[n],c[n].trim());',
+    `var a=u.get("radius");if(a&&new RegExp(${JSON.stringify(EMBED_RADIUS_PATTERN.source)}).test(a.trim()))e.setProperty("--radius",a.trim())}}catch(e){}`,
     `if(${JSON.stringify(THEMES)}.indexOf(t)<0)t=${JSON.stringify(DEFAULT_THEME)};`,
     `if(${JSON.stringify(PALETTES)}.indexOf(p)<0)p=${JSON.stringify(DEFAULT_PALETTE)};`,
     'var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);',

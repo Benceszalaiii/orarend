@@ -146,6 +146,93 @@ describe("parseEmbedParams", () => {
   });
 });
 
+describe("a befogadó színei", () => {
+  function params(query: Record<string, string>) {
+    return parseEmbedParams(new URLSearchParams(query));
+  }
+
+  test("színek, paletta és lekerekítés a címből", () => {
+    const { config, errors } = params({
+      colors: JSON.stringify({
+        background: "transparent",
+        card: "oklch(0.2 0.02 280 / 0.6)",
+        border: "#FF7A3D",
+        primary: "color(srgb 1 0.47 0.24)",
+      }),
+      palette: "Mandarin",
+      radius: "1.25rem",
+    });
+    expect(errors).toEqual([]);
+    expect(config.colors).toEqual({
+      background: "transparent",
+      card: "oklch(0.2 0.02 280 / 0.6)",
+      border: "#FF7A3D",
+      primary: "color(srgb 1 0.47 0.24)",
+    });
+    expect(config.palette).toBe("mandarin");
+    expect(config.radius).toBe("1.25rem");
+  });
+
+  test("csak szín jöhet: változó, url, kifejezés, ismeretlen kulcs hiba", () => {
+    for (const bad of [
+      { card: "var(--primary)" },
+      { card: "url(https://x.hu/a.png)" },
+      { card: "red; background: url(x)" },
+      { card: "rgb(calc(1) 0 0)" },
+      { card: "#12" },
+      { cardd: "#fff" },
+    ]) {
+      const { config, errors } = params({ colors: JSON.stringify(bad) });
+      expect(config.colors).toEqual({});
+      expect(errors[0]).toStartWith("colors:");
+    }
+    expect(params({ colors: "{nem json" }).errors).toEqual([
+      "colors: érvénytelen JSON",
+    ]);
+  });
+
+  test("hibás paletta és lekerekítés kimarad, a többi érvényes", () => {
+    const { config, errors } = params({
+      palette: "szivarvany",
+      radius: "calc(1px)",
+      class: "13C",
+    });
+    expect(config.palette).toBeNull();
+    expect(config.radius).toBeNull();
+    expect(config.subject?.short).toBe("13C");
+    expect(errors).toHaveLength(2);
+  });
+
+  test("üzenetben is, és a lista egészben cserélődik", () => {
+    const res = parseEmbedMessage({
+      source: EMBED_SOURCE,
+      type: "set",
+      config: { colors: { card: "#111" }, palette: "nyar" },
+    });
+    expect(res).toEqual({
+      ok: true,
+      patch: { colors: { card: "#111" }, palette: "nyar" },
+    });
+    expect(
+      parseEmbedMessage({
+        source: EMBED_SOURCE,
+        type: "set",
+        config: { colors: { card: "expression(alert(1))" } },
+      })?.ok,
+    ).toBe(false);
+
+    const base = {
+      ...DEFAULT_EMBED_CONFIG,
+      colors: { card: "#111", border: "#222" },
+    };
+    expect(mergeEmbedConfig(base, { colors: { card: "#333" } }).colors).toEqual(
+      { card: "#333" },
+    );
+    expect(mergeEmbedConfig(base, { colors: {} }).colors).toEqual({});
+    expect(mergeEmbedConfig(base, { theme: "dark" }).colors).toBe(base.colors);
+  });
+});
+
 describe("parseEmbedMessage", () => {
   test("más szkript üzenete nem nekünk szól", () => {
     expect(parseEmbedMessage("hello")).toBeNull();

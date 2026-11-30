@@ -57,7 +57,14 @@ export type FakeBrowser = {
         contains(name: string): boolean;
       };
       dataset: Record<string, string>;
-      style: Record<string, string>;
+      //* A soron belüli stílus: sima mezők (`colorScheme`) és CSS-változók
+      //* (`setProperty("--card", …)`, a `vars`-ban olvashatók vissza).
+      style: Record<string, unknown> & {
+        vars: Record<string, string>;
+        setProperty(name: string, value: string): void;
+        removeProperty(name: string): void;
+        getPropertyValue(name: string): string;
+      };
     };
     visibilityState: string;
   } & EventTarget;
@@ -85,6 +92,27 @@ const KEYS = [
 ] as const;
 let saved: Map<string, PropertyDescriptor | undefined> | null = null;
 
+function fakeStyle() {
+  const vars: Record<string, string> = {};
+  return {
+    vars,
+    setProperty(name: string, value: string) {
+      vars[name] = value;
+    },
+    removeProperty(name: string) {
+      delete vars[name];
+    },
+    getPropertyValue(name: string) {
+      return vars[name] ?? "";
+    },
+  } as Record<string, unknown> & {
+    vars: Record<string, string>;
+    setProperty(name: string, value: string): void;
+    removeProperty(name: string): void;
+    getPropertyValue(name: string): string;
+  };
+}
+
 export function installBrowser(options: Options = {}): FakeBrowser {
   if (saved) uninstallBrowser();
   const localStorage = new MemoryStorage();
@@ -108,7 +136,7 @@ export function installBrowser(options: Options = {}): FakeBrowser {
         contains: (name: string) => classes.has(name),
       },
       dataset: {} as Record<string, string>,
-      style: {} as Record<string, string>,
+      style: fakeStyle(),
     },
     visibilityState: "visible",
   });

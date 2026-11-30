@@ -60,6 +60,14 @@ nyilvános `/api`.
   Minden üzenetet séma ellenőriz (`src/lib/embed.ts`): legfeljebb 64 KB,
   legfeljebb 200 változás, mezőnként 120 karakter. A hibás üzenet `error`
   választ kap, a rácsot nem dönti le. Más forrású üzenetet némán eldobunk.
+- **A befogadó színei.** A `colors` csak a lap ismert színtokenjeit állíthatja
+  (zárt lista, ismeretlen kulcs hiba), értéknek csak hex, beágyazás nélküli
+  színfüggvény vagy `transparent` jöhet, legfeljebb 80 karakter — `var()`,
+  `url()`, `calc()` vagy `;` nem fér át a mintán, így a befogadó nem tölthet be
+  semmit és nem írhat CSS-t. A `radius` csak egyszerű hossz (`px`, `rem`,
+  `em`), a `palette` csak a lap saját palettáinak egyike. Ugyanez a minta
+  védi a festés előtti szkriptet is, és a böngésző a beállítás előtt
+  `CSS.supports`-szal még egyszer ellenőriz.
 - **Kimenő adatok.** A kifelé küldött üzenetek (`view`, `lesson-click`, …)
   csak nyilvános órarend-adatot tartalmaznak; rögzített `origin` nélkül `"*"`
   célra mennek.
