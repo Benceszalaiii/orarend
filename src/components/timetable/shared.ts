@@ -101,6 +101,18 @@ export function weekLabel(weekStart: string, compact = false): string {
 export const DAY_NAMES = ["Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek"];
 export const DAY_SHORT = ["H", "K", "Sze", "Cs", "P"];
 
+//! A NAP RÖVID NEVE SOHA NEM „HÉT". A `name.slice(0, 3)` a hétfőből „Hét"-et
+//! csinált — ugyanazt a szót, ami a fejléc nézetváltóján a heti órarendet
+//! jelenti. A `/ma` napsávjában így egymás alatt állt két „Hét", és az alsó
+//! nem a hetet, hanem a hétfőt jelentette. A rövidítés ezért ugyanaz, mint az
+//! `/orarend` napfejlécén: H, K, Sze, Cs, P.
+export function shortDayName(name: string): string {
+  const index = DAY_NAMES.findIndex(
+    (day) => day.toLowerCase() === name.trim().toLowerCase(),
+  );
+  return index === -1 ? name.slice(0, 3) : DAY_SHORT[index];
+}
+
 export const CELL_RADIUS = "rounded-[7px]";
 
 export const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];

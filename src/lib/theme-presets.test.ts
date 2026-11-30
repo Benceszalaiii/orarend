@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { json, stubFetch } from "@/test/browser";
+import { BUILT_IN_PRESETS, builtInPresetList } from "./builtin-presets";
 import {
   DEFAULT_PRESET,
   getThemePresetCss,
@@ -18,6 +19,31 @@ function serve(handler: Parameters<typeof stubFetch>[0]) {
   restore = stub.restore;
   return stub;
 }
+
+describe("beépített felületek", () => {
+  test("hálózat nélkül, minden tokenjük átmegy a szűrőn", async () => {
+    const { calls } = serve(() => json({}));
+    for (const preset of BUILT_IN_PRESETS) {
+      expect(isValidPresetSlug(preset.slug)).toBe(true);
+      //* Ha a szűrő bármit eldobna, az elírás lenne a mi tokenjeinkben.
+      expect(await getThemePresetTokens(preset.slug)).toEqual(preset.tokens);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  test("a mandarin a Dogarend két világa", async () => {
+    const css = await getThemePresetCss("jedlik-mandarin");
+    expect(css).toContain(":root{");
+    expect(css).toContain("--background:oklch(0.967 0.018 48.5)");
+    expect(css).toContain(".dark{--background:oklch(0.141 0.024 282.9)");
+    expect(css).toContain("--primary:oklch(0.735 0.168 40.2)");
+    expect(css).not.toContain("--brand");
+  });
+
+  test("a listába tokenek nélkül kerül", () => {
+    for (const p of builtInPresetList()) expect(p).not.toHaveProperty("tokens");
+  });
+});
 
 describe("isValidPresetSlug", () => {
   test.each([

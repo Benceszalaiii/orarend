@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
+import { builtInPreset, builtInPresetList } from "@/lib/builtin-presets";
 import prisma from "@/lib/prisma";
 import {
   DEFAULT_PRESET,
@@ -51,10 +52,14 @@ export async function getViewerPresetAction(): Promise<string> {
   return me?.themePreset ?? "";
 }
 
-/** A választható paletták listája (a beépített NÉLKÜL — azt a hívó teszi elé). */
+/**
+ * A választható felületek listája: elöl a saját, beépítettek
+ * (`lib/builtin-presets.ts`), utánuk a tweakcn-é. Az alapértelmezett
+ * („Jedlik Info") NINCS benne — azt a hívó teszi elé.
+ */
 export async function getThemePresetsAction(): Promise<ThemePreset[]> {
   if (!(await viewerId())) return [];
-  return getThemePresets();
+  return [...builtInPresetList(), ...(await getThemePresets())];
 }
 
 /**
@@ -101,9 +106,12 @@ export async function setThemePresetAction(slug: string | null): Promise<void> {
     throw new Error("Ismeretlen paletta.");
   }
 
-  const presets = await getThemePresets();
-  if (presets.length && !presets.some((p) => p.slug === slug)) {
-    throw new Error("Ismeretlen paletta.");
+  //* A beépített felülethez nem kell a regiszter: a kódunkban él.
+  if (!builtInPreset(slug)) {
+    const presets = await getThemePresets();
+    if (presets.length && !presets.some((p) => p.slug === slug)) {
+      throw new Error("Ismeretlen paletta.");
+    }
   }
 
   await prisma.user.update({

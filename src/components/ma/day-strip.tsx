@@ -1,6 +1,7 @@
 "use client";
 
 import { type MotionValue, motion, useTransform } from "motion/react";
+import { shortDayName } from "@/components/timetable/shared";
 import type { DualStatus } from "@/lib/dualis";
 import { cn } from "@/lib/utils";
 
@@ -112,7 +113,11 @@ export function DayStrip({
               !active && day.dual === "dual" && "text-primary/75",
             )}
           >
-            <span className="truncate">{day.name.slice(0, 3)}</span>
+            {/*//* A szem a rövidítést látja, a felolvasó a teljes nevet. */}
+            <span aria-hidden className="truncate">
+              {shortDayName(day.name)}
+            </span>
+            <span className="sr-only">{day.name}</span>
             {isToday && (
               <>
                 {/*//* Piros csak élő szerepben: a mai nap jelzése. */}

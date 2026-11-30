@@ -1,8 +1,14 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  Undo2,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AccountMenu } from "@/components/account-menu";
 import { AppearanceMenu } from "@/components/appearance/appearance-menu";
 import { SheetDivider, SheetSection } from "@/components/chrome/chrome-sheet";
@@ -11,6 +17,11 @@ import { PillNav } from "@/components/chrome/pill-nav";
 import { RailTips } from "@/components/chrome/rail-tips";
 import type { SubjectPickerSpec } from "@/components/chrome/subject-quick-pick";
 import { useWideChrome } from "@/components/chrome/use-wide-chrome";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { isViewRoute, saveLastView } from "@/lib/last-view";
 import { useHiddenMenu } from "@/lib/use-hidden-menu";
 import { cn } from "@/lib/utils";
@@ -142,6 +153,9 @@ export type LineContent = {
   returnTitle?: string;
   /** Asztali `‹ ›`. Elhagyva nincs léptető. */
   onStep?: (direction: -1 | 1) => void;
+  /** A hétválasztó (naptár). Asztalon a dátumra kattintva nyílik; a `close`
+   *  választás után csukja be a buborékot. Telefonon a menü lapjában van. */
+  weekPicker?: (close: () => void) => React.ReactNode;
   disabled?: boolean;
 };
 
@@ -169,6 +183,7 @@ export function StandingLine({
   const wide = useWideChrome();
   //* Sáv-alakban nincs mit kinyitni: a tartalom kint van.
   const collapsible = !floating && !wide;
+  const [weekOpen, setWeekOpen] = useState(false);
   //! A LAP SAJÁT SORAIT IS A DIÁK SZABJA MEG. Ugyanaz a horog, amit a rács és a
   //! `/ma` is megkérdez a maga soraira — a döntés egy helyen áll, a szűrés ott,
   //! ahol a sor születik (lásd `lib/use-hidden-menu.ts`).
@@ -194,7 +209,13 @@ export function StandingLine({
           <SheetDivider />
         </>
       )}
-      <SheetSection title="Az oldal">
+      {/*//! AZ ALKALMAZÁS SZINTJE JOBBRA, A VÁLTÓ ALÁ. Asztalon a második sor
+          //! két térfélre oszlik: balra az, ami EZT az órarendet alakítja
+          //! (összevonás, duális, értesítés, naptár), jobbra az, ami az egész
+          //! alkalmazásról szól (megjelenés, testreszabás, fiók). A
+          //! beállításokat és a fiókot a jobb felső sarokban keresik — ott
+          //! is vannak, a nézetváltó alatt (lásd `.rail-end`, `globals.css`). */}
+      <SheetSection title="Az oldal" className="rail-end">
         {/*//! A MEGJELENÉS AZ „AZ OLDAL" SZAKASZBA TARTOZIK, NEM A NÉZETEK
             //! MELLÉ. A világos/sötét és a tantárgyszínek nem arról szólnak,
             //! KIT vagy MELYIK HETET nézed — a lapról magáról szólnak. */}
@@ -269,6 +290,41 @@ export function StandingLine({
   // biome-ignore lint/correctness/useExhaustiveDependencies: az útvonal a jel
   useEffect(() => setOpen(false), [pathname]);
 
+  //! A FELIRAT CSAK AKKOR TŰNIK EL, HA TÉNYLEG NEM FÉR KI. A második sor
+  //! kiírja, mi micsoda — egy felirat nélküli ikonsorban a diákok nem
+  //! találták meg az értesítést vagy a naptárat. A sor szélessége viszont a
+  //! képességek számával nő (belépve hosszabb a fiók, szűréssel megjelenik a
+  //! „Teljes nézet"), ezért a sor MÉRI magát, és fokozatosan zsugorít: előbb
+  //! a jobb oldali, ritkán használt csoport (megjelenés, testreszabás, fiók)
+  //! vált ikonra, és csak ha ez sem elég, a bal oldali is. A rejtett felirat
+  //! a fában marad, és a buborék (`RailTips`) ki is mondja.
+  const hasRail = Boolean(sheetBody) && wide;
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!hasRail || !rail) return;
+    const fit = () => {
+      for (const level of ["", "end", "end all"]) {
+        rail.dataset.compact = level;
+        if (rail.scrollWidth <= rail.clientWidth + 1) return;
+      }
+    };
+    fit();
+    const resize = new ResizeObserver(fit);
+    resize.observe(rail);
+    //* A tartalom is változhat (belépés, szűrésszám). Attribútumot nem
+    //* figyelünk, így a saját `data-compact` írásunk nem indít újabb mérést.
+    const mutate = new MutationObserver(fit);
+    mutate.observe(rail, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return () => {
+      resize.disconnect();
+      mutate.disconnect();
+    };
+  }, [hasRail]);
+
   return (
     <div
       ref={boxRef}
@@ -296,6 +352,34 @@ export function StandingLine({
           !floating && SITE_BAR_METRICS,
         )}
       >
+        {/*//! A MENÜNEK SAJÁT, MENÜNEK LÁTSZÓ GOMBJA VAN. Eddig a dátum (a `/ma`-n
+            //! a nap neve) volt a lap kapuja, egy lefelé mutató nyíllal. Ez
+            //! dátumválasztót ígért — a diák a hetet kereste mögötte, nem az
+            //! értesítést, a megjelenést vagy a belépést. 375 px-en ráadásul
+            //! csak egy „A ▾" fért ki belőle. Most a lapnak saját gombja van,
+            //! a világon mindenhol ismert három vonallal, telefonon felül
+            //! „Menü" felirattal is — a sor szövege pedig az marad, ami volt:
+            //! állítás arról, hol vagy. */}
+        {collapsible && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={sheetId}
+            aria-label="Menü"
+            title="Menü: hét, beállítások, megjelenés, fiók"
+            onClick={() => setOpen((v) => !v)}
+            className={cn(
+              MENU_BUTTON,
+              open && "border-ring bg-muted text-foreground",
+            )}
+          >
+            <Menu aria-hidden className="size-4 shrink-0" />
+            <span aria-hidden className="max-sm:hidden">
+              Menü
+            </span>
+          </button>
+        )}
+
         {line ? (
           //! A LÉPTETŐK A DÁTUMOT FOGJÁK KÖZRE, NEM A SÁVOT. Amíg a `‹` és a
           //! `›` a sor KÜLSŐ két oldalán állt, a nyúló sor széthúzta őket:
@@ -312,7 +396,7 @@ export function StandingLine({
           //! korlát (`34rem`) pedig gondoskodik arról, hogy széles kijelzőn se
           //! szakadjon el egymástól a két nyíl. A csonkulást a dátum viseli —
           //! abból egy fél is olvasható (lásd `LineButton`).
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 xl:max-w-[34rem] xl:flex-none">
+          <div className="flex min-w-0 flex-1 items-center gap-1 max-sm:-ml-1 sm:gap-1.5 xl:max-w-[34rem] xl:flex-none">
             {/*//! ASZTALON A LÉPTETŐ A SOR MELLETT MARAD. A hetelés tervezés
               //! közben másodpercenkénti művelet; egy lap mögé tenni ott
               //! büntetés. Telefonon nincs: ott a rács húzása lapoz, és a 44
@@ -349,26 +433,56 @@ export function StandingLine({
               </div>
             )}
 
-            <div className="flex min-w-0 flex-1 items-center gap-1.5">
-              <LineButton
-                line={line}
-                open={open}
-                sheetId={sheetId}
-                interactive={collapsible}
-                railShown={Boolean(sheet) && wide}
-                subjectInNav={Boolean(line.picker)}
-                title={sheet ? undefined : "Beállítások és fiók"}
-                onToggle={() => setOpen((v) => !v)}
-              />
+            {/*//! A DÁTUM ASZTALON MAGA A HÉTVÁLASZTÓ. A naptár eddig a második
+                //! sor bal szélén ült, egy ikon mögött — a hét két helyre
+                //! szakadt: a dátum fent, az ugrás lent. Most a szöveg, ami
+                //! megmondja, melyik hetet nézed, ugyanaz, amire kattintva
+                //! másikat választasz. Keskenyebb kijelzőn a sor csak állítás
+                //! (a hét a menüben van), 640 px alatt el is marad: ott a
+                //! napsáv mondja ki a dátumot, a menü lapja az A/B hetet. */}
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 max-sm:hidden">
+              {wide && line.weekPicker ? (
+                <Popover open={weekOpen} onOpenChange={setWeekOpen}>
+                  <PopoverTrigger asChild>
+                    <LineButton
+                      line={line}
+                      open={weekOpen}
+                      interactive
+                      railShown={Boolean(sheet)}
+                      subjectInNav={Boolean(line.picker)}
+                      title="Ugrás másik hétre"
+                      disabled={line.disabled}
+                    />
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-auto p-1">
+                    {line.weekPicker(() => setWeekOpen(false))}
+                  </PopoverContent>
+                </Popover>
+              ) : (
+                <LineButton
+                  line={line}
+                  open={false}
+                  interactive={false}
+                  railShown={Boolean(sheet) && wide}
+                  subjectInNav={Boolean(line.picker)}
+                />
+              )}
             </div>
 
             {/*//! A „MA" A DÁTUM UTÁN ÁLL. Csak akkor létezik, ha elnavigáltunk —
               //! a megjelenése a nyilak MÖGÖTT történik, tehát semmit nem tol
               //! el az ujj alól. */}
             {line.onReturn && line.offCurrent && (
+              //! „MAI HÉT", NEM „MA". Ugyanebben a sorban, a nézetváltóban áll
+              //! egy „Ma" pirula, ami a mai nap NÉZETÉT nyitja. Két azonos
+              //! feliratú gomb két különböző dologra — a diák a rosszat nyomta.
+              //! Telefonon a felirat nem fér ki (a sor bal oldala 65 px), ott a
+              //! gomb ikonra vált; a piros ugyanazt mondja, mint az alkalmazás
+              //! többi részén: „most".
               <button
                 type="button"
-                title={line.returnTitle ?? "Mai hét (T)"}
+                aria-label={line.returnTitle ?? "Vissza a mai hétre (T)"}
+                title={line.returnTitle ?? "Vissza a mai hétre (T)"}
                 disabled={line.disabled}
                 onClick={line.onReturn}
                 className={cn(
@@ -376,7 +490,10 @@ export function StandingLine({
                   "bg-brand/15 text-brand transition-colors hover:bg-brand/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
                 )}
               >
-                {line.returnLabel ?? "Ma"}
+                <Undo2 aria-hidden className="size-4 sm:hidden" />
+                <span aria-hidden className="max-sm:hidden">
+                  {line.returnLabel ?? "Mai hét"}
+                </span>
               </button>
             )}
           </div>
@@ -423,6 +540,7 @@ export function StandingLine({
       {sheetBody && wide && (
         <div
           ref={railRef}
+          data-compact=""
           className={cn(
             "chrome-rail h-10 w-full border-t border-border/60",
             SITE_BAR_METRICS,
@@ -459,7 +577,7 @@ export function StandingLine({
         <div
           id={sheetId}
           className={cn(
-            "absolute top-full right-0 z-50 mt-1 w-full max-w-[22rem] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-[0_24px_48px_-20px_oklch(0_0_0/0.85)] ring-1 ring-border",
+            "absolute top-full left-3 z-50 mt-1 w-full max-w-[22rem] sm:left-4 overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-[0_24px_48px_-20px_oklch(0_0_0/0.85)] ring-1 ring-border",
             "max-sm:right-1 max-sm:left-1 max-sm:w-auto max-sm:max-w-none",
           )}
         >
@@ -475,8 +593,23 @@ export function StandingLine({
 const STEP =
   "flex size-8 shrink-0 touch-target items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40 motion-reduce:transition-none";
 
-const RETURN_PILL =
-  "shrink-0 touch-target rounded-full px-2.5 py-1 text-xs font-semibold";
+//* Telefonon a két gomb látható mérete 30 px, 4 px réssel — a 375 px-es sor
+//* bal oldalán (65 px) ennyi fér el egymás mellett úgy, hogy a nézetváltótól
+//* is maradjon 8 px. Mérve 32 px-es gombokkal a „Mai hét" a váltóhoz ért. Durva mutatóval a célpont egy
+//* láthatatlan réteggel 44 px-re nő, ugyanaz a fogás, mint a `/ma` napsávján.
+const COARSE_HIT =
+  "[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-1.5 [@media(pointer:coarse)]:after:content-['']";
+
+const RETURN_PILL = cn(
+  "relative flex shrink-0 items-center justify-center rounded-full text-xs font-semibold max-sm:size-7.5 sm:px-2.5 sm:py-1",
+  COARSE_HIT,
+);
+
+const MENU_BUTTON = cn(
+  "relative flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-input text-sm font-medium text-muted-strong transition-colors dark:bg-input/30 max-sm:size-7.5 sm:px-3",
+  "hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none",
+  COARSE_HIT,
+);
 
 //! ─── A SOR MAGA ───────────────────────────────────────────────────────────
 //! EZ EGYSZERRE CÍM, ÁLLAPOT ÉS KAPU. Az alany a lap CÍME (ezért `h1`-súlyú
@@ -486,16 +619,14 @@ const RETURN_PILL =
 function LineButton({
   line,
   open,
-  sheetId,
   interactive,
   railShown,
   subjectInNav,
-  title = "Osztály, hét és beállítások",
-  onToggle,
-}: {
+  className,
+  ...button
+}: React.ComponentProps<"button"> & {
   line: LineContent;
   open: boolean;
-  sheetId: string;
   interactive: boolean;
   /** Igaz, ha alatta a sáv-alak áll: ott az alany és a szűrések száma már kint van. */
   railShown: boolean;
@@ -504,9 +635,6 @@ function LineButton({
   //! pöttyé nyomta, a dátum teljesen eltűnt. Ugyanaz a szabály, mint a
   //! sáv-alaknál: ami kint áll, az a sorban csak a képernyőolvasónak marad.
   subjectInNav: boolean;
-  /** A kapu buboréka — azt mondja, ami a lapban van. */
-  title?: string;
-  onToggle: () => void;
 }) {
   const body = (
     <>
@@ -609,23 +737,18 @@ function LineButton({
     //* osztályválasztó és minden más lenyíló ebben az alkalmazásban
     //* `rounded-full border border-input` + `ChevronDown`. A sor ugyanezt
     //* viseli — így nem kell megtanulni, hogy vezérlő: már ismerős.
+    //* A gomb a hétválasztó buborékának kapuja (`PopoverTrigger asChild`):
+    //* a Radix a kattintást, az `aria-expanded`-et és a `ref`-et a
+    //* továbbadott tulajdonságokon keresztül teszi rá.
     <button
       type="button"
-      aria-expanded={open}
-      aria-controls={sheetId}
-      //! NINCS `aria-haspopup="dialog"`, ÉS A LAPNAK NINCS `role`-JA. A lap nem
-      //! párbeszéd: nem modális, nem fog fókuszt, és a mögötte lévő rács végig
-      //! használható marad. Az `aria-expanded` + `aria-controls` páros már
-      //! pontosan megmondja, mit nyit ez a gomb; egy ráadás szerep csak egy
-      //! üres réteget tenne a képernyőolvasó útjába, és párbeszédet ígérne ott,
-      //! ahol nincs.
-      title={title}
-      onClick={onToggle}
+      {...button}
       className={cn(
         shape,
         "border border-input px-2.5 text-left transition-colors dark:bg-input/30",
-        "hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none",
+        "hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 motion-reduce:transition-none",
         open && "border-ring bg-muted",
+        className,
       )}
     >
       {body}

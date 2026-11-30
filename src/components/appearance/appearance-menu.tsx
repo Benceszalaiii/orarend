@@ -1,13 +1,7 @@
 "use client";
 
-import { Check, Droplets, Monitor, Moon, Palette, Sun } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { Check, Monitor, Moon, Palette, Sun } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   SHEET_POPOVER,
   SheetItemBody,
@@ -20,14 +14,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  PALETTE_ACCENT,
   PALETTE_META,
   PALETTES,
   type Palette as PaletteName,
+  paletteSwatchColor,
   type Theme,
 } from "@/lib/appearance";
-import { DEFAULT_FLOOD, loadFlood, saveFlood } from "@/lib/flood-pref";
-import { onPrefsChanged } from "@/lib/prefs-events";
 import type { ThemePreset } from "@/lib/theme-presets";
 import { cn } from "@/lib/utils";
 import {
@@ -75,17 +67,8 @@ function themeLabel(theme: Theme): string {
 
 //* A pöttyök a menüben KÖZVETLENÜL `oklch()`-t kapnak, nem az `--acc-h`
 //* rendszert: itt egyszerre kell látszania mind az öt palettának, tehát
-//* egyik sem lehet „az aktuális".
-//*
-//! A KÉPLET UGYANAZ, MINT A `.acc-dot`-É, a szorzóval és az eltolással együtt.
-//! Ha a minta csak a fokot venné át, az `alkony` és a `nyar` a menüben MÁSNAK
-//! látszana, mint a rácson — és pont az a dolga, hogy előre megmutassa.
-function swatchColor(palette: PaletteName, seed: string, dark: boolean) {
-  const { h, c, l } = PALETTE_ACCENT[palette](seed);
-  const lightness = (dark ? 0.74 : 0.62) + l;
-  const chroma = (dark ? 0.15 : 0.18) * c;
-  return `oklch(${lightness} ${chroma} ${h})`;
-}
+//* egyik sem lehet „az aktuális". A képlet a `paletteSwatchColor`.
+const swatchColor = paletteSwatchColor;
 
 function PaletteSwatch({
   palette,
@@ -135,8 +118,8 @@ function PresetPicker() {
         getViewerPresetAction(),
       ]);
       if (!alive) return;
-      //* Üres lista = vagy nincs belépve, vagy a tweakcn nem válaszolt.
-      //* Mindkét esetben ugyanaz a helyes viselkedés: nem kínáljuk fel.
+      //* Üres lista = nincs belépve (a beépített felületek miatt a tweakcn
+      //* kiesése önmagában már nem üríti ki). Ilyenkor nem kínáljuk fel.
       setAvailable(list.length > 0);
       setPresets(list);
       setCurrent(slug);
@@ -247,79 +230,6 @@ function PresetPicker() {
           );
         })}
       </div>
-    </section>
-  );
-}
-
-//! ─── AZ ÁRADÓ LAPVÁLTÁS KAPCSOLÓJA ─────────────────────────────────────────
-//! Egy valódi kétállású kérdés, ezért itt kapcsoló áll, nem pirulasor. Aki a
-//! készülékén csökkentett mozgást kér, annál a lap úgysem árad — ezt a sor
-//! kimondja, ahelyett hogy egy bekapcsolt, de hatástalan kapcsolót mutatna.
-const reducedQuery = "(prefers-reduced-motion: reduce)";
-const subscribeReduced = (onChange: () => void) => {
-  const mq = window.matchMedia(reducedQuery);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-};
-
-function FloodToggle() {
-  const on = useSyncExternalStore(
-    onPrefsChanged,
-    loadFlood,
-    () => DEFAULT_FLOOD,
-  );
-  const reduced = useSyncExternalStore(
-    subscribeReduced,
-    () => window.matchMedia(reducedQuery).matches,
-    () => false,
-  );
-
-  return (
-    <section className="border-t border-border px-1.5 py-2">
-      <h3 className="px-1.5 pb-1 text-[11px] font-semibold text-muted-foreground">
-        Mozgás
-      </h3>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        disabled={reduced}
-        onClick={() => saveFlood(!on)}
-        className={cn(
-          "flex w-full min-h-11 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors",
-          "hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
-          "disabled:cursor-not-allowed disabled:hover:bg-transparent",
-        )}
-      >
-        <Droplets
-          className="size-4 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-foreground">
-            Áradó lapváltás
-          </span>
-          <span className="block text-xs text-muted-foreground">
-            {reduced
-              ? "A készüléked csökkentett mozgást kér, ezért nem fut"
-              : "A váltó folyadéka elönti a lapot, amíg az új betölt"}
-          </span>
-        </span>
-        <span
-          aria-hidden
-          className={cn(
-            "relative h-5 w-9 shrink-0 rounded-full transition-colors motion-reduce:transition-none",
-            on && !reduced ? "bg-primary" : "bg-muted-foreground/30",
-          )}
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 left-0.5 size-4 rounded-full bg-background shadow-sm transition-transform motion-reduce:transition-none",
-              on && !reduced && "translate-x-4",
-            )}
-          />
-        </span>
-      </button>
     </section>
   );
 }
@@ -455,8 +365,6 @@ export function AppearanceMenu({ className }: { className?: string }) {
             })}
           </div>
         </section>
-
-        <FloodToggle />
 
         <PresetPicker />
       </PopoverContent>

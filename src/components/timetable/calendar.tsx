@@ -2555,9 +2555,27 @@ export function TimetableCalendar({
                 glance: glancing,
                 offCurrent: !isFocusWeek,
                 onReturn: () => load(focusWeek),
-                returnLabel: weekendFocus ? "Hétfő" : "Ma",
-                returnTitle: weekendFocus ? "Következő hét (T)" : "Mai hét (T)",
+                //! „MAI HÉT", NEM „MA" — a nézetváltó „Ma" pirulája a mai nap
+                //! nézetét nyitja; két azonos felirat két különböző dologra.
+                returnLabel: weekendFocus ? "Jövő hét" : "Mai hét",
+                returnTitle: weekendFocus
+                  ? "Ugrás a következő hétre (T)"
+                  : "Vissza a mai hétre (T)",
                 onStep: (delta) => step(delta),
+                weekPicker: (close) => (
+                  <Calendar
+                    mode="single"
+                    locale={hu}
+                    selected={dateFromKey(weekStart)}
+                    defaultMonth={dateFromKey(weekStart)}
+                    showOutsideDays
+                    onSelect={(picked) => {
+                      if (!picked) return;
+                      close();
+                      load(mondayKey(dateToKey(picked)));
+                    }}
+                  />
+                ),
                 disabled: pending,
                 picker: {
                   kind: mode,
@@ -2576,36 +2594,33 @@ export function TimetableCalendar({
                   {/*//! A HÉT NAPTÁRA A LAPBAN, NEM EGY MÁSODIK BUBORÉKBAN. A
                       //! sor kimondja, melyik hetet nézed; ha ugrani akarsz,
                       //! ugyanott van a naptár is. */}
-                  <SheetSection title="Melyik hetet">
+                  {/*//* `rail-omit`: asztalon a hét a sor dátumában van. */}
+                  <SheetSection title="Melyik hetet" className="rail-omit">
                     <SheetDisclosure
-                      summary={weekLabel(weekStart)}
+                      //! AZ A/B HÉT A MENÜBEN IS ELHANGZIK. Telefonon a sor
+                      //! szövege már nem fér ki a menü gombja mellett — a hét
+                      //! betűje itt, a dátum mellett marad olvasható.
+                      summary={
+                        abWeek
+                          ? `${weekLabel(weekStart, true)} · ${abWeek} hét`
+                          : weekLabel(weekStart)
+                      }
                       action={
-                        //! A „MAI HÉT" A CSUKOTT SORON IS OTT VAN. Ez a hét
-                        //! leggyakoribb művelete; ha a naptár kinyitása lenne az
-                        //! ára, a lap a gyakorit tenné drágábbá a ritkánál.
-                        //* A sávban álló „Ma" ugyanez, csak ott CSAK akkor
-                        //* látszik, ha elnavigáltunk — itt viszont mindig,
-                        //* mert a lap a teljes leltár.
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={pending || isFocusWeek}
-                          onClick={() => load(focusWeek)}
-                          className={cn(
-                            "h-8 shrink-0 touch-target rounded-full px-3 text-xs font-medium",
-                            isFocusWeek
-                              ? "text-muted-foreground"
-                              : "bg-brand/15 text-brand hover:bg-brand/25",
-                          )}
-                        >
-                          {weekendFocus
-                            ? isFocusWeek
-                              ? "Ez a következő hét"
-                              : "Következő hét"
-                            : isFocusWeek
-                              ? "Ez a mai hét"
-                              : "Mai hét"}
-                        </Button>
+                        //! A „MAI HÉT" A CSUKOTT SORON IS OTT VAN — de csak
+                        //! akkor, ha van hová visszatérni. Egy letiltott „Ez a
+                        //! mai hét" gomb nem művelet, hanem zaj, és telefonon
+                        //! elvette a helyet a dátum és az A/B hét elől.
+                        !isFocusWeek && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={pending}
+                            onClick={() => load(focusWeek)}
+                            className="h-8 shrink-0 touch-target rounded-full bg-brand/15 px-3 text-xs font-medium text-brand hover:bg-brand/25"
+                          >
+                            {weekendFocus ? "Jövő hét" : "Mai hét"}
+                          </Button>
+                        )
                       }
                     >
                       <Calendar
@@ -2614,6 +2629,14 @@ export function TimetableCalendar({
                         selected={dateFromKey(weekStart)}
                         defaultMonth={dateFromKey(weekStart)}
                         showOutsideDays
+                        //! A LAPBAN A NAPTÁR KITÖLTI A SZÉLESSÉGET. Telefonon
+                        //! a lap ~367 px, a naptár alapból 220 — jobb oldalt
+                        //! egy harmadnyi üres sáv állt, a napok pedig apró
+                        //! célpontok voltak. A cellák szélesek lesznek, de nem
+                        //! négyzetesek: 40 px magasak, így a naptár nem tolja
+                        //! le a beállításokat a lap aljáról.
+                        className="w-full bg-transparent p-1 [--cell-size:--spacing(10)] [&_.rdp-day]:aspect-auto [&_.rdp-day_button]:aspect-auto [&_.rdp-day_button]:h-(--cell-size)"
+                        classNames={{ root: "w-full" }}
                         onSelect={(picked) => {
                           if (!picked) return;
                           load(mondayKey(dateToKey(picked)));

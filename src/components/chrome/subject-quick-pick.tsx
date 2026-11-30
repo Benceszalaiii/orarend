@@ -75,6 +75,8 @@ export function SubjectQuickPick({
   const [step, setStep] = useState<string | null>(null);
   const [dir, setDir] = useState(1);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [maxW, setMaxW] = useState<number>();
   const groups = useMemo(
     () => pickGroups(spec.kind, spec.subjects),
     [spec.kind, spec.subjects],
@@ -89,6 +91,27 @@ export function SubjectQuickPick({
   //* Minden nyitás az első lépéssel indul.
   useEffect(() => {
     if (open) setStep(null);
+  }, [open]);
+
+  //! A BUBORÉK NEM LÓGHAT KI BALRA. A váltó jobb széléhez tapad, tehát a
+  //! szélessége attól függ, mennyi hely van a váltó jobb szélétől BALRA — nem
+  //! a nézetablak szélességétől. A `100vw` a görgetősávot is beleszámolja, és
+  //! a lap jobb oldali margóját sem ismeri: a buborék bal széle így a képernyő
+  //! szélére, asztali görgetősávval azon túlra került. Itt mérjük: bal oldalt
+  //! ugyanannyi rés marad, mint jobb oldalt a váltó mellett (legalább 8 px).
+  useLayoutEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      const anchor = panelRef.current?.offsetParent;
+      if (!anchor) return;
+      const right = anchor.getBoundingClientRect().right;
+      const vw = document.documentElement.clientWidth;
+      const gutter = Math.max(8, vw - right);
+      setMaxW(Math.max(0, Math.floor(right - gutter)));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
   }, [open]);
 
   //* A fókusz oda kerül, ahol a diák folytatná: a mostani alanyra, ha
@@ -290,6 +313,7 @@ export function SubjectQuickPick({
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={panelRef}
           id={panelId}
           role="dialog"
           aria-label="Kit nézel"
@@ -298,7 +322,7 @@ export function SubjectQuickPick({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
           transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
-          style={{ transformOrigin: "top right" }}
+          style={{ transformOrigin: "top right", maxWidth: maxW }}
           className={cn(
             //! `absolute` a váltóhoz képest, nem portál: a buborék a ragadós
             //! fejléccel együtt mozog, és a sor „kívülre koppintás" szabálya

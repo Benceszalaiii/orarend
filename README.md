@@ -61,6 +61,12 @@ fekvő lapra is kinyomtatható.
   (`?tanar=<jel>`, hogy a diák saját, tartalék címe is meglegyen), a vissza gomb
   pedig az órarendre. Ahol a böngésző nem engedi a lapba ágyazott képet
   (Safari, Firefox, `.local` név), a ScreenTask saját oldala nyílik új lapon.
+- **Megjelenés.** Világos, sötét vagy a rendszeré; a tantárgyszíneknek hat
+  képlete van (`lib/appearance.ts`), köztük a **Mandarin**, amit nem táblázat
+  ad, hanem generátor: két színcsalád (mandarin és írisz), két mélységben, a
+  telítettséget a kód számolja ki úgy, hogy minden szín beleférjen az sRGB-be.
+  Belépve a „Felület" is választható: a beépített **Mandarin** (mandarinpapír,
+  Black Iris tinta — `lib/builtin-presets.ts`) vagy egy tweakcn-preset.
 - **Nyomtatás.** `@page { size: A4 landscape }`, saját világos palettával, ami
   megtartja a tantárgyak színeit: a szín itt információ, nem dekoráció.
 - **Megnevezett hibák.** Az órarend adatai nem a mieink, ezért minden hibafajtának
@@ -381,6 +387,7 @@ src/
     ma/            a mai nap egy képernyőn
     tanari/        tanári heti nézet
     terem/         egy terem heti nézete
+    temak/         a témák bemutatása (paletták, felületek)
     valtozasok/    változások listája
     belepes/       opcionális iskolai belépés
     adatvedelem/   adatvédelmi tájékoztató
@@ -392,10 +399,14 @@ src/
     api/naptar/    naptár-link készítése, visszavonása és maga az `.ics` feed
   components/
     brand/         a „ji" jel és a név (`JiMark`, `BrandLockup`)
+    docs-shell.tsx az olvasnivalók (Témák, Változások, Adatvédelem) közös kerete
+    docs-sidebar.tsx a dokumentációs oldalsáv (lapok, szakaszok, telefonos menü)
     timetable/     rács, óra-blokkok, most sáv, összevonás-vezérlők
     ui/            Radix-alapú primitívek
   lib/
     brand-mark.ts       a jel geometriája és a címer színei (egyetlen forrás)
+    docs-nav.ts         az olvasnivalók lapjai és szakaszaik (az oldalsáv és a címsorok forrása)
+    changelog.ts        a Változások lap bejegyzései
     timetable.ts        API-kliens, típusok, hibafajták
     timetable-merge.ts  ütközések klaszterezése, csoportbontás feloldása
     hall-duty.ts        folyosóügyeleti beosztás, terület szerint csoportosítva
