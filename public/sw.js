@@ -115,9 +115,14 @@ const FAST_START = new Set([
   "/teremkereso",
   "/ugyelet",
   "/tantargyak",
-  "/miert",
+  "/temak",
   "/adatvedelem",
 ]);
+
+//! KIVEZETETT LAPOK. A `/miert` megszűnt, de a FAST_START miatt a régi
+//! példánya a mentett vázban ülhet — és hálózat nélkül onnan jönne vissza.
+//! Aktiváláskor kitöröljük, így a lap tényleg elérhetetlen.
+const RETIRED = ["/miert"];
 
 //* A friss HTML hivatkozta, még nem mentett kód- és stíluslapok. Egy új build
 //* után így a KÖVETKEZŐ indítás is teljesen helyből fut, és hálózat nélkül sem
@@ -252,6 +257,12 @@ self.addEventListener("activate", (event) => {
           keys
             .filter((key) => DEV || !key.startsWith(VERSION))
             .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => caches.open(SHELL))
+      .then((shell) =>
+        Promise.all(
+          RETIRED.map((path) => shell.delete(path, { ignoreSearch: true })),
         ),
       )
       //* Navigációs előtöltés: a lap kérése a worker ébredésével párhuzamosan

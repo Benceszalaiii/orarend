@@ -14,10 +14,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  PALETTE_ACCENT,
   PALETTE_META,
   PALETTES,
   type Palette as PaletteName,
+  paletteSwatchColor,
   type Theme,
 } from "@/lib/appearance";
 import type { ThemePreset } from "@/lib/theme-presets";
@@ -67,17 +67,8 @@ function themeLabel(theme: Theme): string {
 
 //* A pöttyök a menüben KÖZVETLENÜL `oklch()`-t kapnak, nem az `--acc-h`
 //* rendszert: itt egyszerre kell látszania mind az öt palettának, tehát
-//* egyik sem lehet „az aktuális".
-//*
-//! A KÉPLET UGYANAZ, MINT A `.acc-dot`-É, a szorzóval és az eltolással együtt.
-//! Ha a minta csak a fokot venné át, az `alkony` és a `nyar` a menüben MÁSNAK
-//! látszana, mint a rácson — és pont az a dolga, hogy előre megmutassa.
-function swatchColor(palette: PaletteName, seed: string, dark: boolean) {
-  const { h, c, l } = PALETTE_ACCENT[palette](seed);
-  const lightness = (dark ? 0.74 : 0.62) + l;
-  const chroma = (dark ? 0.15 : 0.18) * c;
-  return `oklch(${lightness} ${chroma} ${h})`;
-}
+//* egyik sem lehet „az aktuális". A képlet a `paletteSwatchColor`.
+const swatchColor = paletteSwatchColor;
 
 function PaletteSwatch({
   palette,

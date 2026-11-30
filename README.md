@@ -387,6 +387,7 @@ src/
     ma/            a mai nap egy képernyőn
     tanari/        tanári heti nézet
     terem/         egy terem heti nézete
+    temak/         a témák bemutatása (paletták, felületek)
     valtozasok/    változások listája
     belepes/       opcionális iskolai belépés
     adatvedelem/   adatvédelmi tájékoztató
@@ -398,10 +399,14 @@ src/
     api/naptar/    naptár-link készítése, visszavonása és maga az `.ics` feed
   components/
     brand/         a „ji" jel és a név (`JiMark`, `BrandLockup`)
+    docs-shell.tsx az olvasnivalók (Témák, Változások, Adatvédelem) közös kerete
+    docs-sidebar.tsx a dokumentációs oldalsáv (lapok, szakaszok, telefonos menü)
     timetable/     rács, óra-blokkok, most sáv, összevonás-vezérlők
     ui/            Radix-alapú primitívek
   lib/
     brand-mark.ts       a jel geometriája és a címer színei (egyetlen forrás)
+    docs-nav.ts         az olvasnivalók lapjai és szakaszaik (az oldalsáv és a címsorok forrása)
+    changelog.ts        a Változások lap bejegyzései
     timetable.ts        API-kliens, típusok, hibafajták
     timetable-merge.ts  ütközések klaszterezése, csoportbontás feloldása
     hall-duty.ts        folyosóügyeleti beosztás, terület szerint csoportosítva

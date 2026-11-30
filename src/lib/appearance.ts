@@ -368,6 +368,21 @@ export const PALETTE_ACCENT: Record<Palette, (seed: string) => Accent> = {
   mandarin: (seed) => MANDARIN[accentSeedHash(seed) % MANDARIN.length],
 };
 
+//! A MINTAPÖTTY SZÍNE — a Megjelenés menü és a `/temak` lap közös képlete.
+//! Ugyanaz, mint a `.acc-dot`-é, a szorzóval és az eltolással együtt: ha a
+//! minta csak a fokot venné át, az `alkony` és a `nyar` a mintán MÁSNAK
+//! látszana, mint a rácson — és pont az a dolga, hogy előre megmutassa.
+export function paletteSwatchColor(
+  palette: Palette,
+  seed: string,
+  dark: boolean,
+): string {
+  const { h, c, l } = PALETTE_ACCENT[palette](seed);
+  const lightness = (dark ? 0.74 : 0.62) + l;
+  const chroma = (dark ? 0.15 : 0.18) * c;
+  return `oklch(${lightness} ${chroma} ${h})`;
+}
+
 /**
  * Csak a fok — a CSS-t nem használó fogyasztóknak (`accentHue`). A szorzót és
  * az eltolást ezek nem tudják hova tenni; a fénykamra a maga vásznán amúgy is
