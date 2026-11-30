@@ -2,7 +2,11 @@
 
 import { AlertTriangle, Briefcase, ChevronDown, Merge } from "lucide-react";
 import { useState } from "react";
-import { minLabel, rangeLabel } from "@/components/timetable/shared";
+import {
+  minLabel,
+  rangeLabel,
+  shortDayName,
+} from "@/components/timetable/shared";
 import { accentStyle } from "@/lib/accent";
 import { TIMETABLE_SOURCE } from "@/lib/timetable";
 import { cn } from "@/lib/utils";
@@ -116,7 +120,7 @@ export function WeekPulse({
                   aria-hidden
                 />
                 <span className="relative z-10 w-10 shrink-0 font-medium text-foreground">
-                  {day.name.slice(0, 3)}
+                  {shortDayName(day.name)}
                 </span>
                 {isToday && (
                   <>

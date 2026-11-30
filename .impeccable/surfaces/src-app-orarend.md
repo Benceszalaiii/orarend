@@ -448,3 +448,22 @@ and the user's call. Decide: rename the copy, or rename the pill back.
 
 Undischarged: the finish review, the verdict, and DESIGN.md. Phase 1 alone does
 not discharge it; the run ends after phase 2.
+
+### Phase 3 — megtalálhatóság (JDLK-42): DONE, mérve 2026-11-29
+
+User report: people could not find where things were. The pill-nav and the
+quick-nav (Helyek) were pinned as **unchanged**. Measured failures, and their fixes:
+
+| Failure | Fix |
+| --- | --- |
+| Desktop row 2: 9 bare icons, readable only by hovering | Labels visible, hints hidden; ~950px at 1280. Left = this timetable, right (`.rail-end`, under the switcher) = Megjelenés · Testreszabás · Fiók |
+| Labels could overflow again as features grow | The rail measures itself (`data-compact`): first `end` (right group → icons), then `end all`. Icon-only is the fallback, not the default |
+| Week split across rows: date in row 1, calendar icon in row 2 | On desktop the date **is** the week picker (`LineContent.weekPicker`, popover). The rail drops „Melyik hetet" (`.rail-omit`) |
+| Phone 375: the sheet's only gate was a 65px „A ▾" that looked like a date picker; on `/ma` „Hétfő ▾" with no day choice behind it | A dedicated **Menü** button (hamburger, „Menü" label from `sm`), sheet anchored under it. The line is a plain statement; below 640px it drops out (the day strip carries the date; the menu summary carries the A/B week) |
+| Two „Ma" in one row: the return pill vs the view pill | Return is now „Mai hét" / „Jövő hét" (weekend); on phone a red `Undo2` icon |
+| `/ma` day strip: Hétfő → „Hét" (`slice(0, 3)`), the same word as the „Hét" pill | `shortDayName()` → H K Sze Cs P, same as `/orarend`; full name for screen readers |
+| Disabled „Ez a mai hét" button in the collapsed week row | Rendered only when there is a week to return to |
+
+Measured: 1280/1440 → 0 overflow, rail `compact=""`; 375 → document 375, the
+return button sits 8.8px from the switcher (was 0 with 32px buttons); rail
+forced to 700px → `end all`, then back to full width → none.
