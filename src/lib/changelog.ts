@@ -1,23 +1,9 @@
-//! ---------------------------------------------------------------------------
-//! A VÁLTOZÁSNAPLÓ A DIÁKNAK SZÓL, NEM A FEJLESZTŐNEK
-//! ---------------------------------------------------------------------------
-//! NEM A COMMITOK LISTÁJA. A `git log` már létezik, egy koppintásra van innen
-//! (lásd a lábléc GitHub-hivatkozását), és pontosan azt mondja el, ami a diákot
-//! NEM érdekli: melyik fájl, melyik refaktor, melyik elgépelés. Itt az áll, ami
-//! MEGVÁLTOZOTT A LAPON — amit a következő megnyitáskor észrevesz, vagy
-//! észrevehetne, ha szólnánk.
-//*
-//! EGY NAP EGY BEJEGYZÉS. Nem verziószámozunk: a lapnak nincs letölthető
-//! kiadása, folyamatosan frissül, és egy „v0.4.2" itt csak úgy TENNE, mintha
-//! jelentene valamit. A dátum viszont valódi kapaszkodó: a diák arra emlékszik,
-//! hogy „a múlt héten még máshogy nézett ki".
-//*
-//* A lista kézzel bővül, és ez szándékos: ami ide bekerül, arról valaki
-//* eldöntötte, hogy ELMONDANI is érdemes. Új bejegyzés a tömb ELEJÉRE megy.
+//! A VÁLTOZÁSNAPLÓ A DIÁKNAK SZÓL. A naptárban és az órarendben észrevehető
+//! változások, az új lehetőségek és a javítások kerülnek ide.
+//! Egy naphoz egy bejegyzés tartozik, a legfrissebb kerül felülre.
+//! A dátum az első éles megjelenés napja budapesti idő szerint.
 
 export type ChangelogEntry = {
-  //* ISO dátum — a megjelenítést a `DATE_FMT` végzi, hogy a lista egységes
-  //* maradjon akkor is, ha valaki más formában írná be.
   date: string;
   title: string;
   items: readonly string[];
@@ -26,81 +12,196 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-11-30",
-    title: "Mandarin téma és a Témák lap",
+    title: "Könnyebben használható fejléc és Mandarin téma",
     items: [
-      "Új tantárgyszín-képlet: a Mandarin. Két színcsaládból dolgozik (mandarin és írisz), két mélységben, így a szomszédos órák jól elválnak egymástól világosban és sötétben is.",
-      "Belépve új beépített felület is választható, szintén Mandarin néven: mandarinpapír háttér, sötét írisz tinta, este írisz éjszaka izzó mandarinnal.",
-      "Új Témák lap: egy helyen mutatja az összes tantárgyszín-képletet világos és sötét alapon, és a választható felületeket. Innen, a Változások és az Adatvédelem mellől érhető el.",
+      "Asztalon feliratot kaptak az órarend eszközei. A hétválasztó a fejléc dátumára kattintva nyílik meg, telefonon pedig külön Menü gomb gyűjti össze a hétválasztót és a beállításokat.",
+      "A gyors osztály-, tanár- és teremválasztó keskeny ablakban is a képernyőn belül marad. A Ma nézet napsávja ugyanazokat a rövidítéseket használja, mint a heti nézet.",
+      "A Megjelenés menüben új Mandarin tantárgyszínek választhatók, narancs és írisz árnyalatokkal. Belépve a teljes felületet is átállíthatod a Dogarend ihlette Mandarin témára.",
+      "A Témák lapon mind a hat tantárgyszín-palettát megnézheted világos és sötét alapon. A Témák, a Változások és az Adatvédelem között közös menüből válthatsz, a régi Miért? lap megszűnt.",
+      "Kikerült a Megjelenés menüből az Áradó lapváltás kapcsolója.",
+      "A kezdőképernyőre telepített app iPhone-on már nem takarja el a fejlécet a rendszer homályosító sávjával. Ehhez az appot újra ki kell tenni a kezdőképernyőre.",
+      "A heti órarend más weboldalakba is beágyazható. A beágyazott rács nem ment semmit a böngésződbe, és a beágyazó oldal által rárakott óraváltozások mindig jelölve vannak.",
+    ],
+  },
+  {
+    date: "2026-11-23",
+    title: "Teremórarend, gyorsválasztó és gyorsabb indulás",
+    items: [
+      "Minden teremnek saját, megosztható heti órarendje lett. A kártyákon az osztály és a tanár is látszik, a rácsot pedig a fejléc váltójából nyithatod meg.",
+      "A fejléc váltójában közvetlenül választhatsz évfolyam szerint osztályt, kezdőbetű szerint tanárt és emelet szerint termet. A hagyományos lista továbbra is kiválasztható.",
+      "Az Ügyelet, a Teremkereső, a Tantárgyak, a Kivetítés és a Nyitólap nagy képernyőn saját ikont kapott a váltóban. Telefonon az iránytű alatt találod őket, ahogy az asztalon elrejtett helyeket is.",
+      "Az óra részletlapjáról a Kivetítés a terem saját oldalán nyílik meg. Ha a teremhez még nincs közös ScreenTask-cím, itt a saját mentett címedet is használhatod.",
+      "A Ma nézet a dupla és tripla órákat is helyesen számolja. A piros „most” vonal és a napi óra ébredéskor rögtön frissül, a Ma és az Ügyelet pedig éjfélkor átvált az új napra.",
+      "Az előzőleg megnyitott órarendnézetek a mentett példányból gyorsabban elindulnak, miközben a friss változat a háttérben töltődik le.",
+      "A nyitólap képekkel és hivatkozásokkal mutatja be a Teremkeresőt, a teremórarendet és a Tantárgyakat. Az Ügyelet, a Kivetítés és a naptár-feliratkozás is helyet kapott rajta.",
+      "Elkészült a „ji” jel rozmáros változata, amiben a betűk pontjai a rozmár szemei, a betűszárak pedig az agyarai.",
     ],
   },
   {
     date: "2026-10-04",
-    title: "Új név és jel: Jedlik Info",
+    title: "Új név, új jel és új ikonok",
     items: [
-      "Az oldal neve mostantól Jedlik Info. Az új jel a „ji”: a betűk az iskola címerének kékjét viselik, az i pontja a címer pirosát — ugyanazt a pirosat, ami az órarendben a „most”-ot jelöli.",
-      "Az oldal fő színe a címer kékje lett. A kék gombok felirata így világos és sötét témában is jól olvasható.",
-      "A kezdőképernyőre korábban kitett ikont az Android magától lecseréli; iPhone-on ehhez újra ki kell tenni.",
-      "A Jedlik Info továbbra is nem hivatalos, magánjellegű projekt, és nem azonos az iskola JedlikInfó portáljával.",
+      "Az órarendnéző neve Jedlik Info lett. A független projekt az iskola JedlikInfó portáljának nyilvános órarendadatait jeleníti meg.",
+      "A „ji” jel és a gombok az iskola címerének kékjét kapták, az i pontjához pedig az órarend „most” vonalának pirosa került.",
+      "A böngészőfül és a telepített app is új ikont kapott. iPhone-on a kezdőképernyő ikonjához újra ki kell tenni az appot.",
+    ],
+  },
+  {
+    date: "2026-10-03",
+    title: "Tantárgyak és személyre szabott értesítések",
+    items: [
+      "A Tantárgyak lapon rákereshetsz egy tárgyra, és megnézheted, melyik tanár melyik osztálynak tanítja. Kereshetsz ékezet nélkül, válthatsz osztályonkénti és tanáronkénti nézet között, és megoszthatod a kiválasztott tárgy linkjét.",
+      "A lista az A és a B hét órarendjéből áll össze. Az órarendben kiválasztott osztályod kiemelve, elöl jelenik meg a tárgy adatlapján.",
+      "Az óra előtti emlékeztetők és az órarendváltozásról szóló értesítések a kiválasztott csoportodhoz és a duális napjaidhoz igazodnak. Duális napon a munkahelyi blokkra is kaphatsz emlékeztetőt.",
+    ],
+  },
+  {
+    date: "2026-09-28",
+    title: "Órarendadatok az asszisztenseknek",
+    items: [
+      "Az osztályok és tanárok heti órarendje, valamint a teremfoglaltság nyilvános JSON-adatként is lekérhető. Az asszisztensek az osztály- és tanárlistából közvetlenül meg tudják nyitni a megfelelő órarendet, az ékezetes nevek pedig helyesen jelennek meg.",
+    ],
+  },
+  {
+    date: "2026-09-23",
+    title: "Fájlelőnézet a képernyőmegosztásban",
+    items: [
+      "A megosztott képeket és szövegfájlokat a képernyőmegosztás chatjében is meg lehet nézni. A kód színezve jelenik meg és másolható, a fájlok le is tölthetők.",
+      "Ha az első csatlakozás nem sikerül, a néző böngészője újra megpróbál kapcsolódni.",
+    ],
+  },
+  {
+    date: "2026-09-19",
+    title: "Fájlküldés a képernyőmegosztásban",
+    items: [
+      "A képernyőmegosztás résztvevői fájlokat is küldhetnek a chatben. Küldés és fogadás közben látszik, hol tart az átvitel.",
+    ],
+  },
+  {
+    date: "2026-09-18",
+    title: "Képernyőmegosztás a böngészőből",
+    items: [
+      "A Képernyőmegosztás próbalapon telepítés nélkül indíthatsz vagy nézhetsz élő megosztást. A megosztás jelszóval védhető, és a résztvevők chatelhetnek.",
+      "Ha egy tanár a saját óráján megosztja a képernyőjét, a diákok az óra adatlapjáról is csatlakozhatnak.",
+    ],
+  },
+  {
+    date: "2026-09-17",
+    title: "Helyek és az üzemeltetői pult",
+    items: [
+      "A fejléc iránytűje összegyűjti a gyakran használt helyeket, köztük az Ügyeletet, a Teremkeresőt és a Kivetítést. A Megjelenés menüben ekkortól lehetett bekapcsolni az áradó lapváltást.",
+      "A Kivetítésnél a böngésző engedélyével meg lehet keresni az ugyanazon a hálózaton futó ScreenTask-kivetítést.",
+      "Az üzemeltetői pultra kerültek a közlemények és a fiókok kezelése, valamint az osztályonkénti használati rangsor és a napi grafikonok.",
+      "A Miért? lapon elolvashatod, miért készült a projekt.",
+    ],
+  },
+  {
+    date: "2026-09-16",
+    title: "Folyékony váltó, közlemények és közös kivetítés",
+    items: [
+      "A fejléc folyékony váltót kapott. Innen lehet váltani a Ma és a Hét, valamint a diák- és tanárnézet között.",
+      "Az órarend oldalain megjelenhetnek a közlemények, például egy tájékoztató a fejléc alatt vagy egy karbantartási üzenet.",
+      "A tanárok közös tanórai linkeket és termenként ScreenTask-címet adhatnak meg. A diákok a kivetítést ugyanarról a wifiről, a terem saját linkjén nyithatják meg.",
+      "A belépőoldalon egyértelműbb lett, mikor kell az iskolai Google-fiókot választani.",
+    ],
+  },
+  {
+    date: "2026-09-11",
+    title: "Tanórai linkek és ScreenTask",
+    items: [
+      "Az órakártya részletlapján elmentheted a tanárhoz és a tantárgyhoz tartozó saját linkjeidet. Belépve más eszközön is elérhetők.",
+      "Ha a tanár ScreenTaskkal vetít, az óra részletlapján megadhatod a gépe címét és nézheted a képét az iskolai wifin.",
+      "A Teljes órarend kapcsolóval ideiglenesen megnézheted az osztály összes óráját, és egy koppintással visszatérhetsz a saját nézetedhez.",
+      "A böngészőfül új ikont kapott.",
     ],
   },
   {
     date: "2026-09-10",
-    title: "Google-belépés — az iskolai jelszó kivezetése",
+    title: "Iskolai Google-belépés, Teremkereső és naptár",
     items: [
-      "Belépni mostantól az iskolai Google-fiókoddal (@jedlik.eu vagy @students.jedlik.eu) is lehet — jelszó begépelése nélkül.",
-      "Iskolai jelszóval új fiók már nem hozható létre. Ha még sosem léptél be, a Google-gombot használd; a korábban létrehozott fiókok egyelőre változatlanul be tudnak lépni vele.",
-      "Aki eddig iskolai jelszóval lépett be, a fiókgombon (vagy a /belepes lapon) tudja összekötni a fiókját a Google-fiókjával — érdemes minél előbb megtenni, hogy a beállításai (és a gyors belépés, ha van) ne vesszenek el, mire az iskolai jelszavas belépés is teljesen megszűnik.",
-      "A korábban beállított gyors belépés (ujjlenyomat) változatlanul működik.",
+      "Beléphetsz a @jedlik.eu vagy @students.jedlik.eu végű Google-fiókoddal. Új fiókot a Google-gombbal hozhatsz létre. A régi fiókokba ekkor még iskolai jelszóval is be lehetett lépni. A korábbi fiókot a belépőoldalon vagy a fiókmenüben össze lehet kapcsolni a Google-fiókkal, így a mentett beállítások és a gyors belépés is megmaradnak.",
+      "A Teremkereső megmutatja, melyik terem szabad most vagy egy választott órában, meddig marad üres, és melyik foglalt.",
+      "Az osztályórarendet és a saját tanári órarendet is felveheted a naptáradba. A feliratkozás követi az órarendi változásokat, a csoportbontást és a duális napokat. A naptár-link bármikor visszavonható.",
+      "Telefonon tovább lehet lapozni a szomszédos hétre a heti rács szélén. A duális napok beállítása után is a helyén marad a görgetés.",
+      "A Testreszabásban elrejtheted a ritkán használt eszköztárgombokat. A rejtett műveletek a menüből továbbra is elérhetők.",
+    ],
+  },
+  {
+    date: "2026-09-09",
+    title: "Folyosóügyelet",
+    items: [
+      "Az Ügyelet lapon szünetenként és emeletenként látszik, ki ügyel, valamint ki az aznapi vezetői ügyeletes. Az időpontok követik az aznapi csengetési rendet.",
+    ],
+  },
+  {
+    date: "2026-09-07",
+    title: "Új tantárgyszínek és 404-es oldal",
+    items: [
+      "A tantárgyszínek közé bekerült az Alkony és a Nyár paletta. A lenyíló listák elemei világos és sötét alapon is jobban olvashatók.",
+      "Ha egy cím nem található, külön oldalról juthatsz vissza az órarendhez.",
+      "Az oldal betöltési teljesítményét a Vercel Speed Insights méri. Erről az Adatvédelem lapon olvashatsz.",
+    ],
+  },
+  {
+    date: "2026-09-06",
+    title: "Világos és sötét mód, tanári Ma nézet",
+    items: [
+      "Az oldal követheti az eszköz világos vagy sötét módját, és kézzel is átállítható. Három tantárgyszín-paletta közül választhatsz, belépve pedig a teljes felülethez is választhatsz témát.",
+      "A Ma nézetben a tanárok is egy lapon láthatják az aktuális órát, a következőt és a napi beosztást.",
+      "Iskolai tanári fiókkal a tanári órarend értesítéseire is feliratkozhatsz. Az emlékeztető az osztályt és a termet emeli ki.",
+      "A heti rácson a csengetésjelző segít tájékozódni, ha az aktuális óra a látható részen kívülre került.",
+      "Az első látogatáskor bemutatkozó nyitólap fogad. Visszatérve az oldal emlékszik az utoljára megnyitott nézetre.",
     ],
   },
   {
     date: "2026-09-04",
-    title: "Lábléc",
+    title: "Tanári órarend, iskolai fiók és lábléc",
     items: [
-      "A lap aljára került egy halvány sor, amiben egy helyen megvan minden, ami nem az órarend: ki készítette, mi változott, mit tárolunk, és hol a forráskód.",
-      "A telepítés („tedd ki a kezdőképernyőre”) mostantól bármikor elindítható a láblécből — eddig csak az az egyszeri kártya kínálta, ami elsőre felugrott.",
-      "A Jedlik Info felvehető a Google keresés kedvenc forrásai közé.",
+      "A Tanár nézetben hetente megnézheted, hogy egy tanár melyik osztályt, melyik teremben tanítja.",
+      "Az opcionális iskolai belépés ekkor még az iskolai jelszóval működött. Belépve a csoportbontás és a duális beosztás több eszközön is megmarad, a következő belépéshez pedig beállíthatsz ujjlenyomatos vagy arcfelismeréses gyors belépést.",
+      "A már megnyitott órarend hálózat nélkül is elővehető. Az oldal jelzi, ha a készüléken mentett adatokat mutatja.",
+      "A láblécbe kerültek a Változások, az Adatvédelem és a Forráskód linkjei. Innen bármikor indítható a kezdőképernyőre telepítés, és az oldal a Google Kereső kedvenc forrásai közé is felvehető.",
+      "A duális beosztás a heti és a napi órarendből szerkeszthető, a külön Duális lap megszűnt.",
     ],
   },
   {
     date: "2026-09-03",
-    title: "Progresszív mód",
+    title: "Óra előtti értesítések és napsáv",
     items: [
-      "A napi nézet saját napsávot kapott: a hét napjai egy sorban, a mai kiemelve, koppintásra vált.",
-      "Tanítás nélküli napokra külön lap került, évszakhoz illő háttérrel és visszaszámlálóval a következő tanítási napig.",
-      "A „most” sáv pontosabban követi a csengetési rendet.",
+      "Értesítést kérhetsz 10 perccel az óra kezdete előtt, illetve órarendváltozáskor. Osztályonként kapcsolható, a böngésző engedélyét a harang ikon mögötti párbeszédből kérheted.",
+      "A napi nézet saját napsávot kapott, ahol koppintással válthatsz a hét napjai között.",
+      "A tanítási naptárból a szünetek, az áthelyezett napok és az eltérő csengetési rend is megjelenik. Tanítás nélküli napon évszakhoz illő háttér és a következő tanítási napig tartó visszaszámláló fogad.",
+      "A „most” sáv a rendhagyó csengetési időkhöz is igazodik.",
     ],
   },
   {
     date: "2026-09-02",
-    title: "Értesítések és duális hetek",
+    title: "Duális napok és telepítés iPhone-on",
     items: [
-      "Push-értesítés 10 perccel az óra kezdése előtt, és ha megváltozik az órarend. Osztályonként kapcsolható, az engedélyt csak a harang ikonra koppintva kérjük.",
-      "A duális képzés hetei külön jelölést kaptak: a lap tudja, mikor van iskola és mikor cég.",
-      "Az órarend a tanítási naptárt is figyelembe veszi — a szünetek és az áthelyezett napok a helyükre kerültek.",
-      "iPhone-on egyszer megjelenik egy tipp arról, hogyan lehet a lapot a kezdőképernyőre tenni.",
+      "Megadhatod, hogy az A és a B héten melyik napokon vagy duális képzésen. Ezekre a napokra az órarend a munkahelyi blokkot mutatja, az osztály teljes órarendje külön megnyitható.",
+      "Az iPhone-os telepítési tipp megmutatja, hogyan teheted ki az oldalt a kezdőképernyőre.",
     ],
   },
   {
     date: "2026-09-01",
-    title: "Megnevezett hibák és nyomtatás",
+    title: "Napi nézet, megnevezett hibák és nyomtatás",
     items: [
-      "Minden hibafajta saját üzenetet kapott: kiderül belőle, kinél van a baj — nálunk, a hálózatnál vagy az iskola szerverénél —, és van-e értelme várni.",
-      "A heti rács A4-es fekvő lapra nyomtatható, saját világos palettával, ami megtartja a tantárgyak színeit.",
+      "A Ma lapon az aktuális órát vagy szünetet, a következő váltásig hátralévő időt és a nap óráit látod.",
+      "A hibák külön üzenetet kaptak. Látszik, ha nincs hálózat, az iskola szervere nem válaszol, vagy az órarendi adat hibás.",
+      "A heti rács fekvő A4-es lapra nyomtatható világos háttérrel, a tantárgyak saját színeivel. Kisebb képernyőn annyi nap jelenik meg egyszerre, amennyi olvashatóan kifér.",
     ],
   },
   {
     date: "2026-08-31",
     title: "Első változat",
     items: [
-      "A Jedlik heti órarendje teljes képernyőn, bejelentkezés nélkül.",
-      "Az osztály csoportbontásai összevonhatók arra a csoportra, ahová tényleg jársz; a választás megmarad az eszközön.",
+      "A Jedlik heti órarendje teljes képernyőn, bejelentkezés nélkül használható.",
+      "Az órarendben megadhatod, melyik csoportba jársz a bontott órákon, és a választás megmarad az eszközön.",
+      "A piros vonal az aktuális időt jelöli, hogy lásd, hol tart a tanítási nap.",
     ],
   },
 ];
 
-//* A bejegyzés horgonya a lapon és az oldalsávban — a dátum egyedi (egy nap
-//* egy bejegyzés, lásd fent).
 export function changelogAnchor(entry: ChangelogEntry): string {
   return `v-${entry.date}`;
 }
