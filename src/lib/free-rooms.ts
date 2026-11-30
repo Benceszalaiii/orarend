@@ -15,6 +15,7 @@
 //! közé, hanem külön, néven nevezve marad (`unknown`).
 
 import type { TimetablePeriod } from "./timetable";
+import { weekdayName } from "./weekday";
 
 //! ─── A HARMADIK OLVASAT: A TEREM ÓRARENDJE ─────────────────────────────────
 //! A `timetable.ts` a kártya két alsó sarkának KÉT jelentését írja le; a
@@ -209,9 +210,11 @@ export function parseRoomDays(raw: RawRoomDay[]): FreeRoomsDay[] {
   const days: FreeRoomsDay[] = [];
   for (const d of raw) {
     if (typeof d.dayOfWeek !== "number" || !d.date) continue;
+    const dateKey = toDateKey(d.date);
     days.push({
-      dateKey: toDateKey(d.date),
-      name: d.name ?? "",
+      dateKey,
+      //! A forrás `name` mezője szombati munkanapon hibás — lásd `weekday.ts`.
+      name: weekdayName(dateKey),
       dayOfWeek: d.dayOfWeek,
       week: d.week ?? "",
       teaching: null,

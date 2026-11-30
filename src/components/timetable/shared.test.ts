@@ -12,6 +12,7 @@ import {
   mondayKey,
   pad,
   rangeLabel,
+  weekEndKey,
   weekLabel,
 } from "./shared";
 
@@ -79,6 +80,34 @@ describe("weekLabel", () => {
   test("hónaphatáron a második hónap is kiíródik", () => {
     const label = weekLabel("2026-09-28", true);
     expect(label).toContain("okt");
+  });
+
+  //! JDLK-49: a szombati munkanapos hét felirata szombatig ér.
+  test("szombati munkanapos hét: a felirat szombatig ér", () => {
+    const days = ["07", "08", "09", "10", "11", "12"].map((d) => ({
+      dateKey: `2026-12-${d}`,
+    }));
+    const end = weekEndKey("2026-12-07", days);
+    expect(end).toBe("2026-12-12");
+    expect(weekLabel("2026-12-07", true, end).endsWith("– 12.")).toBe(true);
+  });
+});
+
+describe("weekEndKey", () => {
+  test("rendes és csonka héten a péntek", () => {
+    expect(weekEndKey("2026-12-07", [])).toBe("2026-12-11");
+    expect(
+      weekEndKey("2026-12-07", [
+        { dateKey: "2026-12-07" },
+        { dateKey: "2026-12-08" },
+      ]),
+    ).toBe("2026-12-11");
+  });
+
+  test("más hét napja nem nyújtja meg", () => {
+    expect(weekEndKey("2026-12-07", [{ dateKey: "2026-12-15" }])).toBe(
+      "2026-12-11",
+    );
   });
 });
 
