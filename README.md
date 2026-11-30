@@ -472,4 +472,4 @@ megjeleníti őket.
 
 A projekt licence [MIT, névfeltüntetési kikötéssel](LICENSE): szabadon
 használható, módosítható és terjeszthető, amíg a terjesztett változat láthatóan
-feltünteti **Szalai Bencét** eredeti szerzőként.
+feltünteti **[Szalai Bencét](https://benceszalai.hu)** eredeti szerzőként.

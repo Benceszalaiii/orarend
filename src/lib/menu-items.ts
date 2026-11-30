@@ -98,8 +98,8 @@ export const MENU_ITEMS: readonly MenuItemMeta[] = [
   },
   {
     id: "legend",
-    label: "Jelmagyarázat",
-    hint: "Mit jelentenek a jelölések",
+    label: "Infó",
+    hint: "Jelölések, adatvédelem, készítő",
     group: "settings",
   },
   {

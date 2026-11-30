@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DocsHeading, DocsShell } from "@/components/docs-shell";
+import { DeveloperLink } from "@/components/site-footer";
 
 export const metadata: Metadata = {
   title: "Adatvédelem - Jedlik Info",
@@ -20,9 +21,9 @@ export default function AdatvedelemPage() {
         <section className="flex flex-col gap-2">
           <DocsHeading page="/adatvedelem" id="uzemelteto" />
           <p>
-            A Jedlik Infót Szalai Bence üzemelteti, magánjellegű, nem hivatalos
-            projektként. Az oldal nem az iskola hivatalos szolgáltatása, és nem
-            azonos az iskola saját JedlikInfó portáljával
+            A Jedlik Infót <DeveloperLink /> üzemelteti, magánjellegű, nem
+            hivatalos projektként. Az oldal nem az iskola hivatalos
+            szolgáltatása, és nem azonos az iskola saját JedlikInfó portáljával
             (jedlikinfo.jedlik.eu); kizárólag a nyilvánosan elérhető
             órarendadatok kényelmesebb megjelenítését szolgálja.
           </p>
@@ -563,8 +564,8 @@ export default function AdatvedelemPage() {
         <section className="flex flex-col gap-2">
           <DocsHeading page="/adatvedelem" id="kapcsolat" />
           <p>
-            Az adatkezeléssel kapcsolatos kérdéssel az oldal üzemeltetőjéhez,
-            Szalai Bencéhez fordulhatsz.
+            Az adatkezeléssel kapcsolatos kérdéssel az oldal üzemeltetőjéhez,{" "}
+            <DeveloperLink>Szalai Bencéhez</DeveloperLink> fordulhatsz.
           </p>
         </section>
       </div>

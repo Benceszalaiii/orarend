@@ -33,7 +33,7 @@ import {
 } from "@/components/chrome/chrome-sheet";
 import { SITE_BAR_MAX, StandingLine } from "@/components/chrome/standing-line";
 import { StaleNote } from "@/components/ma/day-status";
-import { SiteFooterLinks } from "@/components/site-footer";
+import { DeveloperLink, SiteFooterLinks } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Kbd } from "@/components/ui/kbd";
@@ -3538,16 +3538,16 @@ function LegendItems({ stacked = false }: { stacked?: boolean }) {
 //! A jelmagyarázat ÉS a billentyűk egy helyen. A gyorsbillentyű, amit sehol nem
 //! írunk ki, nem funkció — itt találja meg, aki keresi, és nem foglal helyet
 //! annak, aki nem.
+//! A NEVE „INFÓ", NEM „JELMAGYARÁZAT". A buborék alján ott az adatvédelem, a
+//! változások, a forráskód és a készítő is — a régi cím csak az első harmadát
+//! ígérte, így aki az adatvédelmet kereste, nem nyitotta volna meg.
 function LegendMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" data-key="j" className={sheetItem()}>
+        <Button variant="ghost" data-key="i" className={sheetItem()}>
           <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <SheetItemBody
-            label="Jelmagyarázat"
-            hint="Mit jelentenek a jelölések"
-          />
+          <SheetItemBody label="Infó" hint="Jelölések, adatvédelem, készítő" />
         </Button>
       </PopoverTrigger>
       <PopoverContent {...SHEET_POPOVER} className="w-[17rem] p-3">
@@ -3601,7 +3601,7 @@ function LegendMenu() {
         <div className="mt-3 border-t border-border pt-3">
           <SiteFooterLinks className="flex-col items-start gap-y-2.5" />
           <p className="mt-2.5 text-xs text-muted-foreground">
-            Készítette Szalai Bence
+            Készítette <DeveloperLink />
           </p>
         </div>
       </PopoverContent>
