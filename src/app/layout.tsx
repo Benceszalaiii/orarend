@@ -51,12 +51,23 @@ export const metadata: Metadata = {
   description:
     "A Győri SZC Jedlik Ányos technikum órarendje osztályokra, csoportbontásokra és duális hetekre bontva.",
   applicationName: "Jedlik Info",
-  //* Telepítve iOS-en teljes képernyős alkalmazásként fut; a fekete áttetsző
-  //* státuszsáv a `viewport-fit=cover`-rel együtt ér valamit.
+  //* Telepítve iOS-en teljes képernyős alkalmazásként fut.
+  //*
+  //! `default`, NEM `black-translucent` (JDLK-46). Áttetsző státuszsávnál a lap
+  //! a sáv ALÁ fut, és az iOS 26.1 óta — iOS 27-en még erősebben — a rendszer
+  //! egy saját, színátmenetes elmosást rajzol a lap tetejére, a státuszsáv
+  //! alatt még ~35 pt-nyit: pont a ragadó fejlécre és a gombjaira. Ezt CSS-ből
+  //! vagy metából kikapcsolni nem lehet. `default`-tal a lap a sáv ALATT
+  //! kezdődik, a sávot a `themeColor` színezi (világos és sötét módban is), és
+  //! az elmosásnak nincs mit eltakarnia.
+  //*
+  //! A STÍLUST AZ iOS TELEPÍTÉSKOR JEGYZI MEG: a már telepített példányokon
+  //! az elmosás addig marad, amíg az alkalmazást nem törlik és adják újra a
+  //! Főképernyőhöz.
   appleWebApp: {
     capable: true,
     title: "Jedlik Info",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
   formatDetection: { telephone: false },
 };
