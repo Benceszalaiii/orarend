@@ -31,7 +31,11 @@ export default function robots(): MetadataRoute.Robots {
         //! védi (a védelem a kitalálhatatlan jegy, lásd `/api/naptar`), de egy
         //! véletlenül kiírt vagy megosztott linket egy kereső sem kell hogy
         //! indexeljen. A válasz maga is `X-Robots-Tag: noindex`-et visel.
-        disallow: ["/api/naptar/"],
+        //! A BEÁGYAZOTT RÁCS (`/embed`) sem: az `/orarend` keret nélküli
+        //! darabja, a kereső a teljes lapot indexelje. A leírása (`/docs`)
+        //! SZÁNDÉKOSAN nincs itt: a robots.txt nyilvános, és ami benne áll, azt
+        //! meg is mutatja — azt a lapot a `noindex` tartja távol a keresőtől.
+        disallow: ["/api/naptar/", "/embed"],
       },
       //! AZ AI-ROBOT A GÉPNEK SZÁNT AJTÓN JÖHET BE, MÁSHOL NEM. A `/llms.txt`
       //! és az `/api` nyitva, a naptár-feed és a lapok zárva. A leghosszabb

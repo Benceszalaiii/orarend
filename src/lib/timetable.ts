@@ -495,6 +495,13 @@ export type TimetableLesson = {
   moved: boolean;
   //* A kártya fajtája a forrás szerint (rendszerint `"class"`).
   kind: string;
+  //! A BEFOGADÓ OLDAL JELÖLÉSE — CSAK A BEÁGYAZÁSBAN (`/embed`, lásd
+  //! `lib/embed.ts`). A forrásból sosem jön, a lap saját nézeteiben sosem áll:
+  //! ha itt van, az óra egy idegen oldal adata szerint elmarad, módosult vagy új.
+  embed?: {
+    status: "cancelled" | "changed" | "added";
+    note?: string;
+  };
 };
 
 //! MELYIK FÉL OSZLOP A CSOPORTÉ. A bontott óra fél oszlopot kap a rácson — de

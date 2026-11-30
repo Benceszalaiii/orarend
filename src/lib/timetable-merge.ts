@@ -561,6 +561,11 @@ function buildRuns(
     for (const lesson of sorted) {
       const prev = chain[chain.length - 1];
       if (prev && lesson.startMin - prev.endMin > MERGE_GAP_MAX_MIN) flush();
+      //! A BEÁGYAZÁS JELÖLÉSE MEGSZAKÍTJA A BLOKKOT (`/embed`, lásd
+      //! `lib/embed.ts`). Egy elmaradó 3. óra nem fűződhet össze a rendes
+      //! 4.-kel egy „×2" kártyává — a kártya egyetlen állapotot tud mutatni,
+      //! és a dupla blokk vagy az egészet húzná át, vagy semmit.
+      else if (prev && prev.embed?.status !== lesson.embed?.status) flush();
       if (prev && lesson.startMin < prev.endMin) continue;
       chain.push(lesson);
     }

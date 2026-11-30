@@ -72,6 +72,46 @@ function RoomChip({ rooms, compact }: { rooms: string[]; compact: boolean }) {
   );
 }
 
+//! ─── A BEFOGADÓ OLDAL JELÖLÉSE (`/embed`) ──────────────────────────────────
+//! A beágyazásban a befogadó oldal mondhatja meg, hogy egy óra elmarad,
+//! módosult vagy új (lásd `lib/embed.ts`). Ez NEM a Jedlikinfo adata, ezért a
+//! kártya mindig KIMONDJA, szövegben is — a szín itt csak kísérő, a felirat a
+//! jelzés. Az elmaradó óra a helyén marad, áthúzva: a diák lássa, mi esett ki.
+const EMBED_STATUS: Record<
+  NonNullable<NonNullable<LessonRun["lesson"]["embed"]>["status"]>,
+  { label: string; chip: string }
+> = {
+  //* Az elmaradó kártya szürke (lásd lent), ezért a jelölése nem színre,
+  //* hanem a legerősebb kontrasztra épít: az szürkén is olvasható.
+  cancelled: { label: "elmarad", chip: "bg-foreground text-background" },
+  changed: {
+    label: "módosítva",
+    chip: "bg-card/80 text-foreground ring-1 ring-inset ring-foreground/35",
+  },
+  added: { label: "új", chip: "bg-brand text-white" },
+};
+
+function EmbedStatusChip({
+  status,
+  compact,
+}: {
+  status: keyof typeof EMBED_STATUS;
+  compact: boolean;
+}) {
+  const meta = EMBED_STATUS[status];
+  return (
+    <span
+      className={cn(
+        "shrink-0 rounded-[4px] px-1 py-px font-semibold leading-tight",
+        compact ? "text-[9.5px]" : "text-[10.5px]",
+        meta.chip,
+      )}
+    >
+      {meta.label}
+    </span>
+  );
+}
+
 export function LessonBlock({
   run,
   style,
@@ -141,7 +181,15 @@ export function LessonBlock({
     .filter(Boolean)
     .join(", ");
 
+  const embedStatus = lesson.embed?.status;
+  const cancelled = embedStatus === "cancelled";
+
   const title = [
+    embedStatus
+      ? [EMBED_STATUS[embedStatus].label, lesson.embed?.note]
+          .filter(Boolean)
+          .join(": ")
+      : null,
     lesson.subject,
     group ? `${group} csoport` : null,
     span,
@@ -181,8 +229,15 @@ export function LessonBlock({
         CELL_RADIUS,
         //! Egy tónus egyszerre: a hover-tompítás a felhasználó AKTUÁLIS
         //! szándéka, ezért erősebb, mint az „ez már elmúlt" jelzés.
-        muted ? "opacity-35 grayscale-[.5]" : past && PAST_TONE,
-        active && ACTIVE_TONE,
+        muted
+          ? "opacity-35 grayscale-[.5]"
+          : //! AZ ELMARADÓ ÓRA NEM ÁTLÁTSZÓ, CSAK SZÜRKE. Átlátszósággal a
+            //! jelölése is elhalványulna — márpedig a kártyán az a hír.
+            cancelled
+            ? "grayscale-[0.85] [&_time]:line-through"
+            : past && PAST_TONE,
+        active && !cancelled && ACTIVE_TONE,
+        embedStatus === "added" && "border-dashed border-foreground/45",
       )}
     >
       {/* SZÜNET-SÁVOK: a többórás blokk nem hazudik egybefüggő órát. */}
@@ -223,9 +278,19 @@ export function LessonBlock({
         )}
       >
         <div className="flex items-start gap-1">
-          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight text-foreground">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight text-foreground",
+              cancelled && "line-through decoration-2",
+            )}
+          >
             {lesson.subjectShort || lesson.subject}
           </span>
+          {/*//* A szűk kártyán a jelölés a tárgy mellé szorul; ahol van hely,
+              //* saját sort kap, hogy a tárgy neve ne fogyjon el mellette. */}
+          {embedStatus && density === "tight" && (
+            <EmbedStatusChip status={embedStatus} compact />
+          )}
           {roomFirst && (
             <RoomChip rooms={roomList} compact={density !== "full"} />
           )}
@@ -245,6 +310,15 @@ export function LessonBlock({
             />
           </span>
         </div>
+
+        {embedStatus && density !== "tight" && (
+          <span className="mt-0.5 flex">
+            <EmbedStatusChip
+              status={embedStatus}
+              compact={density !== "full"}
+            />
+          </span>
+        )}
 
         {density !== "tight" && (
           <time

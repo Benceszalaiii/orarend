@@ -301,6 +301,13 @@ function layoutDay(
   runs: LessonRun[],
   ghosts: GhostBlock[],
   events: CalendarEvent[],
+  //! ─── KITÖLTÖTT OSZLOP (`/embed`) ─────────────────────────────────────────
+  //! A beágyazásban a rács egy idegen oldal kis keretében áll, és nem a
+  //! diák SAJÁT órarendje — ott a fél oszlop üres fele nem „a másik csoport
+  //! helye", csak elvesztegetett szélesség. Ezért a magában álló bontott óra
+  //! kitölti az oszlopot; ahol két csoport órája egyszerre fut, ott a
+  //! csoport-oldal szerinti fél-fél marad, mert az mindkettőt megmutatja.
+  fill = false,
 ): LayoutItem[] {
   const items: LayoutItem[] = [
     ...runs.map((r) => ({
@@ -337,6 +344,12 @@ function layoutDay(
     //! óra is így kap fél oszlopot (egyelemű klaszter), a két egymásra eső
     //! csoport pedig mindig ugyanabban a sorrendben áll — nem aszerint, melyik
     //! kezdődött előbb.
+    if (fill && cluster.length === 1) {
+      cluster[0].lane = 0;
+      cluster[0].lanes = 1;
+      cluster = [];
+      return;
+    }
     if (assignBySide(cluster)) {
       cluster = [];
       return;
@@ -732,6 +745,12 @@ export function TimetableCalendar({
   notifySetup,
   calendarSetup,
   initialStale = null,
+  adjustView,
+  onLessonClick,
+  onViewChange,
+  ephemeral = false,
+  hideToolbar = false,
+  fillColumns = false,
 }: {
   initialView: TimetableView;
   //! UGYANAZ A RÁCS KÉT KÉRDÉSRE. „Melyik osztály hol van" és „a tanárnak hol
@@ -794,8 +813,30 @@ export function TimetableCalendar({
   //! be (`/orarend`), tehát csak Ő tudja, hálózatból jött-e vagy a készülékről
   //! — a rács enélkül elhallgatná a legelső, hidegen megnyitott hét korát.
   initialStale?: CachedWeek | null;
+  //! ─── A BEÁGYAZÁS HOROGJAI (`/embed`) ──────────────────────────────────────
+  //! Mind az öt elhagyható, és elhagyva a rács PONTOSAN úgy viselkedik, mint
+  //! eddig. A befogadó oldal adata (`adjustView`) a KIRAJZOLÁSKOR kerül rá a
+  //! hétre, nem a betöltéskor: a nyers hét marad az állapot, így lapozás után
+  //! és a lista cseréjekor is újra rá lehet húzni.
+  adjustView?: (view: TimetableView) => TimetableView;
+  //* A kártya érintése a befogadónak szól (a rács maga nem nyit részletlapot).
+  onLessonClick?: (run: LessonRun) => void;
+  //* Minden sikeres betöltés után — a befogadó így tudja, melyik hetet nézik.
+  onViewChange?: (view: TimetableView) => void;
+  //! SEMMI NEM ÍRÓDIK A KÉSZÜLÉKRE. Se a választott alany, se a heti
+  //! pillanatkép, se összevonási döntés, és használatot sem jelentünk: egy
+  //! idegen oldalba ágyazott rács nem a látogató saját órarendje.
+  ephemeral?: boolean;
+  //* A heti léptető sor nélkül (`?toolbar=0`) — a befogadó maga vezérli.
+  hideToolbar?: boolean;
+  //* A magában álló bontott óra a teljes oszlopot kapja (lásd `layoutDay`).
+  fillColumns?: boolean;
 }) {
-  const [view, setView] = useState<TimetableView>(initialView);
+  const [rawView, setView] = useState<TimetableView>(initialView);
+  const view = useMemo(
+    () => (adjustView ? adjustView(rawView) : rawView),
+    [rawView, adjustView],
+  );
   //! HONNAN VAN AZ ÉPPEN MUTATOTT HÉT. Nem `null` = a készüléken tárolt
   //! példányból, mert a forrás nem volt elérhető. A rács ezt KIÍRJA: egy régi
   //! órarendet igazként mutatni rosszabb, mint hibát mutatni.
@@ -884,12 +925,13 @@ export function TimetableCalendar({
   //! kar rövid jelei ott nem adatok, hanem személyek — és a végpont sem
   //! fogadná el őket (lásd `known-class.ts`).
   useEffect(() => {
-    if (mode !== "class") return;
+    if (mode !== "class" || ephemeral) return;
     reportClassUse(subjectShort);
-  }, [mode, subjectShort]);
+  }, [mode, subjectShort, ephemeral]);
 
   const prefsApi = useMergePreferences({
-    storeKey,
+    //* Üres kulcs = nincs betöltés és nincs mentés (lásd a horgot).
+    storeKey: ephemeral ? "" : storeKey,
   });
   const { prefs, choose, hide, undo, undoMany, reset } = prefsApi;
 
@@ -927,13 +969,22 @@ export function TimetableCalendar({
       //! lehet ugyanennek a hétnek a legutóbbi példánya — a `/ma` mindig is
       //! abból rajzolt, a rács pedig hibát mutatott. A döntést a
       //! `loadWeekOrCached` hozza (lásd `lib/timetable-cache.ts`).
-      const view = loadWeekOrCached(subjectStoreKey(mode, cls), week, () =>
+      const fetchFresh = () =>
         buildTimetableView({
           kind: mode,
           userClass: cls || null,
           weekStart: week,
           classOverride: cls || undefined,
-        }),
+        });
+      //! BEÁGYAZVA NINCS MENTETT HÉT, ÉS NINCS HELYI DÖNTÉS SEM: a forrás hete
+      //! megy a rácsra, érintetlenül (lásd `ephemeral`).
+      const view = (
+        ephemeral
+          ? fetchFresh().then((v) => ({
+              view: { ...v, prefs: [] },
+              cached: null,
+            }))
+          : loadWeekOrCached(subjectStoreKey(mode, cls), week, fetchFresh)
       ).then((res) => {
         //! A HIBÁS VÁLASZT NEM TESSZÜK EL. A `buildTimetableView` a hálózati
         //! hibát is nevesített nézetként adja vissza — eltéve az „Újra" gomb
@@ -955,7 +1006,7 @@ export function TimetableCalendar({
       }
       return view;
     },
-    [mode],
+    [mode, ephemeral],
   );
 
   //* A héthatáron átérkező hét igazítása (lásd `landRef.current` lentebb, a
@@ -996,7 +1047,8 @@ export function TimetableCalendar({
       );
       //* A választást csak SIKERES betöltés után jegyezzük meg, hogy a
       //* következő megnyitás ne a `PUBLIC_DEFAULT_CLASS`-ra essen vissza.
-      if (next) saveCachedSubject(mode, next);
+      if (next && !ephemeral) saveCachedSubject(mode, next);
+      if (res.ok) onViewChange?.(res);
     } catch (err) {
       //! Ide csak akkor jutunk, ha maga a betöltés dobott (a hálózati hibákat
       //! a `buildTimetableView` már nevesítve adja vissza) — a kivétel fajtáját
@@ -2695,46 +2747,50 @@ export function TimetableCalendar({
       ) : (
         //* Kártya-nézetben a naptár nem lap, hanem elem: a fejléce a hívó
         //* címéből és a hetelőből áll, semmi másból.
-        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2.5 sm:px-4 print:hidden">
-          {heading}
-          <div className="ml-auto inline-flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-full touch-target"
-              aria-label="Előző hét"
-              disabled={pending}
-              onClick={() => step(-1)}
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 touch-target rounded-full px-3 font-medium"
-              disabled={pending}
-              onClick={() => load(focusWeek)}
-            >
-              {weekendFocus ? "Hétfő" : "Ma"}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-full touch-target"
-              aria-label="Következő hét"
-              disabled={pending}
-              onClick={() => step(1)}
-            >
-              <ChevronRight className="size-4" />
-            </Button>
+        !hideToolbar && (
+          <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2.5 sm:px-4 print:hidden">
+            {heading}
+            <div className="ml-auto inline-flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-full touch-target"
+                aria-label="Előző hét"
+                disabled={pending}
+                onClick={() => step(-1)}
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 touch-target rounded-full px-3 font-medium"
+                disabled={pending}
+                onClick={() => load(focusWeek)}
+              >
+                {weekendFocus ? "Hétfő" : "Ma"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-full touch-target"
+                aria-label="Következő hét"
+                disabled={pending}
+                onClick={() => step(1)}
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+            <span className="text-sm font-semibold tabular-nums text-foreground">
+              {weekLabel(weekStart, narrowBar)}
+            </span>
+            {pending && (
+              <Spinner className="size-4 shrink-0 text-muted-foreground" />
+            )}
+            {/*//* A hívó saját vezérlője (a beágyazásban a téma-választó). */}
+            {trailing}
           </div>
-          <span className="text-sm font-semibold tabular-nums text-foreground">
-            {weekLabel(weekStart, narrowBar)}
-          </span>
-          {pending && (
-            <Spinner className="size-4 shrink-0 text-muted-foreground" />
-          )}
-        </div>
+        )
       )}
 
       {/*//! MEGMONDJUK, HA A HÉT A KÉSZÜLÉKRŐL JÖN. A rács ugyanúgy néz ki
@@ -3178,6 +3234,7 @@ export function TimetableCalendar({
                       resolved.runs,
                       resolved.ghosts,
                       dayEvents,
+                      fillColumns,
                     );
                     const showNow =
                       d.isToday &&
@@ -3338,7 +3395,9 @@ export function TimetableCalendar({
                                           run,
                                           dayLabel,
                                         })
-                                    : undefined
+                                    : onLessonClick
+                                      ? () => onLessonClick(run)
+                                      : undefined
                                 }
                                 muted={
                                   hoveredSubject !== null &&
@@ -3367,7 +3426,10 @@ export function TimetableCalendar({
                         {/*//! Szűretlenül nincs: ott minden ütközés
                             //! „feloldatlan", és egy itt hozott döntés a
                             //! háttérben várakozó szűrésekhez íródna. */}
+                        {/*//! Beágyazva sincs: ott minden csoport látszik,
+                            //! és döntést nincs hova menteni (`ephemeral`). */}
                         {!glancing &&
+                          !ephemeral &&
                           resolved.conflicts.map((cluster) => (
                             <MergeButton
                               key={`${d.dateKey}-${cluster.key}-${cluster.startMin}`}

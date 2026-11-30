@@ -110,7 +110,14 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
   it with `bun run brand:icons`.
 - Existing routes: `/orarend` (week grid, default), `/ma` (today's view),
   `/adatvedelem` (privacy), `/statisztika` (operator-only usage report,
-  password-gated, noindex).
+  password-gated, noindex), `/embed` (the week grid for other sites' iframes,
+  chrome-less, noindex) and `/docs` (how to embed it; deliberately unlinked
+  from the app, noindex).
+- Embedding (JDLK-41): other sites may frame `/embed` and overlay their own
+  lesson changes (cancelled / changed / added). Those are **display only**,
+  always visibly marked on the card so nobody mistakes them for Jedlikinfo
+  data, never sent to our server, and the embed stores nothing on the
+  visitor's device.
 - The subject-color system is **data, not decoration**: a hash of the subject
   seeds one of 12 accent hues (`src/lib/accent.ts`), and print explicitly
   re-requests those backgrounds because the color identifies the subject.

@@ -97,6 +97,11 @@ export const DOCS: readonly DocsPage[] = [
         short: "Better Auth",
       },
       { id: "helyi-tarolas", title: "Helyi tárolás a böngészőben" },
+      {
+        id: "beagyazas",
+        title: "Más oldalba ágyazott órarend",
+        short: "Beágyazott órarend",
+      },
       { id: "forras", title: "Az órarend adatainak forrása" },
       { id: "kapcsolat", title: "Kapcsolat" },
     ],

@@ -13,7 +13,7 @@ export default function AdatvedelemPage() {
         Adatvédelmi tájékoztató
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Utolsó frissítés: 2026. november 23.
+        Utolsó frissítés: 2026. november 30.
       </p>
 
       <div className="mt-8 flex flex-col gap-8 text-sm leading-relaxed text-muted-strong">
@@ -518,6 +518,35 @@ export default function AdatvedelemPage() {
             nem használjuk mérésre vagy hirdetésre. A süti legfeljebb 400 napig
             él, és a böngésző adatainak törlésével megszűnik — utána a
             nyitóoldal ismét a nyitólapot mutatja.
+          </p>
+        </section>
+
+        {/*//! A BEÁGYAZÁS (`/embed`) IGÉRETE. Egy idegen oldalba ágyazott rács
+            //! nem írhat a látogató böngészőjébe, és a befogadó óraváltozásai
+            //! nem jöhetnek a szerverünkre — ha a kód ezt valaha megszegi, ez
+            //! a szakasz hazudik (lásd `ephemeral` a `calendar.tsx`-ben). */}
+        <section className="flex flex-col gap-2">
+          <DocsHeading page="/adatvedelem" id="beagyazas" />
+          <p>
+            Az órarend más weboldalakba is beágyazható (iframe). Ilyenkor a
+            beágyazott rács semmit nem ment a böngésződbe — se kiválasztott
+            osztályt, se csoportválasztást, se mentett hetet, sütit sem —, és
+            nem számít bele az osztályszintű használati statisztikába. A
+            látogatottsági statisztika (Vercel Analytics) a beágyazott lap
+            megtekintését ugyanúgy, anonim módon számolja, mint bármely más
+            oldalét.
+          </p>
+          <p>
+            A beágyazó oldal saját óraváltozásokat (elmaradó, módosult vagy új
+            órákat) jeleníthet meg a rácson. Ezek{" "}
+            <span className="font-medium text-foreground">
+              nem az iskola adatai
+            </span>
+            , ezért a kártyán mindig jelölve vannak („elmarad”, „módosítva”,
+            „új”); csak abban a beágyazásban látszanak, és a mi szerverünkre nem
+            kerülnek. A beágyazó oldal üzemeltetője felel azért, amit
+            megjelenít, és arra az oldalra a saját adatkezelési szabályai
+            vonatkoznak.
           </p>
         </section>
 
