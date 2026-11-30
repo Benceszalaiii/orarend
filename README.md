@@ -61,6 +61,12 @@ fekvő lapra is kinyomtatható.
   (`?tanar=<jel>`, hogy a diák saját, tartalék címe is meglegyen), a vissza gomb
   pedig az órarendre. Ahol a böngésző nem engedi a lapba ágyazott képet
   (Safari, Firefox, `.local` név), a ScreenTask saját oldala nyílik új lapon.
+- **Megjelenés.** Világos, sötét vagy a rendszeré; a tantárgyszíneknek hat
+  képlete van (`lib/appearance.ts`), köztük a **Mandarin**, amit nem táblázat
+  ad, hanem generátor: két színcsalád (mandarin és írisz), két mélységben, a
+  telítettséget a kód számolja ki úgy, hogy minden szín beleférjen az sRGB-be.
+  Belépve a „Felület" is választható: a beépített **Mandarin** (mandarinpapír,
+  Black Iris tinta — `lib/builtin-presets.ts`) vagy egy tweakcn-preset.
 - **Nyomtatás.** `@page { size: A4 landscape }`, saját világos palettával, ami
   megtartja a tantárgyak színeit: a szín itt információ, nem dekoráció.
 - **Megnevezett hibák.** Az órarend adatai nem a mieink, ezért minden hibafajtának

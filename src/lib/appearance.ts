@@ -52,7 +52,13 @@ export function resolveTheme(theme: Theme): "light" | "dark" {
 
 //! ─── A PALETTA ─────────────────────────────────────────────────────────────
 
-export type Palette = "ciklus" | "prizma" | "nyugodt" | "alkony" | "nyar";
+export type Palette =
+  | "ciklus"
+  | "prizma"
+  | "nyugodt"
+  | "alkony"
+  | "nyar"
+  | "mandarin";
 
 export const PALETTES = [
   "ciklus",
@@ -60,6 +66,7 @@ export const PALETTES = [
   "nyugodt",
   "alkony",
   "nyar",
+  "mandarin",
 ] as const;
 
 //* A `ciklus` az, ami eddig is volt — aki nem nyúl a beállításhoz, annak a lap
@@ -92,6 +99,10 @@ export const PALETTE_META: Record<Palette, { label: string; hint: string }> = {
   nyar: {
     label: "Nyár",
     hint: "Dinnyétől a mélyvízig",
+  },
+  mandarin: {
+    label: "Mandarin",
+    hint: "Mandarin és írisz, két mélységben",
   },
 };
 
@@ -224,8 +235,125 @@ const NYAR: Accent[] = [
   { h: 226, c: 0.64, l: 0.045 }, //* mélyvíz
 ];
 
+//! ─── 6. MANDARIN — GENERÁLT, NEM KÉZZEL HANGOLT ────────────────────────────
+//! A DOGAREND (a vizsgaremek) VILÁGA, TANTÁRGYSZÍNEKKÉ FORDÍTVA. Ott két
+//! színcsalád van: a mandarin (meleg, a terhelés színe) és a Black Iris (a
+//! tinta, az éjszaka). Ez a paletta pontosan ezt a kettőt használja, és semmi
+//! mást — a Dogarend türkize szándékosan NINCS benne, mert ott a türkiz
+//! JELENTÉS („szabad", „rendben"), nem dísz.
+//*
+//! A HÁROM SZÁMOT NEM TÁBLÁZAT ADJA, HANEM EGY KÉPLET:
+//!   1. CSALÁD: a rekeszek felváltva mandarinok és íriszek, tehát két egymást
+//!      követő hash-érték mindig KÜLÖN családba esik.
+//!   2. FOK: családon belül öt egyenletes lépés az íven (mandarin: 10°–70°,
+//!      paradicsomtól a körömvirágig; írisz: 255°–325°, kéktől az orchideáig).
+//!   3. MÉLYSÉG: a lépések felváltva világosabbak és sötétebbek (±0,035) — ez a
+//!      Dogarend terhelés-skálájának visszhangja (halvány mandarin → parázs), és
+//!      ez szerzi vissza az elválasztást, amit a két szűk ív elvesz.
+//!   4. TELÍTETTSÉG: a kód KISZÁMOLJA, nem mi tippeljük. Minden rekeszre
+//!      felezéses kereséssel megkeresi azt a legnagyobb szorzót, amelynél a
+//!      lap ÖSSZES jelölő szerepköre (`ACCENT_ROLES`) belefér az sRGB-be — így
+//!      a böngészőnek egyetlen színt sem kell némán visszavágnia, egyik
+//!      képernyőn sem.
+//*
+//! MÉRVE: a legszorosabb pár OKLab-távolsága a világos pöttyön 0,062 — több,
+//! mint a `ciklus` 0,056-ja, pedig csak két színcsaládból dolgozik. A
+//! `appearance.test.ts` ezt és a tartományt is őrzi.
+
+//! A JELÖLŐ SZEREPKÖRÖK A `globals.css`-BŐL — `[alap-világosság, alap-telítettség]`.
+//! Ezekre hat az `--acc-l` és az `--acc-c`. A halvány kitöltéseket (0,9
+//! fölötti világosság, a nyomtatásé is) szándékosan kihagyjuk: ott a felület síkja számít, nem
+//! a telítettség, és egy alig látható visszavágás a háttérben nem baj. //! Ha
+//! a `globals.css` `.acc-*` szabályai változnak, ez a lista is — a teszt
+//! összeveti a kettőt.
+export const ACCENT_ROLES: readonly (readonly [number, number])[] = [
+  [0.72, 0.09], //* .acc-tint keret
+  [0.5, 0.062], //* .dark .acc-tint keret
+  [0.72, 0.12], //* .acc-tint-strong keret
+  [0.6, 0.1], //* .dark .acc-tint-strong keret
+  [0.62, 0.18], //* .acc-dot, .acc-break, .acc-glow
+  [0.74, 0.15], //* .dark .acc-dot
+  [0.5, 0.16], //* .acc-text
+  [0.8, 0.13], //* .dark .acc-text
+  [0.68, 0.1], //* .acc-break szegély
+  [0.8, 0.14], //* .dark .acc-break
+  [0.78, 0.09], //* .dark .acc-break szegély
+  [0.62, 0.13], //* nyomtatás: .acc-tint-strong keret
+  [0.55, 0.18], //* nyomtatás: .acc-dot, .acc-break
+  [0.6, 0.1], //* nyomtatás: .acc-break szegély
+];
+
+//* Sötét kitöltések: ezekre csak a `--acc-c` hat, a világosság fix.
+export const FILL_ROLES: readonly (readonly [number, number])[] = [
+  [0.335, 0.042], //* .dark .acc-tint
+  [0.4, 0.07], //* .dark .acc-tint-strong
+];
+
+/** OKLCH → lineáris sRGB (Björn Ottosson képlete). */
+export function oklchToLinearRgb(
+  l: number,
+  c: number,
+  h: number,
+): [number, number, number] {
+  const rad = (h * Math.PI) / 180;
+  const a = c * Math.cos(rad);
+  const b = c * Math.sin(rad);
+  const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_,
+  ];
+}
+
+export function inSrgb(l: number, c: number, h: number): boolean {
+  return oklchToLinearRgb(l, c, h).every((v) => v >= -1e-4 && v <= 1 + 1e-4);
+}
+
+//* Egy fok és mélység mellett a legnagyobb szorzó, ami minden szerepkörben
+//* belefér. Lefelé kerekít két tizedesre (a kerekítés sosem vihet ki a
+//* tartományból), és 0,95-nél megáll: a teljes telítettség a rácson rikító.
+function fitChroma(h: number, l: number): number {
+  const fits = (m: number) =>
+    ACCENT_ROLES.every(([L, C]) => inSrgb(L + l, C * m, h)) &&
+    FILL_ROLES.every(([L, C]) => inSrgb(L, C * m, h));
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) lo = mid;
+    else hi = mid;
+  }
+  return Math.min(0.95, Math.floor(lo * 100) / 100);
+}
+
+const MANDARIN_ARCS: readonly (readonly [number, number])[] = [
+  [10, 70], //* mandarin: paradicsom → parázs → mandarin → körömvirág
+  [255, 325], //* írisz: kék írisz → ibolya → orgona → orchidea
+];
+const MANDARIN_STEPS = 5;
+const MANDARIN_DEPTH = 0.035;
+
+//! MODULBETÖLTÉSKOR EGYSZER GENERÁLÓDIK, nem kártyánként. Tíz rekesz × húsz
+//! felezés × tizenhárom szerepkör — a lap első képét nem érinti.
+export function generateMandarin(): Accent[] {
+  const out: Accent[] = [];
+  for (let k = 0; k < MANDARIN_STEPS; k++) {
+    const l = k % 2 === 0 ? MANDARIN_DEPTH : -MANDARIN_DEPTH;
+    for (const [from, to] of MANDARIN_ARCS) {
+      const h = Math.round(from + ((to - from) * k) / (MANDARIN_STEPS - 1));
+      out.push({ h, c: fitChroma(h, l), l });
+    }
+  }
+  return out;
+}
+
+const MANDARIN = generateMandarin();
+
 /**
- * Az öt képlet. Mindegyik ugyanazt a szerződést tartja: ugyanaz a mag MINDIG
+ * A hat képlet. Mindegyik ugyanazt a szerződést tartja: ugyanaz a mag MINDIG
  * ugyanazt az árnyalatot adja, hálózat és állapot nélkül.
  */
 export const PALETTE_ACCENT: Record<Palette, (seed: string) => Accent> = {
@@ -237,6 +365,7 @@ export const PALETTE_ACCENT: Record<Palette, (seed: string) => Accent> = {
     plain(NYUGODT_HUES[accentSeedHash(seed) % NYUGODT_HUES.length]),
   alkony: (seed) => ALKONY[accentSeedHash(seed) % ALKONY.length],
   nyar: (seed) => NYAR[accentSeedHash(seed) % NYAR.length],
+  mandarin: (seed) => MANDARIN[accentSeedHash(seed) % MANDARIN.length],
 };
 
 /**

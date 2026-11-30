@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { installBrowser, uninstallBrowser } from "@/test/browser";
 import {
+  ACCENT_ROLES,
   accentSeedHash,
   appearanceScript,
   applyAppearance,
   DEFAULT_PALETTE,
   DEFAULT_THEME,
+  FILL_ROLES,
+  generateMandarin,
+  inSrgb,
   isPalette,
   isTheme,
   loadPalette,
@@ -83,6 +89,78 @@ describe("accentSeedHash és a paletták", () => {
       expect(a.c).toBe(1);
       expect(a.l).toBe(0);
     }
+  });
+});
+
+describe("mandarin — a generált paletta", () => {
+  const css = readFileSync(join(import.meta.dir, "../app/globals.css"), "utf8");
+  const key = ([l, c]: readonly [number, number]) => `${l}/${c}`;
+
+  test("a szerepkör-lista pontosan a globals.css jelölő szabályai", () => {
+    //* `calc(0.62 + var(--acc-l, 0)) calc(0.18 * var(--acc-c, 1))`
+    const marks = new Set(
+      [
+        ...css.matchAll(
+          /calc\(([\d.]+) \+ var\(--acc-l, 0\)\)\s+calc\(([\d.]+) \* var\(--acc-c, 1\)\)/g,
+        ),
+      ].map((m) => `${Number(m[1])}/${Number(m[2])}`),
+    );
+    expect(new Set(ACCENT_ROLES.map(key))).toEqual(marks);
+
+    //* `oklch(0.335 calc(0.042 * var(--acc-c, 1))` — a halványakat (0,9
+    //* fölött) a generátor szándékosan nem nézi.
+    const fills = new Set(
+      [
+        ...css.matchAll(
+          /oklch\(([\d.]+) calc\(([\d.]+) \* var\(--acc-c, 1\)\)/g,
+        ),
+      ]
+        .filter((m) => Number(m[1]) < 0.9)
+        .map((m) => `${Number(m[1])}/${Number(m[2])}`),
+    );
+    expect(new Set(FILL_ROLES.map(key))).toEqual(fills);
+  });
+
+  test("a globals.css választja a mandarint", () => {
+    expect(css).toContain('[data-palette="mandarin"]');
+    expect(css).toContain("var(--h-mandarin, 210)");
+  });
+
+  const slots = generateMandarin();
+
+  test("tíz rekesz, felváltva a két családból", () => {
+    expect(slots).toHaveLength(10);
+    slots.forEach((s, i) => {
+      const warm = s.h >= 10 && s.h <= 70;
+      const iris = s.h >= 255 && s.h <= 325;
+      expect(i % 2 === 0 ? warm : iris).toBe(true);
+      expect(Math.abs(s.l)).toBeCloseTo(0.035);
+    });
+  });
+
+  test("minden szerepkörben belefér az sRGB-be", () => {
+    for (const { h, c, l } of slots) {
+      expect(c).toBeGreaterThan(0.5);
+      expect(c).toBeLessThanOrEqual(0.95);
+      for (const [L, C] of ACCENT_ROLES)
+        expect(inSrgb(L + l, C * c, h)).toBe(true);
+      for (const [L, C] of FILL_ROLES) expect(inSrgb(L, C * c, h)).toBe(true);
+    }
+  });
+
+  test("legalább annyira elválnak, mint a ciklus színei", () => {
+    //* OKLab-távolság a világos pöttyön (`.acc-dot`: 0,62 / 0,18).
+    const lab = ({ h, c, l }: { h: number; c: number; l: number }) => {
+      const r = (h * Math.PI) / 180;
+      return [0.62 + l, 0.18 * c * Math.cos(r), 0.18 * c * Math.sin(r)];
+    };
+    let min = Infinity;
+    for (let i = 0; i < slots.length; i++)
+      for (let j = i + 1; j < slots.length; j++) {
+        const [a, b] = [lab(slots[i]), lab(slots[j])];
+        min = Math.min(min, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+      }
+    expect(min).toBeGreaterThanOrEqual(0.056);
   });
 });
 
