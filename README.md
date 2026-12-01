@@ -129,7 +129,11 @@ fekvő lapra is kinyomtatható.
 - **Azonnali indítás.** A service worker (`public/sw.js`) a nézeteket
   (`/ma`, `/orarend`, `/tanari`, …) a mentett vázból nyitja meg, és a friss
   HTML-t a háttérben tölti le a következő indításra; az órarend a böngésző
-  helyi példányából rajzolódik ki, amíg a friss hét megérkezik. A belépéshez
+  helyi példányából rajzolódik ki, amíg a friss hét megérkezik. Minden
+  mentett váz tudja, melyik kiadásból jött: egy új kiadás után a worker az
+  összes vázat frissíti, és a régi kiadásból indult, még érintetlen lap
+  egyszer magától újratöltődik — az új elrendezés így egy lépésben jön, nem
+  nézetenként. A belépéshez
   kötött lapok (`/admin`, `/statisztika`, `/belepes`) továbbra is előbb a
   hálózatot kérdezik.
 

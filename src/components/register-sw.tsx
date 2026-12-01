@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { registerWorker, supportsWorker } from "@/lib/sw-register";
+import {
+  CHECK_BUILD_MESSAGE,
+  isNewBuildMessage,
+  registerWorker,
+  shouldReloadForNewBuild,
+  supportsWorker,
+} from "@/lib/sw-register";
 
 //! A SERVICE WORKER BEJEGYZÉSE. Egyetlen mellékhatás, saját komponensben: a
 //! gyökér-elrendezés így szerver-komponens maradhat.
@@ -25,6 +31,37 @@ export function RegisterSW() {
     const register = () => void registerWorker();
     if (document.readyState === "complete") register();
     else window.addEventListener("load", register, { once: true });
+
+    //! ÚJ KIADÁS: a mentett vázból indult lap régi buildet mutat. Ha a diák
+    //! még semmihez nem nyúlt, egyszer újratöltjük — a worker addigra az új
+    //! vázat menti, tehát a csere egyetlen, gyors lépés (`lib/sw-register.ts`).
+    let interacted = false;
+    const touch = () => {
+      interacted = true;
+    };
+    const inputs = ["pointerdown", "keydown", "wheel"] as const;
+    for (const type of inputs) {
+      window.addEventListener(type, touch, { once: true, passive: true });
+    }
+    let reloading = false;
+    const onMessage = (event: MessageEvent) => {
+      if (reloading || !isNewBuildMessage(event.data)) return;
+      if (!shouldReloadForNewBuild(performance.now(), interacted)) return;
+      reloading = true;
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    //* `addEventListener` mellett a sorban álló üzenetek csak így indulnak el.
+    navigator.serviceWorker.startMessages();
+    navigator.serviceWorker.controller?.postMessage({
+      type: CHECK_BUILD_MESSAGE,
+    });
+
+    return () => {
+      window.removeEventListener("load", register);
+      for (const type of inputs) window.removeEventListener(type, touch);
+      navigator.serviceWorker.removeEventListener("message", onMessage);
+    };
   }, []);
 
   return null;
