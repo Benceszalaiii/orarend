@@ -117,6 +117,17 @@ Selectors are Playwright locators: `role=button[name=/regex/]`,
 `PROFILE`. The profile at `.claude/skills/run-orarend/.profile` persists
 localStorage between runs. `rm -rf` it to start as a first-time visitor.
 
+## Measure LCP (throttled mobile)
+
+`lcp.mjs` loads a page N times as an iPhone 13 on Lighthouse's "Slow 4G"
+profile (4x CPU) and prints TTFB, FCP, LCP, CLS, the LCP element, request
+count and bytes. Run it against a production build (`bun run build`, then
+`preview_start {name: "orarend-prod-sw"}` on port 3107), not `next dev`:
+
+```bash
+node .claude/skills/run-orarend/lcp.mjs "http://localhost:3107/glance?osztaly=10A" 4
+```
+
 ## Smoke-test the JSON API
 
 ```bash

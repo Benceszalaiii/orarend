@@ -276,7 +276,9 @@ function maximalCombinations(
     );
 }
 
-function overlapClusters(lessons: TimetableLesson[]): TimetableLesson[][] {
+export function overlapClusters(
+  lessons: TimetableLesson[],
+): TimetableLesson[][] {
   const sorted = [...lessons].sort(
     (a, b) => a.startMin - b.startMin || a.endMin - b.endMin,
   );

@@ -90,6 +90,7 @@ holiday). This site did not cause these; retry later if `retryable` is true.
 
 - [Weekly timetable](https://jedlik.info/orarend): the week grid (`?class=13C`)
 - [Today](https://jedlik.info/ma): today's lessons and what is on now
+- [Glance](https://jedlik.info/glance?osztaly=13C): the phone view of the weekly timetable for today only, for one class, as a small standalone HTML page (no picker, no login; meant for Siri shortcuts and quick webviews). `?osztaly=` (or `?class=`) is required. It needs JavaScript to draw the lessons; for data, use `/api/orarend` instead.
 - [Teachers' timetable](https://jedlik.info/tanari) (`?teacher=AA`)
 - [Room timetable](https://jedlik.info/terem): one room's week — which class and teacher, when (`?classroom=102`; not available via `/api/orarend`)
 - [Free rooms](https://jedlik.info/teremkereso)
