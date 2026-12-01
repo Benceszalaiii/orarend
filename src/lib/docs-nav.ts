@@ -16,7 +16,7 @@ import { CHANGELOG, changelogAnchor } from "@/lib/changelog";
 //! felsorolt szakasz ott is áll a lapon.
 //! ═══════════════════════════════════════════════════════════════════════════
 
-export type DocsPath = "/temak" | "/valtozasok" | "/adatvedelem";
+export type DocsPath = "/temak" | "/valtozasok" | "/adatvedelem" | "/docs";
 
 export type DocsSectionMeta = {
   id: string;
@@ -104,6 +104,24 @@ export const DOCS: readonly DocsPage[] = [
       },
       { id: "forras", title: "Az órarend adatainak forrása" },
       { id: "kapcsolat", title: "Kapcsolat" },
+    ],
+  },
+  {
+    href: "/docs",
+    label: "Beágyazás",
+    sections: [
+      { id: "elo-pelda", title: "Élő példa" },
+      { id: "gyors-kezdes", title: "Gyors kezdés" },
+      { id: "parameterek", title: "A cím paraméterei" },
+      { id: "sajat-szinek", title: "Saját színek" },
+      { id: "oravaltozasok", title: "Óraváltozások" },
+      { id: "uzenetek", title: "Üzenetek (postMessage)", short: "Üzenetek" },
+      {
+        id: "segedszkript",
+        title: "A segédszkript (embed.js)",
+        short: "A segédszkript",
+      },
+      { id: "biztonsag", title: "Biztonság és adatvédelem" },
     ],
   },
 ];

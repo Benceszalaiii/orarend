@@ -132,5 +132,8 @@ The week grid can be embedded in another site as an iframe at
 - Layout: a split-group lesson with no other group running at the same time
   fills the whole day column in the embed; lessons that run at the same time
   sit side by side at half width.
+- Attribution: a small "Jedlik Info" logo and name sits in the bottom-right
+  corner below the grid, linking to https://jedlik.info/orarend (new tab). It
+  is always shown and counts towards the `resize` height.
 - Changes stay inside the iframe: they are never sent to this server, and the
   embed stores nothing in the visitor's browser.

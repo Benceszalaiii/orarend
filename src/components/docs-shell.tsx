@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { DocsMobileNav, DocsSidebar } from "@/components/docs-sidebar";
 import { SiteFooter } from "@/components/site-footer";
 import { type DocsPath, docsSection } from "@/lib/docs-nav";
+import { cn } from "@/lib/utils";
 
 export type { DocsPath } from "@/lib/docs-nav";
 
@@ -23,9 +24,12 @@ export type { DocsPath } from "@/lib/docs-nav";
 
 export function DocsShell({
   current,
+  wide = false,
   children,
 }: {
   current: DocsPath;
+  //* Széles hasáb a kódnak és az élő példának (a beágyazás leírása).
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -38,7 +42,9 @@ export function DocsShell({
           <DocsSidebar current={current} />
         </aside>
         <main className="min-w-0 flex-1 px-5 pt-8 pb-16 sm:px-8 lg:px-12 lg:pt-14">
-          <div className="mx-auto max-w-2xl">{children}</div>
+          <div className={cn("mx-auto", wide ? "max-w-4xl" : "max-w-2xl")}>
+            {children}
+          </div>
         </main>
       </div>
       <SiteFooter />
