@@ -69,6 +69,9 @@ Pass exactly one of `osztaly` or `tanar`, not both.
   event), `true` on a teaching day and `null` if unknown. `days[].notes` lists
   school events for that day. When `days[].bells` is not `null`, that day
   runs on a different bell schedule (e.g. shortened lessons).
+- `days[].name` is the Hungarian weekday name of `dateKey` ("Hétfő" …
+  "Szombat"). A week can include a Saturday working day (`dayOfWeek: 6`),
+  which may follow another weekday's timetable.
 - Group splits: a class can have several lessons at the same time, one per
   group (`groupCount` > 1, `group` names the group). Only the student's own
   group attends. If you don't know which group they are in, list all of them.
@@ -87,6 +90,7 @@ holiday). This site did not cause these; retry later if `retryable` is true.
 
 - [Weekly timetable](https://jedlik.info/orarend): the week grid (`?class=13C`)
 - [Today](https://jedlik.info/ma): today's lessons and what is on now
+- [Glance](https://jedlik.info/glance?osztaly=13C): the phone view of the weekly timetable for today only, for one class, as a small standalone HTML page (no picker, no login; meant for Siri shortcuts and quick webviews). `?osztaly=` (or `?class=`) is required. It needs JavaScript to draw the lessons; for data, use `/api/orarend` instead.
 - [Teachers' timetable](https://jedlik.info/tanari) (`?teacher=AA`)
 - [Room timetable](https://jedlik.info/terem): one room's week — which class and teacher, when (`?classroom=102`; not available via `/api/orarend`)
 - [Free rooms](https://jedlik.info/teremkereso)

@@ -7,10 +7,10 @@
 //! Szándékosan kézzel írt és rövid: egy offline gyorsítótár-könyvtár több
 //! viselkedést hozna, mint amennyit ez a lap használ.
 
-//* v5: a nézetek a mentett vázból indulnak (lásd `navigate`), és az
-//* átirányításból mentett példány jelölést kap — a régi, jelöletlen
+//* v6: minden mentett váz megkapja, melyik buildből jött (`BUILD_HEADER`), és
+//* azonnal csak a legfrissebb build váza indul — a régi, jelöletlen
 //* példányokat ezért ki kell söpörni.
-const VERSION = "orarend-v5";
+const VERSION = "orarend-v6";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 
@@ -76,15 +76,160 @@ const ASSET_PATTERN = /\/_next\/static\/[A-Za-z0-9._\-/]+/g;
 //! Ezért kap egy saját fejlécet, amiből a `navigate` felismeri.
 const REDIRECTED_HEADER = "x-sw-redirected";
 
-function storable(response) {
-  if (!response.redirected) return response;
+//! ─── MELYIK BUILDBŐL JÖTT A VÁZ ─────────────────────────────────────────────
+//! EGY KIADÁS UTÁN A MENTETT VÁZAK EGYENKÉNT, NÉZETENKÉNT AVULTAK EL. A
+//! `navigate` minden nézetet a mentett példányból indít, és CSAK AZT az egyet
+//! frissíti a háttérben, amelyiket épp megnyitották. Kiadás után ez így festett:
+//! a `/ma` a régi buildet mutatta; egy koppintás az `/orarend`-re TELJES
+//! újratöltés lett (a Next.js eltérő buildnél nem kliensoldalon navigál), és a
+//! worker az `/orarend` RÉGI vázát adta vissza; visszafelé a `/ma` már az újat.
+//! A lap nézetenként ugrált a régi és az új elrendezés között, és minden
+//! kattintás újratöltés volt, amíg minden nézetet egyszer meg nem nyitottak.
+//*
+//* Ezért minden mentett HTML megkapja a buildje azonosítóját, a worker pedig
+//* megjegyzi a legfrissebbet, amit a hálózattól látott (`BUILD_KEY`). Azonnal
+//* csak az a váz indul, amelyik ehhez a buildhez tartozik; ha új buildet lát,
+//* a többi vázat is frissíti, és szól a lapnak, amelyik a régiből indult
+//* (`markOutdated`).
+const BUILD_HEADER = "x-sw-build";
+const BUILD_KEY = "/__sw/build";
+//! UGYANEZ A KÉT SZÖVEG ÁLL A `lib/sw-register.ts`-BEN — a worker nem tud
+//! importálni.
+const NEW_BUILD_MESSAGE = "orarend:new-build";
+const CHECK_BUILD_MESSAGE = "orarend:check-build";
+
+//* A Vercel kiadásonként egyedi `data-dpl-id`-t ír a `<html>`-re; ahol ez
+//* nincs (helyi `next start`), a Next.js a build azonosítóját a lapba ágyazott
+//* RSC-adatban küldi (`"b":"…"`, a szkriptben escape-elve).
+const BUILD_PATTERNS = [
+  /<html[^>]*\sdata-dpl-id="([^"]+)"/,
+  /\\"b\\":\\"([A-Za-z0-9_-]{6,})\\"/,
+];
+
+function buildOf(html) {
+  for (const pattern of BUILD_PATTERNS) {
+    const match = html.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+//* A worker bármikor leállhat, ezért a legfrissebb build a gyorsítótárban ül;
+//* a memóriában csak a felolvasott példány. `undefined`: még nem olvastuk.
+let knownBuild;
+
+async function readBuild() {
+  if (knownBuild !== undefined) return knownBuild;
+  const stored = await caches.match(BUILD_KEY, { cacheName: SHELL });
+  knownBuild = stored ? await stored.text() : null;
+  return knownBuild;
+}
+
+async function writeBuild(build) {
+  knownBuild = build;
+  const shell = await caches.open(SHELL);
+  await shell.put(BUILD_KEY, new Response(build));
+}
+
+//* A mentendő példány: ugyanaz a törzs és fejléc, plusz a két jelölés. Az
+//* átcsomagolás a „követett átirányítás" jelölést is eldobja — pontosan azt,
+//* ami a `Cache.put`-ot elbuktatná.
+function stamp(response, body, build) {
   const headers = new Headers(response.headers);
-  headers.set(REDIRECTED_HEADER, "1");
-  return new Response(response.body, {
+  if (response.redirected) headers.set(REDIRECTED_HEADER, "1");
+  if (build) headers.set(BUILD_HEADER, build);
+  return new Response(body, {
     status: response.status,
     statusText: response.statusText,
     headers,
   });
+}
+
+//* Egy friss válasz a vázba. HTML-nél kiolvassa a buildet, és előre letölti a
+//* hivatkozott kód- és stíluslapokat; a build azonosítóját adja vissza.
+async function saveShell(request, response) {
+  const shell = await caches.open(SHELL);
+  const type = response.headers.get("content-type") || "";
+  if (!type.includes("text/html")) {
+    await shell.put(request, stamp(response, response.body, null));
+    return null;
+  }
+  const html = await response.text();
+  const build = buildOf(html);
+  await shell.put(request, stamp(response, html, build));
+  await warmAssets(html);
+  return build;
+}
+
+//! AZ AZONNALI INDÍTÁS FELTÉTELE: a mentett váz a legfrissebb buildből van.
+//* Ha a build sehol nem olvasható ki (a Next.js megváltoztatná a formát),
+//* mindkét oldal `null`, és a régi viselkedés marad — a gyors indulás nem
+//* veszhet el csendben egy felismerési hiba miatt.
+async function isCurrent(cached) {
+  return cached.headers.get(BUILD_HEADER) === (await readBuild());
+}
+
+//! ─── SZÓLNI A RÉGI VÁZBÓL INDULT LAPNAK ─────────────────────────────────────
+//! AZ ÜZENET A LAP ELŐTT ÉRKEZHET. A háttérbeli kör a lap kirajzolásával
+//! párhuzamosan fut, és gyakran HAMARABB ér véget, mint ahogy a lap feliratkozik
+//! a worker üzeneteire — az akkor küldött jelzés egyszerűen elveszett, és a lap
+//! a régi buildben maradt. Ezért kétfelől: a worker megjegyzi az elavult lapot,
+//! és ha az már figyel, szól; a lap pedig feliratkozás után maga is rákérdez
+//! (`CHECK_BUILD_MESSAGE`), és akkor kap választ.
+//*
+//* Csak a memóriában: a lap az első másodpercekben kérdez, a worker addig fut.
+//* Ha mégis leállna, a következő navigáció úgyis teljes betöltés lesz (a Next.js
+//* eltérő buildet lát), és az már az új vázat kapja.
+const outdatedClients = new Set();
+
+async function markOutdated(clientId) {
+  if (!clientId) return;
+  outdatedClients.add(clientId);
+  const client = await self.clients.get(clientId);
+  client?.postMessage({ type: NEW_BUILD_MESSAGE });
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== CHECK_BUILD_MESSAGE) return;
+  const source = event.source;
+  if (!source || !outdatedClients.has(source.id)) return;
+  outdatedClients.delete(source.id);
+  source.postMessage({ type: NEW_BUILD_MESSAGE });
+});
+
+//* Az elavult buildből mentett vázak újratöltése, hogy a következő nézet is
+//* azonnal, és már az új elrendezéssel induljon. Ami közben eltűnt (404), az
+//* a vázból is kikerül; ami hálózati hiba miatt nem jön le, az offline
+//* tartaléknak marad — azonnal indítani úgysem fogjuk (`isCurrent`).
+async function refreshShells(build, skipUrl) {
+  const shell = await caches.open(SHELL);
+  const requests = await shell.keys();
+  await Promise.all(
+    requests.map(async (request) => {
+      if (request.url === skipUrl) return;
+      const cached = await shell.match(request);
+      const stamped = cached?.headers.get(BUILD_HEADER);
+      if (!stamped || stamped === build) return;
+      try {
+        const res = await fetch(new Request(request.url, { cache: "reload" }));
+        if (res.status === 404) await shell.delete(request);
+        else if (res.ok && res.type === "basic") await saveShell(request, res);
+      } catch {
+        /* marad a régi példány, offline tartaléknak */
+      }
+    }),
+  );
+}
+
+//* A hálózattól épp látott build. Ha újabb a megjegyzettnél, kiadás történt.
+async function noteBuild(build, sourceUrl) {
+  if (!build) return;
+  const previous = await readBuild();
+  if (previous === build) return;
+  await writeBuild(build);
+  //* Az első látott build nem „új": nincs mihez képest elavult bármi.
+  if (previous === null) return;
+  await refreshShells(build, sourceUrl);
 }
 
 //! ─── AZONNALI INDÍTÁS ──────────────────────────────────────────────────────
@@ -141,20 +286,24 @@ async function warmAssets(html) {
 //* A hálózati kör, ami a vázat is frissíti. A navigációs előtöltés (ha a
 //* böngésző tudja) a worker ébredésével PÁRHUZAMOSAN indítja a kérést, nem
 //* utána — a „nincs mentett példány" ágon ez a worker indulásának idejét spórolja.
-function fetchAndStore(event) {
+//*
+//* `served`: ha a lap a mentett vázból indult, annak buildje (`navigate`
+//* tölti ki). Ha a friss HTML más buildből jön, a lap elavult — szólunk neki.
+function fetchAndStore(event, served) {
   const request = event.request;
   return Promise.resolve(event.preloadResponse)
     .then((preloaded) => preloaded || fetch(request))
     .then((response) => {
       if (response.ok && response.type === "basic") {
-        const copy = storable(response.clone());
-        const html = response.clone();
+        const copy = response.clone();
         event.waitUntil(
-          caches
-            .open(SHELL)
-            .then((cache) => cache.put(request, copy))
-            .then(() => html.text())
-            .then(warmAssets)
+          saveShell(request, copy)
+            .then(async (build) => {
+              if (build && served.build && build !== served.build) {
+                await markOutdated(event.resultingClientId);
+              }
+              await noteBuild(build, request.url);
+            })
             .catch(() => undefined),
         );
       }
@@ -165,14 +314,23 @@ function fetchAndStore(event) {
 async function navigate(event) {
   const request = event.request;
   const url = new URL(request.url);
-  const network = fetchAndStore(event);
+  const served = { build: null };
+  const network = fetchAndStore(event, served);
 
   if (FAST_START.has(url.pathname)) {
     const cached = await caches.match(request, { cacheName: SHELL });
-    if (cached && !cached.headers.has(REDIRECTED_HEADER)) {
+    //! RÉGI BUILD VÁZÁT NEM INDÍTJUK AZONNAL. Lásd `BUILD_HEADER`: az a
+    //! nézetenkénti oda-vissza ugrálás pont innen jött. Ilyenkor a hálózat
+    //! jön (és frissíti a vázat); hálózat nélkül lent még a régi is megjön.
+    if (
+      cached &&
+      !cached.headers.has(REDIRECTED_HEADER) &&
+      (await isCurrent(cached))
+    ) {
       //! A HÁTTÉRBELI KÖRNEK VÉGIG KELL FUTNIA, különben a böngésző a válasz
       //! után leállíthatja a workert, és a váz soha nem frissülne.
       event.waitUntil(network.catch(() => undefined));
+      served.build = cached.headers.get(BUILD_HEADER);
       return cached;
     }
   }
@@ -196,8 +354,7 @@ async function navigate(event) {
 }
 
 async function precache() {
-  const shell = await caches.open(SHELL);
-  const assets = new Set();
+  let newest = null;
 
   //! EGYENKÉNT, NEM `addAll`-LAL. Az `addAll` ATOMI: egyetlen hibás útvonal az
   //! EGÉSZ előre mentést eldobja — a korábbi `.catch()` ezt elnyelte, és a lap
@@ -211,26 +368,18 @@ async function precache() {
         //! vázba.
         const res = await fetch(new Request(url, { cache: "reload" }));
         if (!res.ok) return;
-        const copy = res.clone();
-        await shell.put(url, storable(res));
-        if (!(copy.headers.get("content-type") || "").includes("text/html")) {
-          return;
-        }
-        for (const asset of (await copy.text()).match(ASSET_PATTERN) ?? []) {
-          assets.add(asset);
-        }
+        //* A kód- és stíluslapokat a `warmAssets` hozza: azoknál a böngésző
+        //* HTTP-gyorsítótárát NEM kerüljük ki — a hash-elt fájl örökre érvényes.
+        const build = await saveShell(url, res);
+        if (build) newest = build;
       } catch {
         /* ez az egy útvonal marad ki — a többi váz megvan */
       }
     }),
   );
 
-  //* A hash-elt fájlok örökre érvényesek, tehát a böngésző HTTP-gyorsítótárát
-  //* itt NEM kerüljük ki: ami már letöltődött, azt ne töltsük le újra.
-  const runtime = await caches.open(RUNTIME);
-  await Promise.all(
-    [...assets].map((url) => runtime.add(url).catch(() => undefined)),
-  );
+  //* A friss gyorsítótár buildje az, amit most letöltöttünk.
+  if (newest) await writeBuild(newest);
 }
 
 self.addEventListener("install", (event) => {

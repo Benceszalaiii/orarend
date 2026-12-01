@@ -67,6 +67,23 @@ fekvő lapra is kinyomtatható.
   telítettséget a kód számolja ki úgy, hogy minden szín beleférjen az sRGB-be.
   Belépve a „Felület" is választható: a beépített **Mandarin** (mandarinpapír,
   Black Iris tinta — `lib/builtin-presets.ts`) vagy egy tweakcn-preset.
+- **Egy pillantás** (`/glance?osztaly=13C`). Az `/orarend` telefonos nézete,
+  csak a mai napra és lecsupaszítva — Siri-parancsba, az iOS Parancsok
+  webnézetébe vagy a Főképernyőre szánva. Ugyanaz a „most" sáv, ugyanaz a
+  naposzlop idősávval, tantárgyszínű kártyákkal és összevonás-gombbal; nincs
+  benne váltó, napsáv, lapozás, részletlap és fiók. A **csoportbontás itt is
+  eldönthető**: a gomb ugyanazt a „Melyik órára jársz?" választót nyitja, a
+  döntés ugyanabba a tárolóba (`orarend:merge-prefs:v1`) kerül, mint a rácson,
+  és visszavonható — ami itt eldőlt, az az `/orarend`-en is úgy látszik, és
+  fordítva. Nem React-lap, hanem egyetlen, magában teljes HTML-válasz
+  (`app/glance/route.ts`): soron belüli CSS, rendszerbetű, kép és külső
+  szkript nélkül, tömörítve kb. 10 kB. A nap kártyáit egy szinkron, beágyazott
+  szkript (`lib/glance-client.ts`) rajzolja ki a döntések alapján még az első
+  kirajzolás előtt, így nincs villanás. A CDN osztályonként 5 percig frissnek
+  tartja, utána a háttérben frissít (`stale-while-revalidate`), így a néző nem
+  várja meg a Jedlikinfót; a cél az 1 másodperc alatti LCP. Ha a CDN éjfél után
+  még a tegnapi napot adná, a mai dátummal egyszer újrakéri. Nem számol, nem
+  küld semmit; `noindex`.
 - **Beágyazás** (`/embed`). A heti rács más oldalba is betehető iframe-ként,
   a lap kerete (fejléc, közlemények, szinkronok, telepítési tipp) nélkül. A
   befogadó a címben (`?class=13C`, `?teacher=`, `?classroom=`, `week`, `theme`,
@@ -115,7 +132,11 @@ fekvő lapra is kinyomtatható.
 - **Azonnali indítás.** A service worker (`public/sw.js`) a nézeteket
   (`/ma`, `/orarend`, `/tanari`, …) a mentett vázból nyitja meg, és a friss
   HTML-t a háttérben tölti le a következő indításra; az órarend a böngésző
-  helyi példányából rajzolódik ki, amíg a friss hét megérkezik. A belépéshez
+  helyi példányából rajzolódik ki, amíg a friss hét megérkezik. Minden
+  mentett váz tudja, melyik kiadásból jött: egy új kiadás után a worker az
+  összes vázat frissíti, és a régi kiadásból indult, még érintetlen lap
+  egyszer magától újratöltődik — az új elrendezés így egy lépésben jön, nem
+  nézetenként. A belépéshez
   kötött lapok (`/admin`, `/statisztika`, `/belepes`) továbbra is előbb a
   hálózatot kérdezik.
 
@@ -416,6 +437,7 @@ src/
     belepes/       opcionális iskolai belépés
     adatvedelem/   adatvédelmi tájékoztató
     embed/         a beágyazható heti rács (iframe, `postMessage`)
+    glance/        az /orarend telefonos napja, gyorsan (kész HTML, Siri-parancsokhoz)
     docs/          a beágyazás leírása — sehonnan nincs rá link, `noindex`
     admin/         üzemeltetői pult (isAdmin): felhasználók, statisztika, közlemények
     api/auth/      bejelentkezés és passkey-végpontok
@@ -436,6 +458,8 @@ src/
     timetable.ts        API-kliens, típusok, hibafajták
     timetable-merge.ts  ütközések klaszterezése, csoportbontás feloldása
     embed.ts            a beágyazás szerződése: cím, üzenetek, óraváltozások
+    glance.ts           a `/glance` adata, váza és stílusa (a rács tokenjei, kézzel áthozva)
+    glance-client.ts    a `/glance` szinkron szkriptje: csoportbontás, sávok, „most", választó
     embed-colors.ts     a befogadó színeinek kulcsai és mintái (a szerződés és a festés előtti szkript közös forrása)
     hall-duty.ts        folyosóügyeleti beosztás, terület szerint csoportosítva
     dualis.ts           A/B hét-jelölés → munkahelyi vagy iskolai nap
