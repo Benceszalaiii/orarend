@@ -132,6 +132,11 @@ The week grid can be embedded in another site as an iframe at
 - Layout: a split-group lesson with no other group running at the same time
   fills the whole day column in the embed; lessons that run at the same time
   sit side by side at half width.
+- Responsive: the grid fits the iframe's width and never scrolls sideways. It
+  shows as many days as stay readable (the whole week from about 750 px, one
+  day below 560 px, 3–4 days in between); a day strip above the grid switches
+  the visible days. Give the iframe `width: 100%`; only its height comes from
+  the `resize` message.
 - Attribution: a small "Jedlik Info" logo and name sits in the bottom-right
   corner below the grid, linking to https://jedlik.info/orarend (new tab). It
   is always shown and counts towards the `resize` height.

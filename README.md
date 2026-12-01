@@ -81,7 +81,10 @@ fekvő lapra is kinyomtatható.
   téma-választó is van, a jobb alsó sarkában pedig a Jedlik Info jele és
   neve, hivatkozásként a jedlik.info órarendjére. A magában álló csoportbontott óra beágyazva a teljes
   oszlopot kapja (az `/orarend` fél oszlopa helyett); ahol két csoport órája
-  egyszerre fut, azok fél-fél szélességben állnak. A változások csak az
+  egyszerre fut, azok fél-fél szélességben állnak. A rács a keret
+  szélességéhez igazodik: annyi napot mutat, amennyi olvashatóan kifér (kb.
+  750 px-től az egész hetet, 560 px alatt egy napot), a többit egy nap-sávval
+  lehet elérni — vízszintes görgetés nincs. A változások csak az
   iframe-ben élnek; a beágyazott
   rács semmit nem ír a látogató böngészőjébe, és nem számít a használati
   statisztikába. Egysoros beágyazás: `<script src="/embed.js">` +

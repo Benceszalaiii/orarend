@@ -283,6 +283,29 @@ export default function DocsPage() {
         </Section>
 
         <Section>
+          <DocsHeading page="/docs" id="szelesseg" />
+          <p>
+            A szélességgel nincs teendőd: a rács a saját keretét méri, nem a
+            képernyőt, és sosem görget oldalra. Annyi napot mutat, amennyi
+            olvashatóan kifér:
+          </p>
+          <ul className="flex list-disc flex-col gap-1 pl-5">
+            <li>kb. 750 px-től az egész hetet,</li>
+            <li>560 és 750 px között három-négy napot,</li>
+            <li>560 px alatt (telefonon) egy napot.</li>
+          </ul>
+          <p>
+            Ha nem fér ki a hét, a rács fölött nap-sáv jelenik meg: mutatja,
+            melyik napok látszanak, és egy koppintással odébb lép. Induláskor a
+            mai nap látszik. Az iframe kapjon{" "}
+            <code className="font-mono text-foreground">width: 100%</code>-ot; a
+            magasságot a segédszkript a{" "}
+            <code className="font-mono text-foreground">resize</code> üzenetből
+            állítja.
+          </p>
+        </Section>
+
+        <Section>
           <DocsHeading page="/docs" id="parameterek" />
           <p>
             Egyszerre csak egy alany adható meg. Alany nélkül a 13C látszik.

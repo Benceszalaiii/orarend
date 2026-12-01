@@ -112,6 +112,7 @@ export const DOCS: readonly DocsPage[] = [
     sections: [
       { id: "elo-pelda", title: "Élő példa" },
       { id: "gyors-kezdes", title: "Gyors kezdés" },
+      { id: "szelesseg", title: "Szélesség és mobil" },
       { id: "parameterek", title: "A cím paraméterei" },
       { id: "sajat-szinek", title: "Saját színek" },
       { id: "oravaltozasok", title: "Óraváltozások" },
