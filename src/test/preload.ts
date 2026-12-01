@@ -16,3 +16,7 @@ mock.module("server-only", () => ({}));
 process.env.REDIS_KV_REST_API_URL = "https://redis.test";
 process.env.REDIS_KV_REST_API_TOKEN = "test-token";
 mock.module("@upstash/redis", () => ({ Redis: FakeRedis }));
+
+//* Az útvonaltesztekhez se kell generált Prisma kliens vagy Postgres.
+//* A vendég naptár-feed adatbázis nélkül fut.
+mock.module("@/lib/prisma", () => ({ default: {} }));
