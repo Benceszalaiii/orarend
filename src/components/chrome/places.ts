@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  CalendarRange,
   Cast,
   DoorOpen,
   House,
@@ -23,7 +24,7 @@ import type { MenuItemId } from "@/lib/menu-items";
 
 export type PlaceId = Extract<
   MenuItemId,
-  "duty" | "rooms" | "roomTimetable" | "subjects" | "screens" | "home"
+  "duty" | "rooms" | "roomTimetable" | "subjects" | "plan" | "screens" | "home"
 >;
 
 export type Place = {
@@ -66,6 +67,16 @@ export const PLACES: readonly Place[] = [
     hint: "Ki tanítja, és kiknek",
     Icon: BookOpen,
     hotkey: "t",
+  },
+  //* A tanév rendje (JDLK-56): hol a következő szünet. Iskolai lap, nem
+  //* nézet — nincs alanya, mindenkinek ugyanaz.
+  {
+    id: "plan",
+    href: "/utemterv",
+    label: "Ütemterv",
+    hint: "A tanév és a szünetek",
+    Icon: CalendarRange,
+    hotkey: "p",
   },
   {
     id: "screens",

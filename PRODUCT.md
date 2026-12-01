@@ -109,6 +109,11 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 - One geometry source, `src/lib/brand-mark.ts`; every icon is regenerated from
   it with `bun run brand:icons`.
 - Existing routes: `/orarend` (week grid, default), `/ma` (today's view),
+  `/utemterv` (JDLK-56: the school year, Apple-Calendar style — twelve
+  month grids that zoom into a month view on click; breaks as continuous
+  bands in season colours with animated weather (leaves, snow, sun), school
+  days per week, every day's events; no hover-driven changes;
+  client-rendered only),
   `/adatvedelem` (privacy), `/statisztika` (operator-only usage report,
   password-gated, noindex), `/embed` (the week grid for other sites' iframes,
   chrome-less, noindex), `/docs` (how to embed it; deliberately unlinked

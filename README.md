@@ -14,7 +14,7 @@ fekvő lapra is kinyomtatható.
 
 - **Navigáció a fejlécben.** A jobb felső folyékony váltóban a Hét és a Ma
   mellett asztalon (80rem-től) a helyek is saját ikont kapnak — Ügyelet,
-  Teremkereső, Tantárgyak, Kivetítés, Nyitólap —, névvel és
+  Teremkereső, Tantárgyak, Ütemterv, Kivetítés, Nyitólap —, névvel és
   gyorsbillentyűvel a buborékban. Telefonon ugyanezek az iránytű buborékában
   vannak. A testreszabóban elrejtett helyek asztalon az iránytű mögé kerülnek.
 - **Gyorsválasztás.** A váltóban Diák · Tanár · Terem áll (a Ma csak Diák ·
@@ -53,6 +53,21 @@ fekvő lapra is kinyomtatható.
   kezd. Egy tárgyon belül osztályonként (alapból) vagy tanáronként nézhető
   (`&nezet=tanar`); ha az órarendben választottál osztályt, az kerül előre, és
   meg is van jelölve — ezt a lap csak a böngészőből olvassa, nem küldi el.
+- **Ütemterv** (`/utemterv`). A tanév az Apple Naptár mintájára. Az
+  évnézetben tizenkét hónap a teljes szélességen; a szünetek évszakszínű
+  sávok (őszi borostyán, téli jégkék, tavaszi zöld, nyári arany), bennük az
+  évszak időjárásával (levelek, hó, napfény — csak CSS-transzform, és
+  mozgáscsökkentésnél ki van kapcsolva). Minden hét elején a hét tanítási
+  napjainak száma. A lap teteje kimondja, hány tanítási nap van még a
+  következő szünetig; alatta a tanév szalagja és a szünetek sora. Egy hónapra
+  kattintva az a helyéből kinagyítódik a havi nézetbe (View Transitions):
+  nagy cellák a napok bejegyzéseivel, a szünet egész napos sávként, ‹ ›
+  lapozás (telefonon húzással is), billentyűzettel nyilak, PageUp/PageDown,
+  Esc. Rámutatásra semmi nem változik, minden kattintásra történik. A forrás a
+  Jedlikinfo `timetable/calendarplan` végpontja, havonként egy kérés a
+  böngészőből (a lap csak kliensoldalon rajzolódik). A link megosztható
+  (`?tanev=2027`, `?honap=2026-12`), a böngésző Vissza gombja a hónapból az
+  évbe visz.
 - **Kivetítés** (`/kivetites/<terem>`). A tanári gépen futó ScreenTask képe
   saját lapon, ugyanarról a wifiről: a böngésző közvetlenül a tanári gépről
   tölti le, a szerverünk nem látja. A terem címét egy tanár egyszer beállítja,
@@ -432,6 +447,7 @@ src/
     ma/            a mai nap egy képernyőn
     tanari/        tanári heti nézet
     terem/         egy terem heti nézete
+    utemterv/      a tanév egy képernyőn (csak kliensoldalon rajzolódik)
     temak/         a témák bemutatása (paletták, felületek)
     valtozasok/    változások listája
     belepes/       opcionális iskolai belépés
@@ -462,6 +478,7 @@ src/
     glance-client.ts    a `/glance` szinkron szkriptje: csoportbontás, sávok, „most", választó
     embed-colors.ts     a befogadó színeinek kulcsai és mintái (a szerződés és a festés előtti szkript közös forrása)
     hall-duty.ts        folyosóügyeleti beosztás, terület szerint csoportosítva
+    school-year.ts      a tanév napjai, hetei és szabad szakaszai (szünetek) a `calendarplan`-ből
     dualis.ts           A/B hét-jelölés → munkahelyi vagy iskolai nap
     accent.ts           tantárgy neve → a 12 kiemelőszín egyike
     usage.ts            a kliens jelzése + napi deduplikáció

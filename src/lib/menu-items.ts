@@ -40,6 +40,7 @@ export type MenuItemId =
   | "roomTimetable"
   | "subjects"
   | "screens"
+  | "plan"
   | "merge"
   | "dual"
   | "glance"
@@ -130,6 +131,12 @@ export const MENU_ITEMS: readonly MenuItemMeta[] = [
     id: "subjects",
     label: "Tantárgyak",
     hint: "Ki tanítja, és kiknek",
+    group: "nav",
+  },
+  {
+    id: "plan",
+    label: "Ütemterv",
+    hint: "A tanév és a szünetek",
     group: "nav",
   },
   {

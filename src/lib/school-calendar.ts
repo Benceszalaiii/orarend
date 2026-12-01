@@ -103,7 +103,7 @@ async function getJson(path: string): Promise<unknown | null> {
 //* A TANÉV RENDJE
 //* ---------------------------------------------------------------------------
 
-type RawPlanDay = {
+export type RawPlanDay = {
   date?: string;
   week?: string | null;
   teachingDay?: boolean;
@@ -111,7 +111,7 @@ type RawPlanDay = {
   events?: string | null;
 };
 
-function parsePlanDay(raw: RawPlanDay): SchoolDayPlan | null {
+export function parsePlanDay(raw: RawPlanDay): SchoolDayPlan | null {
   const date = typeof raw.date === "string" ? raw.date.slice(0, 10) : "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   return {
