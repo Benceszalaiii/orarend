@@ -144,6 +144,11 @@ const PEEK = 28;
 //! kérdés nem „milyen a hetem", hanem „hova megyek most": egy teljes szélességű
 //! oszlopon a kártya kiírja a termet ÉS a tanárt is, és a nap-sáv a navigáció.
 const ONE_DAY_MAX = 560;
+//! BEÁGYAZVA KESKENYEBB OSZLOP IS ELÉG. A beágyazott kártya nem írja ki a
+//! termet a tantárgy elé (`roomFirst`), és nincs részletlapja sem — 140 px-en
+//! a tantárgy neve még egészben áll. Ez adja a régi 760 px-es alsó határt is:
+//! 48 + 5 × 140 ≈ 750, eddig fér ki az egész hét.
+const EMBED_MIN_COL = 140;
 //* Ennél szélesebb ablakon a rács már nem nő tovább, hanem középre áll: öt
 //* oszlop 400 px fölött nem lesz olvashatóbb, csak üresebb.
 //* A rács keretének és a fejlécsávnak UGYANAZ a legnagyobb szélessége — a `/ma`
@@ -620,6 +625,93 @@ function edgeDateLabel(dateKey: string): string {
 }
 
 //* ---------------------------------------------------------------------------
+//* Nap-sáv
+//* ---------------------------------------------------------------------------
+//! A KESKENY RÁCS NAVIGÁCIÓJA — két helyen, egy alakban. Telefonon a teljes
+//! nézet egy napot mutat, beágyazva a keskeny keret a hétnek egy ablakát;
+//! mindkettőnél ez a sáv mondja meg, mi látszik, és ezzel lehet odébb lépni.
+//* `isCurrent` beágyazva több napra is igaz lehet: az ablak minden napjára.
+function DayStrip({
+  days,
+  isCurrent,
+  onPick,
+  dualOf,
+}: {
+  days: Day[];
+  isCurrent: (index: number) => boolean;
+  onPick: (index: number) => void;
+  dualOf: (dayOfWeek: number) => DualStatus | undefined;
+}) {
+  return (
+    <>
+      {days.map((d, i) => (
+        <button
+          key={d.dateKey}
+          type="button"
+          onClick={() => onPick(i)}
+          aria-current={isCurrent(i) ? "true" : undefined}
+          className={cn(
+            "flex min-w-0 flex-1 touch-target flex-col items-center justify-center rounded-lg px-1 py-1 text-center transition-colors",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            isCurrent(i)
+              ? "bg-primary/12 text-foreground"
+              : "text-muted-strong hover:bg-muted",
+          )}
+        >
+          <span className="text-[13px] font-semibold leading-tight">
+            {shortDayName(d.name)}
+          </span>
+          <span className="text-[10px] leading-tight tabular-nums">
+            {d.dateLabel.replace(/\.$/, "")}
+          </span>
+          {/*//! TELEFONON EZ AZ EGYETLEN NAP-FEJLÉC: az `effCols === 1`
+          //! ág helyett nem fut a `DayHeadCell` sor, tehát a
+          //! duális jelölésnek ITT kell megjelennie — különben a
+          //! lapozgatás közben sehol nem látszana. */}
+          {(() => {
+            const status = dualOf(d.dayOfWeek);
+            if (!status) return null;
+            return (
+              <span
+                className={cn(
+                  "mt-0.5 rounded-[4px] px-1 text-[9px] font-semibold leading-[1.5]",
+                  status === "dual"
+                    ? "bg-primary/15 text-primary"
+                    : status === "school"
+                      ? "bg-muted text-muted-strong"
+                      : "text-muted-foreground/60",
+                )}
+              >
+                {DUAL_LABEL[status]}
+              </span>
+            );
+          })()}
+          {/*//* A sávban egyetlen pötty fér el: azt mondja meg,
+          //* hogy van-e ezen a napon mondanivaló (esemény,
+          //* eltérő csengetés, tanítás nélküli nap). A szöveg a
+          //* sáv alatt, a KIVÁLASZTOTT napra áll ki. */}
+          {(d.bells || d.notes.length > 0 || d.teaching === false) && (
+            <span
+              className={cn(
+                "mt-0.5 size-1 rounded-full",
+                d.bells ? "bg-brand" : "bg-muted-foreground/60",
+              )}
+              aria-hidden
+            />
+          )}
+          {d.isToday && (
+            <span
+              className="mt-0.5 h-0.5 w-4 rounded-full bg-primary"
+              aria-hidden
+            />
+          )}
+        </button>
+      ))}
+    </>
+  );
+}
+
+//* ---------------------------------------------------------------------------
 //* Nap-fejléc cellája
 //* ---------------------------------------------------------------------------
 //! Lapozós módban a cella GOMB: ha a hétnek csak egy része látszik, a fejléc a
@@ -767,7 +859,7 @@ export function TimetableCalendar({
   //* felszólítás ilyenkor félrevezető, ezért a lista hibáját is átvesszük.
   subjectsError?: TimetableErrorInfo;
   //* `fullscreen` a /orarend lapé: a rács kitölti a képernyőt, mobilon
-  //* naponként lapozható. `embedded` az /event kártyáé.
+  //* naponként lapozható. `embedded` a `/embed` rácsáé.
   variant?: "embedded" | "fullscreen";
   //! A TELJES NÉZET ESZKÖZTÁRA A LAP FEJLÉCE IS. A `/orarend` 100dvh-s: minden
   //! képpont, amit a cím és a leírás elvesz, a rácstól megy. A lap ezért nem
@@ -1333,6 +1425,38 @@ export function TimetableCalendar({
     };
   }, [variant, dayStart, dayEnd, pending]);
 
+  //! ─── BEÁGYAZVA: ANNYI NAP, AMENNYI KIFÉR ─────────────────────────────────
+  //! A beágyazott rács eddig 760 px-nél nem lett keskenyebb, és alatta
+  //! oldalra görgetett — egy telefonra tett iframe-ben ez egy félig látszó hét
+  //! volt, amit egy másik oldal közepén kellett vízszintesen húzogatni. Most
+  //! ugyanaz a szabály dönt, mint a teljes nézetben (lásd fentebb): a SAJÁT
+  //! szélességéből, nem médialekérdezésből — az iframe szélessége a befogadó
+  //! oldal dolga, a képernyőé semmit nem mond róla.
+  //*
+  //! A MAGASSÁG VISZONT FIX MARAD (`EMBED_PX_PER_MIN`). Az iframe magasságát a
+  //! `resize` üzenet alapján a befogadó állítja; ha a lépték az ablak
+  //! magasságából jönne, a kettő egymást kergetné.
+  useIsoLayoutEffect(() => {
+    if (variant !== "embedded") return;
+    const root = rootRef.current;
+    if (!root) return;
+    const measure = () => {
+      const width = root.clientWidth;
+      setCols(
+        width < ONE_DAY_MAX
+          ? 1
+          : Math.max(
+              1,
+              Math.min(5, Math.floor((width - GUTTER) / EMBED_MIN_COL)),
+            ),
+      );
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [variant]);
+
   //! ─── NYOMTATÁS ───────────────────────────────────────────────────────────
   //! A papírra a TELJES hét megy, fix léptékkel — az oszlopszám a képernyő
   //! szűkössége, a lapé nem az. A kapcsolást `flushSync` köti el, mert a
@@ -1386,7 +1510,7 @@ export function TimetableCalendar({
   //* rácson kívül él (lásd lentebb), a két sáv csak így marad egy vonalban.
   //* Szűk eszköztár: ugyanaz a mérés dönt róla, mint az oszlopszámról — egy nap
   //* fér ki, tehát a fejléc sora is szűk, tehát rövid hét-címke megy ki.
-  const narrowBar = variant === "fullscreen" && cols === 1;
+  const narrowBar = cols === 1;
   //! ─── A TAPADÁS ─────────────────────────────────────────────────────────
   //! A `mandatory` az egyetlen jó igazítás: sosem maradsz két nap között, és
   //! sosem kell „pontosan" görgetni. Ezért NEM gyengítjük — sem mutatóeszköz,
@@ -1532,6 +1656,27 @@ export function TimetableCalendar({
   //* hogy a nap-fejléc ne váljon el a saját oszlopától húzás közben.
   const edgeOffsetRef = useRef(0);
   const [activeDay, setActiveDay] = useState(0);
+
+  //! ─── BEÁGYAZVA: A HÉT EGY ABLAKA ─────────────────────────────────────────
+  //! Ha nem fér ki az öt nap, a beágyazott rács nem görget, hanem ABLAKOT
+  //! mutat: `cols` egymás utáni napot, a nap-sáv pedig a navigáció. Szándékosan
+  //! nem a teljes nézet lapozós doboza: az a lap tetejére ragad, a saját
+  //! húzását viszi, és a szomszéd hetet is előkéri — egy idegen oldalba
+  //! ágyazott, onnan görgetett kereten ezek mind a befogadó görgetésével
+  //! akadnának össze. Egy koppintásos sáv mindenhol ugyanúgy működik.
+  const windowed = !fullscreen && cols < gridDays.length;
+  const windowStart = windowed
+    ? Math.max(0, Math.min(activeDay, gridDays.length - cols))
+    : 0;
+  const inWindow = (index: number) =>
+    !windowed || (index >= windowStart && index < windowStart + cols);
+  //* Új hét: a mai napra állunk, ha benne van — különben a hét elejére.
+  const todayIndex = gridDays.findIndex((d) => d.isToday);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a `weekStart` a kiváltó ok — új hét, új kezdőnap
+  useEffect(() => {
+    if (fullscreen) return;
+    setActiveDay(Math.max(todayIndex, 0));
+  }, [fullscreen, weekStart, todayIndex]);
 
   //! MELYIK NAP LÁTSZIK — két úton, szándékosan.
   //!  • A nap-sávra kattintás AZONNAL beállítja (`goToDay`): ez determinisztikus,
@@ -2908,71 +3053,12 @@ export function TimetableCalendar({
                   {...headerSwipeHandlers}
                 >
                   <div ref={headerSwipeRef} className="flex gap-1">
-                    {gridDays.map((d, i) => (
-                      <button
-                        key={d.dateKey}
-                        type="button"
-                        onClick={() => goToDay(i)}
-                        aria-current={activeDay === i ? "true" : undefined}
-                        className={cn(
-                          "flex min-w-0 flex-1 touch-target flex-col items-center justify-center rounded-lg px-1 py-1 text-center transition-colors",
-                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                          activeDay === i
-                            ? "bg-primary/12 text-foreground"
-                            : "text-muted-strong hover:bg-muted",
-                        )}
-                      >
-                        <span className="text-[13px] font-semibold leading-tight">
-                          {shortDayName(d.name)}
-                        </span>
-                        <span className="text-[10px] leading-tight tabular-nums">
-                          {d.dateLabel.replace(/\.$/, "")}
-                        </span>
-                        {/*//! TELEFONON EZ AZ EGYETLEN NAP-FEJLÉC: az `effCols === 1`
-                          //! ág helyett nem fut a `DayHeadCell` sor, tehát a
-                          //! duális jelölésnek ITT kell megjelennie — különben a
-                          //! lapozgatás közben sehol nem látszana. */}
-                        {(() => {
-                          const status = dualOf(d.dayOfWeek);
-                          if (!status) return null;
-                          return (
-                            <span
-                              className={cn(
-                                "mt-0.5 rounded-[4px] px-1 text-[9px] font-semibold leading-[1.5]",
-                                status === "dual"
-                                  ? "bg-primary/15 text-primary"
-                                  : status === "school"
-                                    ? "bg-muted text-muted-strong"
-                                    : "text-muted-foreground/60",
-                              )}
-                            >
-                              {DUAL_LABEL[status]}
-                            </span>
-                          );
-                        })()}
-                        {/*//* A sávban egyetlen pötty fér el: azt mondja meg,
-                          //* hogy van-e ezen a napon mondanivaló (esemény,
-                          //* eltérő csengetés, tanítás nélküli nap). A szöveg a
-                          //* sáv alatt, a KIVÁLASZTOTT napra áll ki. */}
-                        {(d.bells ||
-                          d.notes.length > 0 ||
-                          d.teaching === false) && (
-                          <span
-                            className={cn(
-                              "mt-0.5 size-1 rounded-full",
-                              d.bells ? "bg-brand" : "bg-muted-foreground/60",
-                            )}
-                            aria-hidden
-                          />
-                        )}
-                        {d.isToday && (
-                          <span
-                            className="mt-0.5 h-0.5 w-4 rounded-full bg-primary"
-                            aria-hidden
-                          />
-                        )}
-                      </button>
-                    ))}
+                    <DayStrip
+                      days={gridDays}
+                      isCurrent={(i) => activeDay === i}
+                      onPick={goToDay}
+                      dualOf={dualOf}
+                    />
                   </div>
                 </div>
               )}
@@ -3017,6 +3103,23 @@ export function TimetableCalendar({
                 </div>
               )}
             </div>
+          )}
+
+          {/*//! BEÁGYAZVA, HA NEM FÉR KI A HÉT: a nap-sáv a navigáció (lásd
+              //! `windowed`). Egy napnál a nap körülménye is kiíródik, mert a
+              //! nap-fejléc sora ilyenkor nem rajzolódik ki. */}
+          {windowed && (
+            <>
+              <div className="flex shrink-0 gap-1 border-b border-border px-2 py-1 print:hidden">
+                <DayStrip
+                  days={gridDays}
+                  isCurrent={inWindow}
+                  onPick={setActiveDay}
+                  dualOf={dualOf}
+                />
+              </div>
+              {cols === 1 && <DayCircumstance day={gridDays[windowStart]} />}
+            </>
           )}
 
           {/*//! A FELIRAT A RAGADÓ FEJLÉC ALATT, A FOLYAMBAN ÁLL. Abszolút
@@ -3105,7 +3208,7 @@ export function TimetableCalendar({
                         //* rá szoktak nagyítani.
                         "touch-pan-y touch-pinch-zoom",
                       )
-                  : "overflow-x-auto",
+                  : undefined,
               )}
             >
               <motion.div
@@ -3120,29 +3223,32 @@ export function TimetableCalendar({
                 }
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.32, ease: EASE }}
-                //* `sm`-től nincs vízszintes görgető, tehát nem is lehet
-                //* minimális szélesség: a napok a lap szélességét osztják el.
-                className={cn("origin-top", !fullscreen && "min-w-[760px]")}
+                //! NINCS MINIMÁLIS SZÉLESSÉG, beágyazva sem: a rács annyi napot
+                //! mutat, amennyi kifér (`cols`), tehát a napok mindig a keret
+                //! szélességét osztják el — vízszintes görgetés sehol.
+                className="origin-top"
               >
                 {/*//! FEJLÉC SOR — CSAK BEÁGYAZVA. A teljes nézetben a
                     //! nap-fejléc a görgetődobozon KÍVÜLRE költözött (lásd a
                     //! ragadó blokkot fentebb): odabent a függőleges görgetéskor
                     //! elúszna. A beágyazott kártya rácsa nem ragad sehol, ott
                     //! ez marad a fejléc. */}
-                {!fullscreen && (
+                {!fullscreen && !(windowed && cols === 1) && (
                   <div className="flex border-b border-border bg-card">
                     <div
                       className="relative z-10 w-12 shrink-0 bg-card"
                       aria-hidden
                     />
-                    {gridDays.map((d) => (
-                      <DayHeadCell
-                        key={d.dateKey}
-                        day={d}
-                        paging={false}
-                        dualStatus={dualOf(d.dayOfWeek)}
-                      />
-                    ))}
+                    {gridDays.map((d, i) =>
+                      inWindow(i) ? (
+                        <DayHeadCell
+                          key={d.dateKey}
+                          day={d}
+                          paging={false}
+                          dualStatus={dualOf(d.dayOfWeek)}
+                        />
+                      ) : null,
+                    )}
                   </div>
                 )}
 
@@ -3220,6 +3326,7 @@ export function TimetableCalendar({
                   )}
 
                   {gridDays.map((d, dayIndex) => {
+                    if (!inWindow(dayIndex)) return null;
                     const resolved = resolvedDays.get(d.dayOfWeek) ?? {
                       runs: [],
                       ghosts: [],
