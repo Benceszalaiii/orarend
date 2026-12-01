@@ -111,8 +111,12 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 - Existing routes: `/orarend` (week grid, default), `/ma` (today's view),
   `/adatvedelem` (privacy), `/statisztika` (operator-only usage report,
   password-gated, noindex), `/embed` (the week grid for other sites' iframes,
-  chrome-less, noindex) and `/docs` (how to embed it; deliberately unlinked
-  from the app, noindex).
+  chrome-less, noindex), `/docs` (how to embed it; deliberately unlinked
+  from the app, noindex) and `/glance?osztaly=13C` (JDLK-53: the `/orarend` phone view for today
+  only, as a single self-contained HTML response for Siri shortcuts and quick
+  webviews; no picker, no day strip, no account, noindex, LCP target under
+  1 s. Group splits are still decided there, in the same localStorage key as
+  the grid).
 - Embedding (JDLK-41): other sites may frame `/embed` and overlay their own
   lesson changes (cancelled / changed / added). Those are **display only**,
   always visibly marked on the card so nobody mistakes them for Jedlikinfo
