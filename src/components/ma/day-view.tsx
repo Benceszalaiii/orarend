@@ -10,7 +10,7 @@ import { SITE_BAR_MAX, StandingLine } from "@/components/chrome/standing-line";
 import type { SubjectPickerSpec } from "@/components/chrome/subject-quick-pick";
 import { SiteFooter } from "@/components/site-footer";
 import { dateFromKey } from "@/components/timetable/shared";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import { describeRestDay } from "@/lib/rest-day";
 import { cn } from "@/lib/utils";
 import { DayDeck } from "./day-deck";
@@ -252,7 +252,7 @@ export function DayView({
   if (!shownKey || !week || panels.length === 0) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-background">
-        <MorphingInfinity className="size-24 text-muted-foreground" />
+        <JiLoader />
       </main>
     );
   }

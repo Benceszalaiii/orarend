@@ -132,6 +132,7 @@ export function YearRibbon({
       {todayIndex >= 0 && (
         <span
           aria-hidden
+          data-now-dot
           className="pointer-events-none absolute bottom-[1.125rem] h-9 w-[2px] -translate-x-1/2 rounded-full bg-brand"
           style={{ left: pct(todayIndex + 0.5) }}
         />

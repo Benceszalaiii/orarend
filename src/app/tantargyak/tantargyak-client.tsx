@@ -15,7 +15,7 @@ import { SITE_BAR_MAX, StandingLine } from "@/components/chrome/standing-line";
 import { SiteFooter } from "@/components/site-footer";
 import { addDaysKey, dateFromKey } from "@/components/timetable/shared";
 import { useVisibilityEpoch } from "@/components/timetable/use-clock";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import { accentStyle } from "@/lib/accent";
 import {
   filterSubjects,
@@ -585,10 +585,7 @@ function Loading() {
   }, []);
   return (
     <div className="mt-16 flex flex-col items-center gap-5">
-      <MorphingInfinity
-        className="size-20 text-muted-foreground"
-        aria-label="Tantárgyak betöltése"
-      />
+      <JiLoader className="w-16" label="Tantárgyak betöltése" />
       {slow && (
         <p className="max-w-xs text-center text-sm text-pretty text-muted-strong">
           Még töltődik. Ha egy ideje senki nem nézte a tantárgyakat, a szerver

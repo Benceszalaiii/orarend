@@ -22,7 +22,7 @@ import { useDayView } from "@/components/ma/use-day-view";
 import { MovedThisWeek, WeekPulse } from "@/components/ma/week-panels";
 import { NotificationMenu } from "@/components/pwa/notification-menu";
 import { minLabel, rangeLabel } from "@/components/timetable/shared";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import { useSession } from "@/lib/auth-client";
 import {
   fetchTimetableTeachers,
@@ -223,7 +223,7 @@ export function TeacherDay() {
             onRetry={() => dv.reload()}
           />
         ) : (
-          <MorphingInfinity className="size-24 text-muted-foreground" />
+          <JiLoader />
         )
       }
       rail={(week) => (

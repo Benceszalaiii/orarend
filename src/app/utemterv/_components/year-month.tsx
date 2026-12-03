@@ -69,6 +69,7 @@ export const YearMonth = memo(function YearMonth({
     <button
       type="button"
       data-month={prefix}
+      data-reveal
       onClick={(e) => {
         const day = (e.target as HTMLElement).closest<HTMLElement>("[data-day]")
           ?.dataset.day;

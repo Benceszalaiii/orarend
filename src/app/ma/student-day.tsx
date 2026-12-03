@@ -30,7 +30,7 @@ import {
 import { NotificationMenu } from "@/components/pwa/notification-menu";
 import { minLabel } from "@/components/timetable/shared";
 import { useMergePreferences } from "@/components/timetable/use-merge-preferences";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import {
   type DualSchedule,
   loadDualSchedule,
@@ -145,7 +145,7 @@ export function StudentDay() {
             onRetry={() => dv.reload()}
           />
         ) : (
-          <MorphingInfinity className="size-24 text-muted-foreground" />
+          <JiLoader />
         )
       }
       rail={(week) => (

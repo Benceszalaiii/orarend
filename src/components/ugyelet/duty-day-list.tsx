@@ -39,7 +39,7 @@ export function DutyDayList({
   }
 
   return (
-    <ol className={cn("flex flex-col gap-2", className)}>
+    <ol data-reveal-children className={cn("flex flex-col gap-2", className)}>
       {day.breaks.map((slot) => {
         const phase = breakPhase(slot, nowMin);
         return (

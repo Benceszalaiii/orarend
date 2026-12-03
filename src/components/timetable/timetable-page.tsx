@@ -6,7 +6,7 @@ import { TimetableCalendar } from "@/components/timetable/calendar";
 import { CalendarFeedMenu } from "@/components/timetable/calendar-feed-menu";
 import { DualSetupButton } from "@/components/timetable/dual-menu";
 import { focusMondayKey } from "@/components/timetable/shared";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import { useSession } from "@/lib/auth-client";
 import {
   type DualSchedule,
@@ -422,7 +422,7 @@ export function TimetablePage({
         />
       ) : (
         <div className="flex flex-1 items-center justify-center py-16">
-          <MorphingInfinity className="size-24 text-muted-foreground" />
+          <JiLoader />
         </div>
       )}
     </main>

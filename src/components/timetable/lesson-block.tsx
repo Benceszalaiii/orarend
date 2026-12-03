@@ -215,6 +215,7 @@ export function LessonBlock({
     //* mindig látszik, ezért nem kell billentyű-elérhetőség/role.
     <motion.div
       ref={registerCard}
+      data-reveal
       layout={false}
       initial={false}
       exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
@@ -443,6 +444,7 @@ export function EventCard({
     <button
       type="button"
       ref={registerCard}
+      data-reveal
       onClick={onOpen}
       style={cardStyle}
       title={title}

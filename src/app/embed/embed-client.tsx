@@ -7,7 +7,7 @@ import { BrandLockup } from "@/components/brand/ji-mark";
 import { TimetableCalendar } from "@/components/timetable/calendar";
 import { focusMondayKey } from "@/components/timetable/shared";
 import { Button } from "@/components/ui/button";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import { applyAppearance, DEFAULT_PALETTE, isPalette } from "@/lib/appearance";
 import {
   appearanceThemeOf,
@@ -273,7 +273,7 @@ export function EmbedClient() {
         />
       ) : (
         <div className="flex items-center justify-center py-16">
-          <MorphingInfinity className="size-16 text-muted-foreground" />
+          <JiLoader className="w-14" />
         </div>
       )}
       <Watermark />

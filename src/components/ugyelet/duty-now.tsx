@@ -93,7 +93,10 @@ export function DutyNowBlock({
         <div className="flex items-baseline gap-3">
           {running ? (
             //* Piros csak élő szerepben.
-            <span className="rounded-full bg-brand px-2.5 py-1 text-sm font-bold text-brand-foreground">
+            <span
+              data-now-dot
+              className="rounded-full bg-brand px-2.5 py-1 text-sm font-bold text-brand-foreground"
+            >
               Most
             </span>
           ) : null}

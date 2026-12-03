@@ -1480,3 +1480,80 @@
 .code-view .hljs-strong {
   font-weight: 600;
 }
+
+@layer utilities {
+  /*//! ─── A KIS PÖRGŐ: A JI KÉT PONTJA, TIK-TAK (JDLK-61) ─────────────────
+      //! Ugyanaz a mozdulat, mint a lap betöltőjén (`JiLoader`): a két pont
+      //! felváltva ugrik, leérkezéskor lapul egyet. A második pont a „most"
+      //! pirosa; kék gombon a betűszínt veszi fel (`data-tone="ink"`).
+      //*
+      //* A második pont negatív késleltetéssel indul: már az első képkockán
+      //* fél ütemmel jár a másik mögött, nem együtt indulnak. */
+  .ji-spinner {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    vertical-align: middle;
+  }
+  .ji-spinner > span {
+    position: absolute;
+    bottom: 14%;
+    width: 34%;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    background: currentColor;
+    transform-origin: 50% 100%;
+    animation: ji-hop 1s infinite;
+  }
+  .ji-spinner > span:first-child {
+    left: 6%;
+  }
+  .ji-spinner > span:last-child {
+    left: 60%;
+    background: var(--brand);
+    animation-delay: -0.5s;
+  }
+  .ji-spinner[data-tone="ink"] > span:last-child {
+    background: currentColor;
+  }
+  @keyframes ji-hop {
+    0% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+    }
+    7% {
+      transform: scale(1.18, 0.82);
+      animation-timing-function: cubic-bezier(0.15, 0.6, 0.35, 1);
+    }
+    29% {
+      transform: translateY(-105%) scale(0.95, 1.05);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.55);
+    }
+    50% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+    56% {
+      transform: scale(1.18, 0.82);
+    }
+    70%,
+    100% {
+      transform: none;
+    }
+  }
+  /*//* Mozgáscsökkentésnél a pontok állnak, csak a pörgő egésze halványul és
+      //* élénkül: a tény („dolgozik") megmarad, az ugrálás nem. */
+  @keyframes ji-breathe {
+    to {
+      opacity: 0.4;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ji-spinner > span {
+      animation: none;
+    }
+    .ji-spinner {
+      animation: ji-breathe 1.2s ease-in-out infinite alternate;
+    }
+  }
+}

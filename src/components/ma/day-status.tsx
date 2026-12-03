@@ -369,7 +369,10 @@ export function DualHero({
               className="tt-rail-head absolute inset-y-0 left-0 w-full"
               style={{ "--tt-p": `${fraction * 100}%` } as React.CSSProperties}
             >
-              <span className="absolute inset-y-[-4px] left-0 w-0.5 -translate-x-1/2 rounded-full bg-brand" />
+              <span
+                data-now-dot
+                className="absolute inset-y-[-4px] left-0 w-0.5 -translate-x-1/2 rounded-full bg-brand"
+              />
             </span>
           )}
         </div>

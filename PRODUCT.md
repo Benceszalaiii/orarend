@@ -91,6 +91,12 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 - Mark: the lowercase **"ji"**, flat stems and round dots. The letters wear the
   crest blue, the dot of the i the crest red. Red keeps its one meaning from the
   app: *now*. The pun is deliberate: a *pont* is a dot, *pontos* is on time.
+- Loading is the mark (JDLK-61, `src/components/ui/ji-loader.tsx`): every
+  full-page loader writes the ji, then the two dots hop tik-tak and the red
+  dot lands on every whole second of the device clock. When the data arrives,
+  the red dot flies to the page's own red "now" marker (`data-now-dot`) and
+  the lessons settle in outward from it (`data-reveal`). In-button spinners
+  (`Spinner`) are the same two dots at icon size. No other loader styles.
 - Walrus variant (JDLK-32, not yet the default icon): a flat, geometric mark
   in the language of Vercel, Linear, MongoDB and Postgres, not an
   illustration. One solid walrus-head silhouette in crest blue; the dots are
@@ -169,8 +175,11 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 
 ## Accessibility & Inclusion
 
-- `prefers-reduced-motion` is honored for the drain bar and all view
-  transitions.
+- `prefers-reduced-motion` is honored for the drain bar, all view
+  transitions and the loaders (the mark stands still, only the red dot
+  fades in and out; no hand-off flight).
+- Loaders announce themselves in Hungarian (`<output>`, "Betöltés" or the
+  place's own name), not the English "Loading".
 - Touch targets are gated on `(pointer: coarse)`, not viewport width.
 - Live regions and `sr-only` labels are used in the now rail; the countdown has
   a text equivalent.
