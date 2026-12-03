@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Bell,
-  BellRing,
-  Check,
-  Loader2,
-  Share,
-  SquarePlus,
-} from "lucide-react";
+import { Bell, BellRing, Check, Share, SquarePlus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { SheetItemBody, sheetItem } from "@/components/chrome/chrome-sheet";
 import { Button } from "@/components/ui/button";
@@ -19,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
 import {
   currentSubscription,
   disablePush,
@@ -438,9 +432,7 @@ export function NotificationMenu({
                 disabled={busy || selected.length === 0}
                 onClick={save}
               >
-                {busy && (
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
-                )}
+                {busy && <Spinner tone="ink" aria-hidden />}
                 {enabled ? "Mentés" : "Bekapcsolom"}
               </Button>
             )}

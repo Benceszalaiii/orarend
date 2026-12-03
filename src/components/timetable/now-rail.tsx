@@ -167,7 +167,10 @@ export function NowRail({
           //* Ugyanaz a nyelv, mint a rács „most" vonalán: élő = piros pötty.
           <span className="relative flex size-1.5" aria-hidden>
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand/60 motion-reduce:animate-none" />
-            <span className="relative inline-flex size-1.5 rounded-full bg-brand" />
+            <span
+              data-now-dot
+              className="relative inline-flex size-1.5 rounded-full bg-brand"
+            />
           </span>
         )}
         {badge.label}

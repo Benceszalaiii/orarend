@@ -165,6 +165,7 @@ export function DayRibbon({
         {nowVisible && (
           //* A nap egyetlen márkaszínű eleme: hol tartunk most.
           <span
+            data-now-dot
             className="absolute inset-y-[-3px] z-10 w-0.5 -translate-x-1/2 rounded-full bg-brand"
             style={{ left: `${pct(nowMin, firstMin, lastMin)}%` }}
           />
@@ -201,7 +202,7 @@ export function DayList({
   const rows = buildRows(day.segments);
 
   return (
-    <ol className={cn("space-y-1.5", className)}>
+    <ol data-reveal-children className={cn("space-y-1.5", className)}>
       {rows.map((row) => {
         if (row.kind === "gap")
           return <GapCard key={row.seg.key} seg={row.seg} />;

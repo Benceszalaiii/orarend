@@ -20,7 +20,7 @@ import {
   todayKey,
 } from "@/components/timetable/shared";
 import { useClock, useVisibilityEpoch } from "@/components/timetable/use-clock";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import type { FreeRoomsAnswer, RoomStatus } from "@/lib/free-rooms";
 import { cn } from "@/lib/utils";
 
@@ -360,7 +360,7 @@ function Result({
       </p>
     ) : (
       <div className="mt-16 flex justify-center">
-        <MorphingInfinity className="size-20 text-muted-foreground" />
+        <JiLoader className="w-16" />
       </div>
     );
   }
@@ -435,7 +435,10 @@ function Result({
               : "Erre a szűrésre nincs szabad terem."}
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul
+          data-reveal-children
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+        >
           {free.map((room) => (
             <li
               key={room.short}

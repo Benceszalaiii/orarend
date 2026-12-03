@@ -17,7 +17,7 @@ import {
   type DutyWeekDay,
   useDutyDay,
 } from "@/components/ugyelet/use-duty-day";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import { cn } from "@/lib/utils";
 
 //* ---------------------------------------------------------------------------
@@ -106,7 +106,7 @@ export function UgyeletPage() {
 
       {days.length === 0 ? (
         <div className="flex grow items-center justify-center">
-          <MorphingInfinity className="size-24 text-muted-foreground" />
+          <JiLoader />
         </div>
       ) : (
         <div
@@ -322,7 +322,7 @@ function LeaderPanel({
         <ShieldCheck className="size-4 text-muted-foreground" aria-hidden />
         Vezetői ügyelet
       </h2>
-      <ul className="flex flex-col gap-1">
+      <ul data-reveal-children className="flex flex-col gap-1">
         {days.map((d) => {
           const isToday = d.dateKey === today;
           return (
@@ -348,6 +348,7 @@ function LeaderPanel({
               </span>
               {isToday && (
                 <span
+                  data-now-dot
                   className="size-1.5 shrink-0 self-center rounded-full bg-brand"
                   aria-hidden
                 />

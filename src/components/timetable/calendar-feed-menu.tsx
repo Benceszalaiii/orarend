@@ -340,7 +340,7 @@ export function CalendarFeedMenu({
                 onClick={create}
               >
                 {status.kind === "working" ? (
-                  <Spinner className="size-4" />
+                  <Spinner tone="ink" aria-hidden />
                 ) : (
                   <CalendarPlus className="size-4" aria-hidden />
                 )}

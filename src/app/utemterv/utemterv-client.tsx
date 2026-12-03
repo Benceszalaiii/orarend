@@ -16,7 +16,7 @@ import { SITE_BAR_MAX, StandingLine } from "@/components/chrome/standing-line";
 import { ErrorPanel } from "@/components/ma/error-panel";
 import { SiteFooter } from "@/components/site-footer";
 import { addDaysKey, todayKey } from "@/components/timetable/shared";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 import { loadRingSystemNames } from "@/lib/school-calendar";
 import {
   cachedSchoolYear,
@@ -486,7 +486,7 @@ export function UtemtervPage() {
               />
             </div>
           ) : (
-            <MorphingInfinity className="size-20 text-muted-foreground" />
+            <JiLoader className="w-16" />
           )}
         </div>
       ) : monthView ? (

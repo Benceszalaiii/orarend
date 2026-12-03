@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { MorphingInfinity } from "@/components/ui/morphing-infinity";
+import { JiLoader } from "@/components/ui/ji-loader";
 
 //! AZ ÜTEMTERV CSAK A BÖNGÉSZŐBEN RAJZOLÓDIK (`ssr: false`). A lap minden
 //! döntése a NÉZŐ mai napjától függ — melyik tanév, mi a „következő" szünet,
@@ -15,7 +15,7 @@ const UtemtervPage = dynamic(
     ssr: false,
     loading: () => (
       <main className="flex min-h-[100dvh] items-center justify-center bg-background">
-        <MorphingInfinity className="size-20 text-muted-foreground" />
+        <JiLoader className="w-16" />
       </main>
     ),
   },

@@ -3304,6 +3304,7 @@ export function TimetableCalendar({
                         //* közben (mobil nap-lapozás) is a helyén marad. */}
                     {showRuler && nowMin !== null && (
                       <span
+                        data-now-dot
                         className="absolute right-1 z-10 -translate-y-1/2 rounded-[4px] bg-brand px-1 py-px text-[9px] font-bold leading-[1.35] tabular-nums text-brand-foreground"
                         style={{ top: top(nowMin) }}
                       >

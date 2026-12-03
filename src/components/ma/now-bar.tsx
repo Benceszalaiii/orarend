@@ -110,7 +110,10 @@ export function NowBar({
           >
             {content.running ? (
               //* Piros csak élő szerepben.
-              <span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-foreground">
+              <span
+                data-now-dot
+                className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-foreground"
+              >
                 Most
               </span>
             ) : (

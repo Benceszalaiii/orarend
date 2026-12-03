@@ -5,7 +5,6 @@ import {
   Check,
   ChevronDown,
   Fingerprint,
-  Loader2,
   LogIn,
 } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { GoogleGlyph } from "@/components/google-glyph";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   authClient,
   describeOAuthError,
@@ -165,7 +165,7 @@ export function SignInPanel() {
               className="self-start"
             >
               {linkBusy ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden />
+                <Spinner aria-hidden />
               ) : (
                 <GoogleGlyph className="size-4" />
               )}
@@ -255,7 +255,7 @@ export function SignInPanel() {
           className="justify-center gap-2.5 bg-background"
         >
           {googleBusy ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Spinner aria-hidden />
           ) : (
             <GoogleGlyph className="size-4" />
           )}
@@ -300,7 +300,7 @@ export function SignInPanel() {
           className="inline-flex items-center gap-1.5 self-start text-sm text-muted-strong underline underline-offset-4 transition-colors hover:text-foreground disabled:opacity-50 motion-reduce:transition-none"
         >
           {passkeyBusy ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Spinner aria-hidden />
           ) : (
             <Fingerprint className="size-4" aria-hidden />
           )}
@@ -427,7 +427,7 @@ export function SignInPanel() {
               className="self-start"
             >
               {busy ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden />
+                <Spinner aria-hidden />
               ) : (
                 <LogIn className="size-4" aria-hidden />
               )}
