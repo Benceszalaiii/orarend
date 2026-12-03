@@ -32,6 +32,18 @@ function parseMinute(value: string | null): number | null {
   return hour * 60 + minute;
 }
 
+//! AZ ALAK MÉG NEM NAPTÁRI NAP. A `2027-02-29` átmegy a mintán, a `Date` pedig
+//! csendben március 1-jévé görgeti — és arra a hétre indulna egy teljes seprés.
+function isCalendarDay(dateKey: string): boolean {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const now = budapestNow();
@@ -40,9 +52,9 @@ export async function GET(request: Request) {
   //! A SZERVER UTC-BEN FUT, A CSENGŐ NEM. Nap és perc egyaránt budapesti idő —
   //! ugyanaz a megfontolás, mint a `push-plan.ts`-ben.
   const dateKey = dayParam?.trim() || now.dayKey;
-  if (!DATE_PATTERN.test(dateKey)) {
+  if (!DATE_PATTERN.test(dateKey) || !isCalendarDay(dateKey)) {
     return jsonUtf8(
-      { error: "A `nap` paraméter alakja `ÉÉÉÉ-HH-NN`." },
+      { error: "A `nap` paraméter alakja `ÉÉÉÉ-HH-NN`, és létező nap." },
       { status: 400 },
     );
   }

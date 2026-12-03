@@ -387,7 +387,7 @@ döntés-listával, tehát az elrejtett csoportok órái a naptárba sem kerüln
 | --- | --- |
 | `POST /api/naptar` | Link készítése vagy frissítése → `{token, webcal, https, google}` |
 | `DELETE /api/naptar?token=…` | Visszavonás — a sor azonnal törlődik |
-| `GET /api/naptar/<jegy>.ics` | Maga a feed. Ismeretlen jegyre `404` |
+| `GET /api/naptar/<jegy>.ics` | Maga a feed. Ismeretlen jegyre `404`; ha még nincs mentett órarend és a Jedlikinfo sem válaszol, `503` (üres naptár helyett, amit a kliens törlésnek venne) |
 
 **A jegy maga a jogosultság.** A naptáralkalmazás süti nélkül kérdez, tehát nincs
 mihez kötni: a link 16 bájt véletlen (base64url, 22 karakter), kitalálhatatlan és

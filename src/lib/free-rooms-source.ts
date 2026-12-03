@@ -205,7 +205,12 @@ async function fetchRoomWeek(
         continue;
       }
       if (!res.ok) return null;
-      return (await res.json()) as RawRoomCardsResponse;
+      const data = (await res.json()) as RawRoomCardsResponse;
+      //! A HIÁNYZÓ KÁRTYALISTA NEM ÜRES TEREM. Ha a válaszból kimarad a
+      //! `cards`, nem tudjuk, van-e ott óra — „szabad"-nak mondani pont azt a
+      //! termet ajánlaná, ahol épp tanítanak. Ugyanaz, mint egy elbukott kérés.
+      if (!Array.isArray(data?.cards)) return null;
+      return data;
     } catch {
       //* Időtúllépés, hálózati hiba, értelmezhetetlen válasz — mind ugyanaz:
       //* erről a teremről nem tudunk semmit. A hívó `unknown`-ba teszi.

@@ -31,7 +31,8 @@ instead of reusing an earlier answer. Responses are cached for up to 5 minutes.
   `https://jedlik.info/api/orarend?osztaly=13C&het=2026-10-05`.
 - [Free rooms right now](https://jedlik.info/api/termek): `GET /api/termek`,
   optionally `?nap=YYYY-MM-DD&ido=HH:MM` (Budapest time). Returns `free`,
-  `busy` and `unknown` rooms. Only works from one week back to three weeks ahead.
+  `busy` and `unknown` rooms. Only works from one week back to three weeks ahead;
+  a malformed or non-existent date (e.g. `2027-02-29`) gets `400`.
 - [Who teaches which subject](https://jedlik.info/api/tantargyak): `GET /api/tantargyak`,
   optionally `?kereses=<text>` (subjects whose name or short code contains the
   text) or `?tantargy=<exact subject name>` (one subject). Accents and case do
