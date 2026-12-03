@@ -109,6 +109,19 @@ export async function GET(
   //! lekérés itt, a válasz előtt fut le — ez az EGYETLEN ág, ami várakoztat.
   if (window.weeks.length === 0) {
     window = await refreshWindow(row.kind, row.short);
+    //! HA A LEKÉRÉS IS ÜRESEN JÖTT VISSZA, AZ HIBA, NEM ÜRES ÓRAREND. Egy
+    //! valóban óra nélküli hétnek is van helye az ablakban; nulla hét csak
+    //! akkor marad, ha a forrás egyetlen hétre sem válaszolt. Ilyenkor 503,
+    //! hogy a naptár a meglévő óráit megtartsa, és később újrapróbálja.
+    if (window.weeks.length === 0) {
+      return new Response(null, {
+        status: 503,
+        headers: {
+          "Cache-Control": "private, no-store",
+          "Retry-After": String(FEED_REFRESH_MINUTES * 60),
+        },
+      });
+    }
   } else if (!window.fresh) {
     //* Van mit kiszolgálni, csak megöregedett: a naptár azonnal megkapja a
     //* mentett példányt, a friss adat pedig a válasz után kerül a tárolóba — a

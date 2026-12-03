@@ -11,6 +11,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "Ütemterv: a tanév egy képernyőn",
+    items: [
+      "Új lap, az Ütemterv: a tanév tizenkét hónapja egy képernyőn, mint a Naptár évnézete. A lap teteje megmondja, hány tanítási nap van még a következő szünetig.",
+      "A szünetek évszakszínű sávok: ősszel levelek hullanak bennük, télen havazik, nyáron süt a nap. A hosszú hétvégék kékkel jelölve.",
+      "Egy hónapra kattintva az kinagyítódik, és minden napján látod, mi történik. Lapozni a nyilakkal vagy telefonon húzással lehet, visszafelé a tanévre kattintva kicsinyíthetsz.",
+      "Minden hét elején ott áll, hány tanítási napos a hét, és hogy A vagy B hét. A rövidített órás napokat sárga pont jelöli.",
+    ],
+  },
+  {
     date: "2026-11-30",
     title: "Könnyebben használható fejléc és Mandarin téma",
     items: [

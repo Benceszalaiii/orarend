@@ -1,0 +1,366 @@
+/*//* ─── ÜTEMTERV: ÉVSZAKOK, IDŐJÁRÁS, NAGYÍTÁS ─────────────────────────────
+    //! Az évszak színei két végponttal (`--sa` → `--sb`): a sáv egy enyhe
+    //! átmenet, nem egy lapos festékfolt. Ugyanaz a két szín adja a sávot
+    //! (évnézet), a mosást és a címkét (havi nézet) és a szalagot — csak más
+    //! erősséggel. */
+
+.season-autumn {
+  --sa: oklch(0.78 0.15 74);
+  --sb: oklch(0.63 0.18 38);
+}
+.season-winter {
+  --sa: oklch(0.88 0.05 215);
+  --sb: oklch(0.72 0.1 248);
+}
+.season-spring {
+  --sa: oklch(0.82 0.13 128);
+  --sb: oklch(0.7 0.14 160);
+}
+.season-summer {
+  --sa: oklch(0.88 0.14 96);
+  --sb: oklch(0.77 0.16 62);
+}
+.season-break,
+.season-none {
+  --sa: var(--primary);
+  --sb: var(--primary);
+}
+
+.yr-today {
+  color: var(--brand);
+}
+.dark .yr-today {
+  color: color-mix(in oklab, var(--brand) 64%, var(--foreground));
+}
+.yr-shortened {
+  color: oklch(0.47 0.1 72);
+}
+.dark .yr-shortened {
+  color: var(--chart-3);
+}
+.yr-season-text {
+  color: color-mix(in oklab, var(--sa) 42%, var(--foreground));
+}
+.dark .yr-season-text {
+  color: color-mix(in oklab, var(--sa) 72%, var(--foreground));
+}
+.yr-season-text.season-none,
+.yr-season-text.season-break {
+  color: var(--primary);
+}
+
+.yr-band {
+  background: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--sa) 50%, transparent),
+    color-mix(in oklab, var(--sb) 50%, transparent)
+  );
+}
+
+.yr-wash {
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--sa) 22%, transparent),
+    color-mix(in oklab, var(--sb) 16%, transparent)
+  );
+}
+
+/*//! A CÍMKE MINDIG SÖTÉT BETŰS. Az évszakszín 80 %-on mindkét témában
+    //! világos felület; a sötét betű rajta 7:1 fölött marad. */
+.yr-bar {
+  color: oklch(0.2 0.03 60);
+  background: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--sa) 82%, transparent),
+    color-mix(in oklab, var(--sb) 82%, transparent)
+  );
+}
+
+.yr-swatch {
+  background: linear-gradient(100deg, var(--sa), var(--sb));
+}
+.yr-swatch.season-none {
+  background: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+
+/*//* ─── RÉSZECSKÉK ─────────────────────────────────────────────────────── */
+
+.wx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  container-type: size;
+  contain: strict;
+}
+
+.wx-p {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  animation: wx-fall var(--d) linear var(--delay) infinite;
+  will-change: transform;
+}
+.wx-p > b {
+  display: block;
+}
+
+/*//! A LÁTÓMEZŐN KÍVÜLI IDŐJÁRÁS ÁLL (`data-off`, lásd `weather.tsx`). Nem
+    //! tűnik el és nem indul újra: a részecske ott várja a visszatérést, ahol
+    //! megállt. */
+.wx[data-off] *,
+.wx[data-off] .wx-p > b {
+  animation-play-state: paused;
+  will-change: auto;
+}
+
+@keyframes wx-fall {
+  from {
+    transform: translate3d(0, -16px, 0) scale(var(--s));
+  }
+  to {
+    transform: translate3d(var(--drift), calc(100cqh + 6px), 0) scale(var(--s));
+  }
+}
+
+/*//* Ősz: lapos levél, ami lengve, a saját tengelye körül billegve pörög le.
+    //* A `rotateY` adja a lap élére forduló, „csillanó" pillanatot. */
+.wx-autumn .wx-p > b {
+  width: 6px;
+  height: 6px;
+  border-radius: 0 85% 0 85%;
+  animation: wx-tumble calc(var(--d) / 2.4) ease-in-out var(--delay) infinite;
+}
+.wx-autumn.wx-full .wx-p > b {
+  width: 11px;
+  height: 11px;
+}
+.wx-autumn .wx-p[data-tone="0"] > b {
+  background: linear-gradient(135deg, oklch(0.8 0.16 78), oklch(0.68 0.17 55));
+}
+.wx-autumn .wx-p[data-tone="1"] > b {
+  background: linear-gradient(135deg, oklch(0.66 0.19 40), oklch(0.52 0.17 30));
+}
+.wx-autumn .wx-p[data-tone="2"] > b {
+  background: linear-gradient(135deg, oklch(0.74 0.15 62), oklch(0.58 0.14 48));
+}
+
+@keyframes wx-tumble {
+  0% {
+    transform: translateX(calc(var(--sway) * -1)) rotate(var(--r)) rotateY(0deg);
+  }
+  50% {
+    transform: translateX(var(--sway)) rotate(calc(var(--r) + 150deg))
+      rotateY(72deg);
+  }
+  100% {
+    transform: translateX(calc(var(--sway) * -1))
+      rotate(calc(var(--r) + 300deg)) rotateY(0deg);
+  }
+}
+
+/*//* Tél: hópelyhek, lassan és egyenletesen, alig lengve. A vékony árnyék
+    //* világos témában is kirajzolja a fehér pelyhet a jégkék alapon. */
+.wx-winter .wx-p > b {
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: oklch(0.99 0.005 230);
+  filter: drop-shadow(0 0 1px oklch(0.45 0.08 245 / 0.55));
+  animation: wx-sway calc(var(--d) / 2) ease-in-out var(--delay) infinite
+    alternate;
+}
+.wx-winter.wx-full .wx-p > b {
+  width: 4px;
+  height: 4px;
+}
+.wx-winter .wx-p[data-tone="1"] > b {
+  opacity: 0.7;
+}
+.wx-winter .wx-p[data-tone="2"] > b {
+  opacity: 0.85;
+  filter: blur(0.6px) drop-shadow(0 0 1px oklch(0.45 0.08 245 / 0.5));
+}
+
+/*//! VILÁGOS TÉMÁBAN A FEHÉR PEHELY ELTŰNNE a halvány jégkék alapon. Ott a
+    //! pehely hidegkék árnyalatot és erősebb körvonalat kap — ugyanaz a hó,
+    //! csak látszik. */
+:root:not(.dark) .wx-winter .wx-p > b {
+  background: oklch(0.96 0.025 240);
+  filter: drop-shadow(0 0 1.2px oklch(0.48 0.13 250 / 0.95));
+}
+
+@keyframes wx-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -0.5));
+  }
+  to {
+    transform: translateX(calc(var(--sway) * 0.5));
+  }
+}
+
+/*//* Nyár: a nap izzása lassan végigvándorol a sávon, egy hőremegés-fény
+    //* időnként átsöpör rajta, és aranyszínű pöttyök szállnak FEL — a nyár az
+    //* egyetlen évszak, amiben semmi nem hullik. Sugárirányú mintát
+    //* szándékosan nem rajzolunk: a nap itt fénykör, nem sugarak. */
+.wx-summer .wx-p {
+  animation-name: wx-rise;
+}
+.wx-summer .wx-p > b {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: oklch(0.97 0.09 95);
+  box-shadow: 0 0 4px 1px oklch(0.88 0.16 85 / 0.7);
+  animation: wx-twinkle calc(var(--d) / 3) ease-in-out var(--delay) infinite
+    alternate;
+}
+.wx-summer.wx-full .wx-p > b {
+  width: 4.5px;
+  height: 4.5px;
+}
+
+@keyframes wx-rise {
+  from {
+    transform: translate3d(0, calc(100cqh + 6px), 0) scale(var(--s));
+  }
+  to {
+    transform: translate3d(calc(var(--drift) * 0.4), -10px, 0) scale(var(--s));
+  }
+}
+@keyframes wx-twinkle {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.wx-sun {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 70cqh;
+  height: 70cqh;
+  min-width: 18px;
+  min-height: 18px;
+  max-width: 140px;
+  max-height: 140px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    oklch(0.99 0.06 98 / 0.95),
+    oklch(0.9 0.15 88 / 0.55) 38%,
+    transparent 70%
+  );
+  animation: wx-sun 22s linear var(--sun-lag, 0s) infinite;
+  will-change: transform;
+}
+.wx-full .wx-sun {
+  width: 55cqh;
+  height: 55cqh;
+}
+@keyframes wx-sun {
+  from {
+    transform: translate3d(-60%, -50%, 0);
+  }
+  to {
+    transform: translate3d(calc(100cqw + 10%), -50%, 0);
+  }
+}
+
+.wx-sheen {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45cqw;
+  min-width: 40px;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    oklch(1 0.03 95 / 0.42) 45%,
+    oklch(1 0.03 95 / 0.42) 55%,
+    transparent
+  );
+  animation: wx-sheen 7s cubic-bezier(0.45, 0, 0.25, 1) var(--sheen-lag, 0s)
+    infinite;
+  will-change: transform;
+}
+@keyframes wx-sheen {
+  0% {
+    transform: translate3d(-110%, 0, 0) skewX(-12deg);
+  }
+  60%,
+  100% {
+    transform: translate3d(calc(100cqw + 110%), 0, 0) skewX(-12deg);
+  }
+}
+
+/*//* A szalag egyszer, betöltéskor balról jobbra „telik meg" — CSS-animáció,
+    //* nem JS: a háttérben megnyitott lapon is végigfut. */
+.yr-wipe {
+  animation: yr-wipe 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes yr-wipe {
+  from {
+    clip-path: inset(0 100% 0 0 round 8px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx {
+    display: none;
+  }
+  .yr-wipe {
+    animation: none;
+  }
+}
+
+/*//* ─── NAGYÍTÁS: ÉV → HÓNAP (View Transitions) ────────────────────────────
+    //! A Naptár mozdulata: a kis hónap a helyéből nő fel a teljes nézetig, a
+    //! többi elhalványul mögötte. A böngésző pillanatképet vesz a kattintott
+    //! hónapról és a nagy hónapról (`yr-month`), és a kettő között a
+    //! helyzetet és a méretet is átúsztatja. A fejléc saját nevet kap, hogy
+    //! ne villanjon át a lap többi részével együtt. Ahol nincs View
+    //! Transitions, a váltás azonnali — a nézet attól ugyanaz. */
+
+::view-transition-group(yr-month) {
+  animation-duration: 0.56s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(yr-month),
+::view-transition-new(yr-month) {
+  height: 100%;
+  width: 100%;
+  animation-duration: 0.56s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+}
+::view-transition-group(utemterv-chrome) {
+  animation: none;
+}
+
+/*//* A görgető egy teljes hónapnál áll meg. */
+.yr-month-scroll,
+.yr-month-weekdays {
+  scrollbar-gutter: stable;
+}
+
+.yr-month-scroll {
+  overflow-anchor: none;
+  scroll-snap-type: y mandatory;
+}
+
+.yr-month-grid {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  content-visibility: auto;
+}

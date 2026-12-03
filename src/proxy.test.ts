@@ -3,11 +3,23 @@ import { NextRequest } from "next/server";
 import { LAST_VIEW_COOKIE } from "@/lib/last-view";
 import { config, proxy } from "./proxy";
 
-function request(path: string, init: { ua?: string; cookie?: string } = {}) {
+function request(
+  path: string,
+  init: {
+    ua?: string;
+    cookie?: string;
+    method?: string;
+    authorization?: string;
+  } = {},
+) {
   const headers = new Headers();
   if (init.ua) headers.set("user-agent", init.ua);
   if (init.cookie) headers.set("cookie", init.cookie);
-  return new NextRequest(new URL(path, "https://orarend.test"), { headers });
+  if (init.authorization) headers.set("authorization", init.authorization);
+  return new NextRequest(new URL(path, "https://orarend.test"), {
+    headers,
+    method: init.method,
+  });
 }
 
 const BROWSER =
@@ -82,6 +94,62 @@ describe("proxy", () => {
   });
 });
 
+describe("Jedlikinfo-átjáró", () => {
+  const SESSION =
+    "__Secure-better-auth.session_token=titok; orarend_last_view_v2=/ma";
+
+  //! A SÜTI NEM MEGY AZ ISKOLÁHOZ. A `NextResponse.next({ request })` a
+  //! továbbküldött fejléceket az `x-middleware-request-*` sorokban adja át;
+  //! a süti és az Authorization nem lehet köztük.
+  test.each([
+    ["GET", "/api/jedlik/timetable/calendarplan?year=2026&month=12"],
+    ["GET", "/api/jedlik/timetable/ringsystem"],
+    ["GET", "/api/jedlik/timetable/ringsystem/2026-12-03"],
+    ["GET", "/api/jedlik/timetable/classes"],
+    ["GET", "/api/jedlik/timetable/teachers"],
+    ["GET", "/api/jedlik/timetable/classrooms"],
+    ["GET", "/api/jedlik/hallmanagement/"],
+    ["POST", "/api/jedlik/timetable/cards"],
+  ])("%s %s átmegy, süti és Authorization nélkül", (method, path) => {
+    const res = proxy(
+      request(path, {
+        ua: BROWSER,
+        method,
+        cookie: SESSION,
+        authorization: "Bearer titok",
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    const forwarded = res.headers.get("x-middleware-override-headers") ?? "";
+    expect(forwarded.split(",")).toContain("user-agent");
+    expect(forwarded.split(",")).not.toContain("cookie");
+    expect(forwarded.split(",")).not.toContain("authorization");
+    expect(res.headers.get("x-middleware-request-cookie")).toBeNull();
+    expect(res.headers.get("x-middleware-request-authorization")).toBeNull();
+  });
+
+  //! A BELÉPÉS ÉS MINDEN, AMI NEM AZ ÓRAREND OLVASÁSA, 404. A
+  //! `/api/jedlik/login` különben a saját sebességkorlátunk nélküli
+  //! jelszó-próbálgató lett volna az iskola felé.
+  test.each([
+    ["POST", "/api/jedlik/login"],
+    ["GET", "/api/jedlik/login"],
+    ["POST", "/api/jedlik/timetable/calendarplan"],
+    ["PUT", "/api/jedlik/timetable/cards"],
+    ["DELETE", "/api/jedlik/timetable/classes"],
+    ["GET", "/api/jedlik/users/me"],
+    ["GET", "/api/jedlik/timetable/%2e%2e/login"],
+    ["GET", "/api/jedlik/timetable/x%2F..%2Flogin"],
+    ["GET", "/api/jedlik/"],
+  ])("%s %s → 404", (method, path) => {
+    const res = proxy(request(path, { ua: BROWSER, method }));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("x-middleware-next")).toBeNull();
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+  });
+});
+
 describe("matcher", () => {
   const pattern = new RegExp(`^${config.matcher[0]}$`);
   test.each([
@@ -92,6 +160,7 @@ describe("matcher", () => {
     ["/robots.txt", false],
     ["/llms.txt", false],
     ["/api/orarend", true],
+    ["/api/jedlik/timetable/classes", true],
     ["/sw.js", false],
     ["/icon.png", false],
     ["/manifest.webmanifest", false],

@@ -32,6 +32,47 @@ function blockAiBot(): NextResponse {
   );
 }
 
+//! ─── A JEDLIKINFO-ÁTJÁRÓ (`/api/jedlik/*`) ─────────────────────────────────
+//! A `next.config.ts` átirányítója a böngésző kéréseit a Jedlikinfo felé
+//! továbbítja, hogy a CORS ne bukjon el. Magától két dolgot NEM tud:
+//*
+//! - VÁLOGATNI. Bármilyen út, bármilyen metódussal átment — a
+//!   `/api/jedlik/login` is. Bárki a mi címünkről, a saját belépésünk
+//!   sebességkorlátja nélkül próbálgathatott volna iskolai jelszavakat, és a
+//!   tiltást az iskola a mi szerverünkre mérte volna.
+//! - ELHAGYNI A SÜTIKET. Az átirányító a kérés minden fejlécét továbbadja: a
+//!   látogató jedlik.info-s sütijei — a belépett munkamenet sütije is —
+//!   minden órarend-kéréssel az iskola szerverére mentek. Az adatvédelmi
+//!   tájékoztató ilyet nem ígér, és a Jedlikinfónak semmi köze hozzájuk.
+//*
+//! Ezért itt csak az mehet át, amit a lap tényleg kér: az órarend nyilvános
+//! olvasása (`timetable/*`) és a folyosóügyelet, POST-tal kizárólag a
+//! `timetable/cards`. A kérésből a `Cookie` és az `Authorization` kimarad.
+//! Ami nincs a listán, 404 — egy új végpont ide kerül, nem a mintát tágítjuk.
+const JEDLIK_PREFIX = "/api/jedlik/";
+const JEDLIK_READ =
+  /^\/api\/jedlik\/(?:timetable\/[a-z]+(?:\/[\w-]+)*|hallmanagement\/?)$/i;
+const JEDLIK_POST = /^\/api\/jedlik\/timetable\/cards$/i;
+
+function jedlikGate(request: NextRequest): NextResponse {
+  const path = request.nextUrl.pathname;
+  const method = request.method.toUpperCase();
+  const allowed =
+    method === "GET" || method === "HEAD"
+      ? JEDLIK_READ.test(path)
+      : method === "POST" && JEDLIK_POST.test(path);
+  if (!allowed) {
+    return new NextResponse(null, {
+      status: 404,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+  const headers = new Headers(request.headers);
+  headers.delete("cookie");
+  headers.delete("authorization");
+  return NextResponse.next({ request: { headers } });
+}
+
 //! ─── A GYÖKÉR KAPUJA ───────────────────────────────────────────────────────
 //! Egyetlen kérdést tesz fel, a lap kirajzolása ELŐTT: járt-e már ez a
 //! böngésző valamelyik nézetben?
@@ -59,6 +100,10 @@ export function proxy(request: NextRequest) {
     )
   ) {
     return blockAiBot();
+  }
+
+  if (request.nextUrl.pathname.startsWith(JEDLIK_PREFIX)) {
+    return jedlikGate(request);
   }
 
   //! A TÖBBI ÚTVONALON NINCS MÁS DOLGUNK. A süti-kapu csak a gyökérre szól; a

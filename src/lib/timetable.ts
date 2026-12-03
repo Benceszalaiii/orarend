@@ -280,7 +280,7 @@ function timetableUnreachable(detail?: string): TimetableError {
   };
 }
 
-function timetablePayload(detail?: string): TimetableError {
+export function timetablePayload(detail?: string): TimetableError {
   return {
     kind: "payload",
     title: `Értelmezhetetlen válasz a ${TIMETABLE_SOURCE} API-tól`,
@@ -293,7 +293,10 @@ function timetablePayload(detail?: string): TimetableError {
 
 //! A HTTP-kód a leghasznosabb dolog, amit a felhasználó továbbadhat, ha jelent
 //! egy hibát — ezért mindig kiírjuk, akkor is, ha neki magának nem mond semmit.
-function timetableHttp(status: number, statusText?: string): TimetableError {
+export function timetableHttp(
+  status: number,
+  statusText?: string,
+): TimetableError {
   const detail = `HTTP ${status}${statusText ? ` ${statusText}` : ""}`;
   if (status >= 500) {
     return {

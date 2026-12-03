@@ -31,7 +31,8 @@ instead of reusing an earlier answer. Responses are cached for up to 5 minutes.
   `https://jedlik.info/api/orarend?osztaly=13C&het=2026-10-05`.
 - [Free rooms right now](https://jedlik.info/api/termek): `GET /api/termek`,
   optionally `?nap=YYYY-MM-DD&ido=HH:MM` (Budapest time). Returns `free`,
-  `busy` and `unknown` rooms. Only works from one week back to three weeks ahead.
+  `busy` and `unknown` rooms. Only works from one week back to three weeks ahead;
+  a malformed or non-existent date (e.g. `2027-02-29`) gets `400`.
 - [Who teaches which subject](https://jedlik.info/api/tantargyak): `GET /api/tantargyak`,
   optionally `?kereses=<text>` (subjects whose name or short code contains the
   text) or `?tantargy=<exact subject name>` (one subject). Accents and case do
@@ -96,6 +97,7 @@ holiday). This site did not cause these; retry later if `retryable` is true.
 - [Free rooms](https://jedlik.info/teremkereso)
 - [Subjects](https://jedlik.info/tantargyak): who teaches a subject, and to which classes (`?tantargy=Fizika`)
 - [Hall duty](https://jedlik.info/ugyelet)
+- [School year plan](https://jedlik.info/utemterv): the whole school year (Sept–Aug) as twelve month grids — which days have lessons, the A/B week, how many school days each week has, every day's school events, and all breaks and long weekends with their length (`?tanev=2027` for another school year, `?honap=2026-12` to open one month in the Apple-Calendar-style month view with each day's events written in). Rendered client-side only; the data comes from the Jedlikinfo `timetable/calendarplan` endpoint.
 
 ## Embedding the timetable
 
