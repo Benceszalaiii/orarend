@@ -61,10 +61,11 @@ fekvő lapra is kinyomtatható.
   napjainak száma. A lap teteje kimondja, hány tanítási nap van még a
   következő szünetig; alatta a tanév szalagja és a szünetek sora. Egy hónapra
   kattintva az a helyéből kinagyítódik a havi nézetbe (View Transitions):
-  nagy cellák a napok bejegyzéseivel, a szünet egész napos sávként, ‹ ›
-  lapozás (telefonon húzással is), billentyűzettel nyilak, PageUp/PageDown,
-  Esc. Rámutatásra semmi nem változik, minden kattintásra történik. A forrás a
-  Jedlikinfo `timetable/calendarplan` végpontja, havonként egy kérés a
+  nagy cellák a napok bejegyzéseivel, a szünet egész napos sávként.
+  Függőleges görgetéssel vagy a ‹ › gombokkal egész hónapot lehet
+  lapozni. Telefonon a függőleges és vízszintes húzás is működik.
+  Billentyűzettel a nyilak, a PageUp/PageDown és az Esc is használhatók.
+  A forrás a Jedlikinfo `timetable/calendarplan` végpontja, havonként egy kérés a
   böngészőből (a lap csak kliensoldalon rajzolódik). A link megosztható
   (`?tanev=2027`, `?honap=2026-12`), a böngésző Vissza gombja a hónapból az
   évbe visz.

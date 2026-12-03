@@ -2,7 +2,14 @@
 
 import "./utemterv.css";
 import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { flushSync } from "react-dom";
 import { CrestField, PAGE_CHROME } from "@/components/chrome/page-field";
 import { SITE_BAR_MAX, StandingLine } from "@/components/chrome/standing-line";
@@ -12,6 +19,7 @@ import { addDaysKey, todayKey } from "@/components/timetable/shared";
 import { MorphingInfinity } from "@/components/ui/morphing-infinity";
 import { loadRingSystemNames } from "@/lib/school-calendar";
 import {
+  cachedSchoolYear,
   type FreeRun,
   loadSchoolYear,
   type SchoolYear,
@@ -20,7 +28,7 @@ import {
   schoolYearOf,
   yearNow,
 } from "@/lib/school-year";
-import type { TimetableError } from "@/lib/timetable";
+import { describeTimetableFailure, type TimetableError } from "@/lib/timetable";
 import { cn } from "@/lib/utils";
 import { BreakChips } from "./_components/break-chips";
 import { BreakList } from "./_components/break-list";
@@ -45,7 +53,8 @@ import { YearRibbon } from "./_components/year-ribbon";
 //!    szünetek évszakszínű sávok, bennük az évszak időjárásával.
 //!  • HÓNAP: egy hónapra kattintva az a hónap a helyéből kinagyítódik (View
 //!    Transitions), nagy cellákkal, a napok bejegyzéseivel, a szünet egész
-//!    napos címkés sávjával. ‹ › lapoz, a „‹ 2026/27" visszakicsinyít.
+//!    napos címkés sávjával. Görgetéssel vagy a ‹ › gombokkal lehet hónapot
+//!    váltani; a „‹ 2026/27" visszakicsinyít.
 //*
 //! RÁMUTATÁSRA SEMMI NEM VÁLTOZIK. Minden nézetváltás és kijelölés
 //! kattintásra (koppintásra) történik — egérrel, ujjal és billentyűzettel
@@ -77,6 +86,28 @@ function readParams(fallbackYear: number): {
   }
 }
 
+//! A HAVI NÉZET NAP-PANELJE EGYSZER ÉL, NEM KÉTSZER. Asztalon a jobb hasábban
+//! áll, keskenyebben a rács alatt — eddig mindkettő megszületett, és CSS
+//! rejtette el az egyiket, így minden kattintás két panelt (és két láblécet)
+//! rajzolt újra. A küszöb a Tailwind `lg`-je (64rem), ugyanaz, ami a hasábot
+//! kirakja. `useSyncExternalStore`, hogy az első rajz már a valódi alakkal
+//! menjen (a lap csak kliensoldalon él, lásd `utemterv-loader.tsx`).
+const WIDE = "(min-width: 64rem)";
+
+function subscribeWide(onChange: () => void) {
+  const mq = window.matchMedia(WIDE);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+function useWide(): boolean {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+}
+
 function inYear(startYear: number, prefix: string): boolean {
   return schoolYearMonths(startYear).some(
     ({ year, month }) => `${year}-${String(month).padStart(2, "0")}` === prefix,
@@ -95,7 +126,7 @@ type DocWithVT = Document & {
 
 function transition(
   update: () => void,
-  opts: { dir?: "next" | "prev"; from?: HTMLElement | null } = {},
+  from?: HTMLElement | null,
 ): Promise<void> {
   const doc = document as DocWithVT;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -103,9 +134,7 @@ function transition(
     flushSync(update);
     return Promise.resolve();
   }
-  const root = document.documentElement;
-  if (opts.dir) root.dataset.yrDir = opts.dir;
-  if (opts.from) opts.from.style.viewTransitionName = "yr-month";
+  if (from) from.style.viewTransitionName = "yr-month";
   const t = doc.startViewTransition(() => flushSync(update)) as {
     finished: Promise<void>;
     ready?: Promise<void>;
@@ -116,13 +145,13 @@ function transition(
   return t.finished
     .catch(() => {})
     .finally(() => {
-      delete root.dataset.yrDir;
-      if (opts.from) opts.from.style.viewTransitionName = "";
+      if (from) from.style.viewTransitionName = "";
     });
 }
 
 export function UtemtervPage() {
   const today = useMemo(() => todayKey(), []);
+  const wide = useWide();
   const currentYear = schoolYearOf(today);
   const initial = useMemo(() => readParams(currentYear), [currentYear]);
   const [startYear, setStartYear] = useState(initial.startYear);
@@ -144,9 +173,23 @@ export function UtemtervPage() {
   //* A saját „‹ 2026/27" gombunk is `history.back()`-et hív — az ebből jövő
   //* `popstate` már kész nézetet talál, nem indíthat még egy kicsinyítést.
   const ownPop = useRef(false);
+  //* A `popstate` kezelője a legfrissebb tanévet olvassa, nem a feliratkozáskorit.
+  const startYearRef = useRef(startYear);
+  useEffect(() => {
+    startYearRef.current = startYear;
+  }, [startYear]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: az `attempt` szándékos újrafuttató jel (Újra gomb)
   useEffect(() => {
+    //* Egy már betöltött tanévre visszalépve nincs mit várni: tizenkét kérés
+    //* helyett azonnal ott van (lásd `cachedSchoolYear`).
+    const hit = cachedSchoolYear(startYear);
+    if (hit) {
+      setYear(hit);
+      setError(null);
+      setPending(false);
+      return;
+    }
     const ctrl = new AbortController();
     setPending(true);
     void loadSchoolYear(startYear, ctrl.signal)
@@ -160,8 +203,13 @@ export function UtemtervPage() {
         }
         setPending(false);
       })
-      .catch(() => {
-        /* megszakítva: egy újabb tanév kérése már úton van */
+      .catch((err: unknown) => {
+        //! A MEGSZAKÍTÁS NEM HIBA, MINDEN MÁS AZ. Ha itt csak elnyelnénk, a
+        //! lap örökké töltene — a hibát meg kell nevezni, és az Újra gombot
+        //! oda kell adni (PRODUCT.md, 1. elv).
+        if (ctrl.signal.aborted) return;
+        setError(describeTimetableFailure(err));
+        setPending(false);
       });
     return () => ctrl.abort();
   }, [startYear, attempt]);
@@ -227,14 +275,11 @@ export function UtemtervPage() {
     (prefix: string, day: string | null, el: HTMLElement | null) => {
       const y = year;
       if (!y) return;
-      void transition(
-        () => {
-          setView({ kind: "month", prefix });
-          setSelected(day ?? defaultDayOf(y, prefix, today));
-          window.scrollTo(0, 0);
-        },
-        { from: el },
-      );
+      void transition(() => {
+        setView({ kind: "month", prefix });
+        setSelected(day ?? defaultDayOf(y, prefix, today));
+        window.scrollTo(0, 0);
+      }, el);
       writeUrl(y.startYear, prefix, "push");
     },
     [year, today, writeUrl],
@@ -266,43 +311,46 @@ export function UtemtervPage() {
     [view, startYear, writeUrl],
   );
 
-  const stepMonth = useCallback(
-    (dir: -1 | 1, select?: string) => {
-      if (view.kind !== "month" || !year) return;
-      const next = shiftMonth(view.prefix, dir);
-      if (!inYear(year.startYear, next)) return;
-      void transition(
-        () => {
-          setView({ kind: "month", prefix: next });
-          setSelected(select ?? defaultDayOf(year, next, today));
-        },
-        { dir: dir === 1 ? "next" : "prev" },
-      );
-      writeUrl(year.startYear, next, "replace");
+  const showMonth = useCallback(
+    (prefix: string, select?: string, focus = false) => {
+      if (!year || !inYear(year.startYear, prefix)) return;
+      focusNext.current = focus;
+      setView({ kind: "month", prefix });
+      setSelected(select ?? defaultDayOf(year, prefix, today));
+      writeUrl(year.startYear, prefix, "replace");
     },
-    [view, year, today, writeUrl],
+    [year, today, writeUrl],
   );
 
-  //* Nap kiválasztása — ha a nap egy másik hónapba esik (szomszéd hónap
-  //* cellája, a hét-lista egy napja), a nézet átlapoz oda.
+  const stepMonth = useCallback(
+    (dir: -1 | 1, focus = false) => {
+      if (view.kind === "month") {
+        showMonth(shiftMonth(view.prefix, dir), undefined, focus);
+      }
+    },
+    [view, showMonth],
+  );
+
+  //* A szomszéd hónapra eső nap a saját hónapját nyitja meg.
   const selectDay = useCallback(
-    (key: string) => {
+    (key: string, focus = false) => {
       if (!year?.byDate.has(key)) return;
-      if (view.kind === "month" && !key.startsWith(view.prefix)) {
-        stepMonth(key.slice(0, 7) > view.prefix ? 1 : -1, key);
+      const prefix = key.slice(0, 7);
+      if (view.kind === "month" && prefix !== view.prefix) {
+        showMonth(prefix, key, focus);
         return;
       }
+      focusNext.current = focus;
       setSelected(key);
     },
-    [year, view, stepMonth],
+    [year, view, showMonth],
   );
 
   const pickRun = useCallback(
     (run: FreeRun, el?: HTMLElement | null) => {
       const prefix = run.start.slice(0, 7);
       if (view.kind === "month") {
-        if (prefix === view.prefix) setSelected(run.start);
-        else stepMonth(prefix > view.prefix ? 1 : -1, run.start);
+        showMonth(prefix, run.start);
         return;
       }
       openMonth(
@@ -311,7 +359,7 @@ export function UtemtervPage() {
         el ?? document.querySelector<HTMLElement>(`[data-month="${prefix}"]`),
       );
     },
-    [view, openMonth, stepMonth],
+    [view, openMonth, showMonth],
   );
 
   //* A böngésző Vissza/Előre gombja.
@@ -319,6 +367,11 @@ export function UtemtervPage() {
     const onPop = () => {
       if (ownPop.current) {
         ownPop.current = false;
+        //! A VISSZALÉPÉS KÖZBEN A TANÉV IS VÁLTHATOTT („Idei tanév" a havi
+        //! nézetből). A `history.back()` aszinkron: mire ideér, az év-bejegyzés
+        //! a RÉGI `?tanev=`-t hozza vissza, miközben a lap már az ideit mutatja.
+        //! A cím a nézetet követi, nem azt a bejegyzést, ahová a Vissza ért.
+        writeUrl(startYearRef.current, null, "replace");
         return;
       }
       const { month } = readParams(currentYear);
@@ -336,7 +389,7 @@ export function UtemtervPage() {
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [currentYear, year, view, openMonth, backToYear]);
+  }, [currentYear, year, view, openMonth, backToYear, writeUrl]);
 
   const onKeyNav = useCallback(
     (from: string, e: React.KeyboardEvent) => {
@@ -357,17 +410,14 @@ export function UtemtervPage() {
       }
       if (e.key === "PageUp" || e.key === "PageDown") {
         e.preventDefault();
-        focusNext.current = true;
-        stepMonth(e.key === "PageUp" ? -1 : 1);
+        stepMonth(e.key === "PageUp" ? -1 : 1, true);
         return;
       }
       const delta = step[e.key];
       if (delta === undefined) return;
       e.preventDefault();
       const next = addDaysKey(from, delta);
-      if (!year.byDate.has(next)) return;
-      focusNext.current = true;
-      selectDay(next);
+      if (next !== from) selectDay(next, true);
     },
     [year, view, selectDay, stepMonth, backToYear],
   );
@@ -375,7 +425,11 @@ export function UtemtervPage() {
   useEffect(() => {
     if (!focusNext.current) return;
     focusNext.current = false;
-    document.querySelector<HTMLElement>(`[data-mday="${selected}"]`)?.focus();
+    document
+      .querySelector<HTMLElement>(
+        `[data-calendar-month]:not([inert]) [data-mday="${selected}"]`,
+      )
+      ?.focus({ preventScroll: true });
   }, [selected]);
 
   const minYear = currentYear - 1;
@@ -443,7 +497,7 @@ export function UtemtervPage() {
             "lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem]",
           )}
         >
-          <div className="flex min-h-0 min-w-0 flex-col px-3 pt-4 pb-6 [--mcell:3.75rem] sm:px-6 sm:[--mcell:5rem] lg:overflow-y-auto lg:pt-5 lg:pr-6 lg:pb-5 lg:pl-8 lg:[--mcell:6.25rem]">
+          <div className="flex min-h-0 min-w-0 flex-col px-3 pt-4 pb-6 sm:px-6 lg:pt-5 lg:pr-6 lg:pb-5 lg:pl-8">
             <MonthView
               year={year}
               prefix={monthView.prefix}
@@ -452,47 +506,46 @@ export function UtemtervPage() {
               canPrev={inYear(year.startYear, shiftMonth(monthView.prefix, -1))}
               canNext={inYear(year.startYear, shiftMonth(monthView.prefix, 1))}
               onSelect={selectDay}
-              onStep={(d) => stepMonth(d)}
+              onSnap={showMonth}
+              onStep={stepMonth}
               onToday={
                 year.byDate.has(today) && selected !== today
-                  ? () =>
-                      today.startsWith(monthView.prefix)
-                        ? setSelected(today)
-                        : stepMonth(
-                            today.slice(0, 7) > monthView.prefix ? 1 : -1,
-                            today,
-                          )
+                  ? () => showMonth(today.slice(0, 7), today)
                   : null
               }
               onBack={() => backToYear()}
               onKeyNav={onKeyNav}
             />
-            <DayPanel
-              year={year}
-              dateKey={selected}
-              today={today}
-              ringNames={ringNames}
-              onSelect={selectDay}
-              className="mt-6 border-t border-border/70 pt-5 lg:hidden"
-            />
-          </div>
-
-          <aside
-            aria-label="A kijelölt nap és a szünetek"
-            className="hidden min-h-0 flex-col overflow-y-auto border-l border-border/60 bg-card/40 lg:flex"
-          >
-            <div className="flex flex-col gap-9 px-5 pt-6 pb-8">
+            {!wide && (
               <DayPanel
                 year={year}
                 dateKey={selected}
                 today={today}
                 ringNames={ringNames}
                 onSelect={selectDay}
+                className="mt-6 border-t border-border/70 pt-5"
               />
-              <BreakList year={year} today={today} onPickRun={pickRun} />
-            </div>
-            <SiteFooter className="mt-auto" />
-          </aside>
+            )}
+          </div>
+
+          {wide && (
+            <aside
+              aria-label="A kijelölt nap és a szünetek"
+              className="flex min-h-0 flex-col overflow-y-auto border-l border-border/60 bg-card/40"
+            >
+              <div className="flex flex-col gap-9 px-5 pt-6 pb-8">
+                <DayPanel
+                  year={year}
+                  dateKey={selected}
+                  today={today}
+                  ringNames={ringNames}
+                  onSelect={selectDay}
+                />
+                <BreakList year={year} today={today} onPickRun={pickRun} />
+              </div>
+              <SiteFooter className="mt-auto" />
+            </aside>
+          )}
         </div>
       ) : (
         <div
@@ -566,13 +619,11 @@ export function UtemtervPage() {
               })}
             </div>
           </div>
-          <SiteFooter className="relative z-10 hidden lg:block" />
+          {wide && <SiteFooter className="relative z-10" />}
         </div>
       )}
 
-      <div className="lg:hidden">
-        <SiteFooter className="relative z-10" />
-      </div>
+      {!wide && <SiteFooter className="relative z-10" />}
     </main>
   );
 }

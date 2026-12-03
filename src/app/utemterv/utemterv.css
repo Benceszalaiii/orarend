@@ -106,6 +106,15 @@
   display: block;
 }
 
+/*//! A LÁTÓMEZŐN KÍVÜLI IDŐJÁRÁS ÁLL (`data-off`, lásd `weather.tsx`). Nem
+    //! tűnik el és nem indul újra: a részecske ott várja a visszatérést, ahol
+    //! megállt. */
+.wx[data-off] *,
+.wx[data-off] .wx-p > b {
+  animation-play-state: paused;
+  will-change: auto;
+}
+
 @keyframes wx-fall {
   from {
     transform: translate3d(0, -16px, 0) scale(var(--s));
@@ -339,43 +348,19 @@
   animation: none;
 }
 
-/*//* Hónapról hónapra: függőleges lapozás, mint a Naptár görgetése. */
-html[data-yr-dir] ::view-transition-group(yr-month) {
-  animation: none;
+/*//* A görgető egy teljes hónapnál áll meg. */
+.yr-month-scroll,
+.yr-month-weekdays {
+  scrollbar-gutter: stable;
 }
-html[data-yr-dir="next"]::view-transition-old(yr-month) {
-  animation: yr-out-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+.yr-month-scroll {
+  overflow-anchor: none;
+  scroll-snap-type: y mandatory;
 }
-html[data-yr-dir="next"]::view-transition-new(yr-month) {
-  animation: yr-in-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html[data-yr-dir="prev"]::view-transition-old(yr-month) {
-  animation: yr-out-down 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html[data-yr-dir="prev"]::view-transition-new(yr-month) {
-  animation: yr-in-down 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes yr-out-up {
-  to {
-    opacity: 0;
-    transform: translateY(-6%);
-  }
-}
-@keyframes yr-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(8%);
-  }
-}
-@keyframes yr-out-down {
-  to {
-    opacity: 0;
-    transform: translateY(6%);
-  }
-}
-@keyframes yr-in-down {
-  from {
-    opacity: 0;
-    transform: translateY(-8%);
-  }
+
+.yr-month-grid {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  content-visibility: auto;
 }

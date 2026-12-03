@@ -110,8 +110,8 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
   it with `bun run brand:icons`.
 - Existing routes: `/orarend` (week grid, default), `/ma` (today's view),
   `/utemterv` (JDLK-56: the school year, Apple-Calendar style — twelve
-  month grids that zoom into a month view on click; breaks as continuous
-  bands in season colours with animated weather (leaves, snow, sun), school
+  month grids that zoom into a month view with vertical scrolling that snaps
+  to a full month; breaks as continuous bands in season colours with animated weather (leaves, snow, sun), school
   days per week, every day's events; no hover-driven changes;
   client-rendered only),
   `/adatvedelem` (privacy), `/statisztika` (operator-only usage report,

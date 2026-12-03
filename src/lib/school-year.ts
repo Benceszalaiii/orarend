@@ -364,6 +364,28 @@ export type YearLoad =
   | { ok: true; year: SchoolYear }
   | { ok: false; error: TimetableError };
 
+//! EGY TANÉV EGYSZER, FÉL ÓRÁRA. A ‹ › tanévlépés eddig minden lépésnél
+//! tizenkét kérést indított — az idei tanévre visszalépve is, amit egy
+//! perccel korábban már letöltöttünk. A tanév rendje ennyi idő alatt nem
+//! változik (ugyanaz a határidő, mint a `school-calendar.ts` havi tárában).
+//*
+//! CSAK A TELJES TANÉV KERÜL BE. Ha egy hónap elbukott, a következő
+//! megnyitás (vagy az Újra gomb) újra próbálja — egy hiányos évet nem
+//! tartunk meg fél órára.
+const YEAR_TTL_MS = 30 * 60_000;
+const yearCache = new Map<number, { at: number; year: SchoolYear }>();
+
+/** A már letöltött, hiánytalan tanév, ha még friss — különben `null`. */
+export function cachedSchoolYear(startYear: number): SchoolYear | null {
+  const hit = yearCache.get(startYear);
+  if (!hit) return null;
+  if (Date.now() - hit.at >= YEAR_TTL_MS) {
+    yearCache.delete(startYear);
+    return null;
+  }
+  return hit.year;
+}
+
 //! TIZENKÉT KÉRÉS PÁRHUZAMOSAN, ÉS EGY ELBUKOTT HÓNAP NEM VISZI EL A TÖBBIT.
 //! A végpont csak hónapot ismer. Ha egy hónap nem jön meg, a többi tizenegy
 //! attól igaz marad: a hiányzó hónap napjai „ismeretlen"-ként rajzolódnak, és
@@ -423,12 +445,11 @@ export async function loadSchoolYear(
   }
 
   const plans = results.flatMap((r) => ("days" in r ? (r.days ?? []) : []));
-  return {
-    ok: true,
-    year: buildSchoolYear(
-      startYear,
-      plans,
-      failed.map((r) => r.key),
-    ),
-  };
+  const year = buildSchoolYear(
+    startYear,
+    plans,
+    failed.map((r) => r.key),
+  );
+  if (failed.length === 0) yearCache.set(startYear, { at: Date.now(), year });
+  return { ok: true, year };
 }

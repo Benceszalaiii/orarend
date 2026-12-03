@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { type Season, seeded } from "./season";
 
 //* ---------------------------------------------------------------------------
@@ -21,6 +21,31 @@ import { type Season, seeded } from "./season";
 //*
 //! MOZGÁSCSÖKKENTÉS: nincs részecske. A szín és a név marad — az információ
 //! egy része sem a mozgásban van.
+//*
+//! AMI NEM LÁTSZIK, AZ ÁLL. Egy tanévben 150–430 részecske van egyszerre a
+//! lapon, és a böngésző a képernyőn kívülieket is lépteti: a havi nézet
+//! görgetője mind a tizenkét hónapot tartja, telefonon az évnézet három
+//! képernyőnyi. A `content-visibility: auto` ezt nem fogja meg, mert a
+//! böngésző a nézet másfélszeresén belül mindent „közelinek" vesz. Egy
+//! közös `IntersectionObserver` ezért `data-off`-ot tesz a látómezőn kívüli
+//! ablakokra, és a CSS ott megállítja a mozgást (`utemterv.css`). A
+//! görgetők levágását is figyelembe veszi: a havi görgetőből kicsúszott
+//! hónap is áll. Visszagörgetve onnan folytatódik, ahol megállt.
+
+let offscreen: IntersectionObserver | null = null;
+
+function offscreenObserver(): IntersectionObserver | null {
+  if (typeof IntersectionObserver === "undefined") return null;
+  offscreen ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        entry.target.toggleAttribute("data-off", !entry.isIntersecting);
+      }
+    },
+    { rootMargin: "48px" },
+  );
+  return offscreen;
+}
 
 type Size = "mini" | "full";
 
@@ -86,12 +111,22 @@ export function Weather({
     });
   }, [season, cols, size, seed]);
 
-  if (!season || season === "spring" || reduce || particles.length === 0) {
-    return null;
-  }
+  const ref = useRef<HTMLSpanElement>(null);
+  const live =
+    season !== null && season !== "spring" && !reduce && particles.length > 0;
+  useEffect(() => {
+    const el = ref.current;
+    const io = offscreenObserver();
+    if (!live || !el || !io) return;
+    io.observe(el);
+    return () => io.unobserve(el);
+  }, [live]);
+
+  if (!live) return null;
 
   return (
     <span
+      ref={ref}
       aria-hidden
       className={`wx wx-${season} wx-${size}`}
       style={
