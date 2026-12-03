@@ -183,7 +183,9 @@ Nyisd meg: [http://localhost:3000](http://localhost:3000). A `/` átirányít az
 
 Az órarendnek nincs saját szervere. A `next.config.ts` az `/api/jedlik/:path*`
 kéréseket átírja a `https://jedlikinfo.jedlik.eu/api/api/:path*` címre, és a
-kliens ezt a proxyt hívja:
+kliens ezt a proxyt hívja. Átmenni csak az alábbi olvasó végpontok (és a
+`timetable/*` többi `GET`-je, pl. `calendarplan`, `ringsystem`) tudnak, süti
+nélkül — a kaput a `src/proxy.ts` tartja, lásd `SECURITY.md`:
 
 | Végpont | Mire kell |
 | --- | --- |

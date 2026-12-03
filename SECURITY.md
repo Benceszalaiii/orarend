@@ -43,6 +43,22 @@ Az AI-robotokat a `robots.txt` kéri, a `src/proxy.ts` pedig 403-mal be is
 tartatja (közös névsor: `src/lib/ai-bots.ts`). Kivétel az `/llms.txt` és a
 nyilvános `/api`.
 
+## A Jedlikinfo-átjáró (`/api/jedlik/*`)
+
+A böngésző a Jedlikinfót a saját címünkön át éri el (`next.config.ts`
+átirányító), hogy a CORS ne bukjon el. Az átjáró nem nyitott proxy:
+
+- **Csak az órarend olvasása megy át.** `GET`/`HEAD` a `timetable/*` és a
+  `hallmanagement/` útra, `POST` kizárólag a `timetable/cards`-ra. Minden más
+  — a Jedlikinfo `login` végpontja is — 404, még a továbbítás előtt
+  (`src/proxy.ts`). Így senki nem próbálgathat iskolai jelszavakat a mi
+  címünkről, a belépés sebességkorlátját megkerülve.
+- **Süti nem megy az iskolához.** A továbbított kérésből a `Cookie` és az
+  `Authorization` fejléc kimarad: a jedlik.info sütijei (a belépett
+  munkamenet sütije is) nem jutnak el a Jedlikinfo szerveréig.
+- Új Jedlikinfo-végpont használatához a `src/proxy.ts` listáját kell bővíteni
+  (és a `src/proxy.test.ts`-t vele).
+
 ## Beágyazás (`/embed`)
 
 - **Keretezés.** Csak az `/embed` útvonal kap `Content-Security-Policy:
