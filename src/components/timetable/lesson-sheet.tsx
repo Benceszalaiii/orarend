@@ -5,6 +5,7 @@ import {
   Clock3,
   EyeOff,
   MapPin,
+  Route,
   Sparkles,
   Undo2,
   User,
@@ -18,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { accentStyle } from "@/lib/accent";
+import { terkepLink } from "@/lib/terkep-link";
 import type { TimetableSubjectKind } from "@/lib/timetable";
 import { groupLabel, type LessonRun } from "@/lib/timetable-merge";
 import { cn } from "@/lib/utils";
@@ -188,6 +190,22 @@ function Row({
   );
 }
 
+//* „Útvonal ide": a térkép linkje a terem alá (csak ha a `NEXT_PUBLIC_TERKEP_URL`
+//* be van állítva). Teremváltós blokknál az első teremhez: ott kezdődik.
+function RouteToRoom({ room }: { room: string }) {
+  const href = terkepLink({ to: room });
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      className="mt-1 flex min-h-9 w-fit items-center gap-1.5 text-xs font-medium text-muted-strong underline-offset-4 hover:text-foreground hover:underline"
+    >
+      <Route className="size-3.5" aria-hidden />
+      Útvonal ide
+    </a>
+  );
+}
+
 function LessonBody({
   run,
   mode,
@@ -257,6 +275,7 @@ function LessonBody({
                 ))}
               </span>
             )}
+            <RouteToRoom room={rooms.join(" · ")} />
           </Row>
         )}
 
@@ -440,6 +459,7 @@ function EventBody({
             <span className="text-base font-bold tabular-nums">
               {event.room}
             </span>
+            <RouteToRoom room={event.room} />
           </Row>
         )}
         <Row icon={Clock3} label="Időtartam">

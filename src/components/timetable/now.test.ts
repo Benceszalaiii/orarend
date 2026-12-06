@@ -81,6 +81,7 @@ describe("nowState", () => {
     expect(nowState([first, second], [], 525)).toEqual({
       phase: "break",
       next: second,
+      previous: first,
       span: { fromMin: 525, toMin: 535 },
     });
   });

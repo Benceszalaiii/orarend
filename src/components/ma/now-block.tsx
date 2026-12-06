@@ -6,6 +6,7 @@ import {
   CalendarDays,
   GraduationCap,
   MapPin,
+  Route,
   Undo2,
   Users,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import {
 import type { Clock } from "@/components/timetable/use-clock";
 import { Button } from "@/components/ui/button";
 import { accentStyle } from "@/lib/accent";
+import { roomParts, terkepLink } from "@/lib/terkep-link";
 import { cn } from "@/lib/utils";
 import { GAP_MIN_MIN } from "./day";
 
@@ -67,6 +69,7 @@ export function NowBlock({
 }) {
   const teacher = variant === "teacher";
   if (preview) {
+    const previewRoute = terkepLink({ to: preview.room });
     return (
       <section className={block} aria-label="Kiválasztott óra">
         <p className="text-sm font-medium text-hero-foreground/70">
@@ -77,16 +80,25 @@ export function NowBlock({
         <p className="mt-2 text-sm text-hero-foreground/60">
           {durationLabel(preview.endMin - preview.startMin)} hosszú
         </p>
-        {previewDismissable && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onClearPreview}
-            className="mt-4 h-8 touch-target rounded-full border-hero-foreground/25 bg-transparent px-3 text-xs"
-          >
-            <Undo2 aria-hidden />
-            Vissza a mostra
-          </Button>
+        {(previewDismissable || previewRoute) && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+            {previewDismissable && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClearPreview}
+                className="h-8 touch-target rounded-full border-hero-foreground/25 bg-transparent px-3 text-xs"
+              >
+                <Undo2 aria-hidden />
+                Vissza a mostra
+              </Button>
+            )}
+            <RouteLink
+              href={previewRoute}
+              label="Útvonal ide"
+              className="mt-0"
+            />
+          </div>
         )}
       </section>
     );
@@ -164,6 +176,8 @@ export function NowBlock({
         </p>
       )}
 
+      <RouteLink {...routeFor(state)} />
+
       {/*//* A blokk alsó élén futó haladás-sáv: a szakasz eltelt része. */}
       {span && span.toMin > span.fromMin && (
         <DrainBar
@@ -178,6 +192,62 @@ export function NowBlock({
         />
       )}
     </section>
+  );
+}
+
+//* ---------------------------------------------------------------------------
+//* „ÚTVONAL IDE" — a térkép linkje (csak ha a `NEXT_PUBLIC_TERKEP_URL` be van állítva)
+//* ---------------------------------------------------------------------------
+//! A KÖVETKEZŐ TEREM A KÉRDÉS, NEM A MOSTANI. Óra közben a diák már ott ül,
+//! ahol a hero mutatja: neki a következő óra terme kell, a mostaniból. A
+//! szünetben az előző óra teremétől, az első óra előtt a bejárattól (a
+//! térkép alapja) vezet. Ha a következő óra ugyanott van, nincs mit mutatni.
+function routeFor(state: NowState): { href: string | null; label: string } {
+  const none = { href: null, label: "" };
+  if (state.phase === "lesson") {
+    const { current, next } = state;
+    if (!next) return none;
+    const here = roomParts(current.room).at(-1);
+    const there = roomParts(next.room)[0];
+    if (!there || here === there) return none;
+    return {
+      href: terkepLink({ from: current.room, to: next.room }),
+      label: `Útvonal a következő órához (${there})`,
+    };
+  }
+  if (state.phase === "break") {
+    return {
+      href: terkepLink({ from: state.previous.room, to: state.next.room }),
+      label: "Útvonal ide",
+    };
+  }
+  if (state.phase === "before") {
+    return { href: terkepLink({ to: state.next.room }), label: "Útvonal ide" };
+  }
+  return none;
+}
+
+function RouteLink({
+  href,
+  label,
+  className,
+}: {
+  href: string | null;
+  label: string;
+  className?: string;
+}) {
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      className={cn(
+        "mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-hero-foreground/85 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        className,
+      )}
+    >
+      <Route className="size-4" aria-hidden />
+      {label}
+    </a>
   );
 }
 
