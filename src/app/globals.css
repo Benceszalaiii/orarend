@@ -736,6 +736,226 @@
     );
   }
 
+  /*//! ═══════════════════════════════════════════════════════════════════════
+      //! A KÁRTYA SŰRŰSÉGE — FOLYAMATOS, A CSIPPENTÉSSEL EGYÜTT (JDLK-72)
+      //! ═══════════════════════════════════════════════════════════════════════
+      //! A kártya magassága itt születik, nem a Reactben: `--dur` (a kártya
+      //! hossza percben, a kártyán) × `--ppm` (a rács léptéke, a kereten). Ebből
+      //! a négy rámpa mondja meg, melyik sor mennyire látszik — 0 és 1 között,
+      //! egység nélkül, hogy átlátszóságként, magasságként és betűméretként is
+      //! felhasználható legyen.
+      //*
+      //! A RÁMPÁK KÖZEPE A RÉGI KÜSZÖB (34 és 56 px). Nyugalomban (`rest`) a
+      //! `round()` egész fokozatra kerekít, tehát a kártya PONTOSAN úgy néz ki,
+      //! mint a csippentés előtti változatban. Csak a gesztus alatt (`live`)
+      //! folyamatos: ott a sorok beúsznak, ahogy nő a kártya.
+      //*
+      //! //! A SZÁMOK A `time-zoom.ts` `DENSITY_RAMPS`-ÁVAL EGYEZNEK. Ott a
+      //! //! beálló lépték kerüli el, hogy a 45 perces óra rámpa közepén álljon
+      //! //! meg — ha itt változik egy szám, ott is kell. */
+  .tt-card {
+    /*//* A kártya fix méretű, abszolút elem: a belső sorok kinyílása sosem
+        //* rendezheti át a rácsot, a böngésző így a kártyán belül marad. */
+    contain: layout;
+    --h: max(18, var(--dur, 45) * var(--ppm, 1.5) - 3);
+    /*//! A MÉLY SOROK AZ ELSŐ SZAKASZBÓL DÖNTENEK (`--seg`, az első szünetig):
+        //! a dupla óra felénél csíkozott szünetsáv áll, és ami odáig nem fér
+        //! ki, az a csíkokra írna. Lásd `lesson-block.tsx`. */
+    --hs: max(18, var(--seg, var(--dur, 45)) * var(--ppm, 1.5) - 3);
+    --zr-time: clamp(0, (var(--h) - 30) / 8, 1);
+    --zr-full: clamp(0, (var(--h) - 52) / 8, 1);
+    --zr-deep: clamp(0, (var(--hs) - 92) / 24, 1);
+    --z-time: var(--zr-time);
+    --z-full: var(--zr-full);
+    --z-deep: var(--zr-deep);
+    /*//* A betű növekedése: folyamatos marad nyugalomban is — a méret nem
+        //* „félig látszó" állapot, nincs mit kerekíteni rajta. */
+    --z-big: clamp(0, (var(--hs) - 110) / 110, 1);
+  }
+  @supports (opacity: round(nearest, 0.4, 1)) {
+    [data-zoom="rest"] .tt-card {
+      --z-time: round(nearest, var(--zr-time), 1);
+      --z-full: round(nearest, var(--zr-full), 1);
+      --z-deep: round(nearest, var(--zr-deep), 1);
+    }
+  }
+
+  .tt-subject {
+    font-size: calc(13px + 4px * var(--z-big, 0));
+  }
+  .tt-room {
+    font-size: calc(10px + 1px * var(--z-full, 1) + 1.5px * var(--z-big, 0));
+  }
+
+  /*//! A SOR NEM UGRIK BE, HANEM KINYÍLIK. A magassága a saját fokozatával nő
+      //! nulláról, közben áttetszőből teljesre vált, és egy hajszálnyit felülről
+      //! csúszik a helyére — ugyanaz a mozdulat, mint egy lenyíló lista. */
+  .tt-row {
+    overflow: hidden;
+    min-height: 0;
+    flex-shrink: 0;
+  }
+  .tt-z-time {
+    opacity: var(--z-time);
+    max-height: calc(var(--z-time) * 1.4em);
+    margin-top: calc(var(--z-time) * 1px);
+    translate: 0 calc((1 - var(--z-time)) * -3px);
+  }
+  .tt-z-full {
+    opacity: var(--z-full);
+    max-height: calc(var(--z-full) * 1.4em);
+    margin-top: calc(var(--z-full) * 2px);
+    translate: 0 calc((1 - var(--z-full)) * -3px);
+  }
+  .tt-z-deep {
+    opacity: var(--z-deep);
+    max-height: calc(var(--z-deep) * 2.6em);
+    margin-top: calc(var(--z-deep) * 3px);
+    translate: 0 calc((1 - var(--z-deep)) * -3px);
+  }
+  .tt-clamp-2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  /*//* A szűk kártya kezdése: ahogy a saját sora kinyílik, ez összecsuk. */
+  .tt-z-inline {
+    flex-shrink: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: calc(1 - var(--z-time));
+    max-width: calc((1 - var(--z-time)) * 5em);
+  }
+  .tt-z-deep-inline {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    white-space: pre;
+    opacity: var(--z-deep);
+    max-width: calc(var(--z-deep) * 9em);
+  }
+
+  /*//! A RÖVID ÉS A TELJES NÉV UGYANAZON A HELYEN, EGYMÁSBA ÚSZVA. Egy rácscella,
+      //! két réteg: a hely a rövidé marad, a teljes név csak átveszi. */
+  /*//! NEM ÁTTŰNÉS, HANEM GÖRGŐ. Két felirat egymáson, félig átlátszón
+      //! olvashatatlan („PZSt Peszte…"): a csippentés közepén pont ez látszana.
+      //! A rövid kód ezért felfelé kifut, a teljes név alulról begördül — a
+      //! cella levágja, ami kilóg, tehát a sor bármelyik pillanatban két
+      //! félsor, sosem két egymásra írt szó. */
+  .tt-swap {
+    display: grid;
+    overflow: hidden;
+  }
+  .tt-swap > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tt-swap-short {
+    opacity: calc(1 - var(--z-deep));
+    translate: 0 calc(var(--z-deep) * -100%);
+  }
+  .tt-swap-long {
+    opacity: var(--z-deep);
+    translate: 0 calc((1 - var(--z-deep)) * 100%);
+  }
+
+  /*//! A SZÜNET FELIRATA CSAK OTT, AHOL ELFÉR. A tíz perces sáv a rács
+      //! alapléptékén 12–15 px: oda a felirat nem fér, és a csíkozás amúgy is
+      //! elmondja, mi az. Nagyítva viszont a sáv a kártya harmada is lehet, és
+      //! ott a „szünet 08:45–08:55" a kártya legjobb mondata. */
+  .tt-break {
+    --zr-label: clamp(0, (var(--gap, 10) * var(--ppm, 1.5) - 26) / 6, 1);
+    --z-label: var(--zr-label);
+  }
+  @supports (opacity: round(nearest, 0.4, 1)) {
+    [data-zoom="rest"] .tt-break {
+      --z-label: round(nearest, var(--zr-label), 1);
+    }
+  }
+  .tt-break-label {
+    opacity: var(--z-label);
+    scale: calc(0.92 + 0.08 * var(--z-label));
+    max-width: calc(100% - 6px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /*//! A FELIRAT A KÁRTYA SZÉLESSÉGÉHEZ IGAZODIK, NEM A KÉPERNYŐÉHEZ. A
+      //! csoportbontott óra fél (harmad) oszlop: ott a „szünet 09:40–09:50"
+      //! kilógna, és a szomszéd kártyáéval összefolyna. A kártya méretkonténer
+      //! (a szélessége úgyis kívülről adott), így a sáv a SAJÁT kártyáját
+      //! kérdezi meg. */
+  .tt-card {
+    container-type: inline-size;
+  }
+  @container (max-width: 118px) {
+    .tt-break-time {
+      display: none;
+    }
+  }
+  /*//* Az időtartam csak ott áll az idősáv mögé, ahol a sáv ettől nem csonkul:
+      //* keskeny kártyán az „×3" fontosabb, mint a „2 óra 35 perc". */
+  @container (max-width: 199px) {
+    .tt-z-deep-inline {
+      display: none;
+    }
+  }
+
+  /*//! NYUGALOMBA ÉRKEZVE A KEREKÍTÉS NEM UGRIK, HANEM ÁTÚSZIK. A gesztus végén
+      //! a folyamatos érték egész fokozatra kerekít — ez a 180 ms az a pillanat,
+      //! amikor a félig látszó sor eldönti, hogy marad vagy elmegy. A gesztus
+      //! alatt nincs átmenet: ott az ujj a forrás, nem az idő. */
+  [data-zoom="rest"]
+    :is(
+      .tt-z-time,
+      .tt-z-full,
+      .tt-z-deep,
+      .tt-z-inline,
+      .tt-z-deep-inline,
+      .tt-swap-short,
+      .tt-swap-long,
+      .tt-break-label
+    ) {
+    transition-property:
+      opacity, max-height, max-width, margin-top, translate, scale;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-zoom="rest"]
+      :is(
+        .tt-z-time,
+        .tt-z-full,
+        .tt-z-deep,
+        .tt-z-inline,
+        .tt-z-deep-inline,
+        .tt-swap-short,
+        .tt-swap-long,
+        .tt-break-label
+      ) {
+      transition: none;
+    }
+  }
+
+  /*//! A NEGYEDÓRÁK VONALAI — CSAK MÉLYEN. A rácson az óravonalak a csengetést
+      //! követik (07:10, 08:00, 08:55…); nagyítva viszont a nap már térkép, és a
+      //! térképnek léptékvonal kell. A halvány negyedórás vonalak 2,2 px/perc
+      //! fölött jönnek elő, és a kártyák alatt maradnak — csak az üres sávban és
+      //! a szünetekben látszanak. */
+  .tt-ticks {
+    --zt: clamp(0, (var(--ppm, 1.5) - 2.2) / 0.8, 1);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--foreground) calc(var(--zt) * 9%), transparent) 0
+        1px,
+      transparent 1px calc(var(--ppm, 1.5) * 15px)
+    );
+    background-position-y: calc(var(--tick-offset, 0) * var(--ppm, 1.5) * 1px);
+  }
+
   @keyframes tt-drain {
     from {
       transform: scaleX(0);

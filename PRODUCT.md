@@ -61,8 +61,17 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 
 - **No auth, no accounts.** Deployed on Vercel. All user-facing state is
   localStorage: selected class (`orarend:class:v1`), merge preferences
-  (`orarend:merge-prefs:v1`), and the local-only daily marker that keeps the
-  usage counter from double-counting one device (`orarend:usage:v1`).
+  (`orarend:merge-prefs:v1`), the week grid's zoom (`orarend:zoom:v1`, a
+  ratio to the base scale; device-bound on purpose, never synced with the
+  account), and the local-only daily marker that keeps the usage counter from
+  double-counting one device (`orarend:usage:v1`).
+- **The week grid's time axis zooms (JDLK-72).** Pinch on touch, pinch on a
+  trackpad or Ctrl + wheel, and `+` / `-` / `0` on the keyboard stretch the
+  day like a map, anchored on the minute under the fingers. The cards reveal
+  more as they grow (full subject and teacher names, group, duration, labelled
+  breaks), continuously during the gesture and snapped to whole tiers at rest.
+  The pinch replaces the browser's page zoom on the grid only; the header and
+  the rest of the page keep native zoom. Never in print or `/embed`.
 - **One server-side endpoint, and only one.** `/api/hasznalat` counts how many
   devices opened each class's timetable per day (Upstash Redis). It stores the
   class name and nothing else — no device id, no IP, no precise timestamp — so
@@ -175,13 +184,20 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
    one exception is the class-level usage counter, which is aggregate by
    construction: if a measurement could describe one student, it does not ship.
 5. **Legibility outranks fitting.** The grid refuses to shrink below a scale
-   where the subject name survives; it scrolls instead.
+   where the subject name survives; it scrolls instead. Zooming out obeys the
+   same floor (0.78 px/min, a 45-minute lesson still shows subject and start).
 
 ## Accessibility & Inclusion
 
 - `prefers-reduced-motion` is honored for the drain bar, all view
   transitions and the loaders (the mark stands still, only the red dot
-  fades in and out; no hand-off flight).
+  fades in and out; no hand-off flight). The grid zoom still follows the
+  fingers (direct manipulation), but settles instantly: no spring, no tier
+  fades.
+- The grid zoom has a visible way back ("Egész nap" pill) and keyboard keys
+  listed in the Infó popover; the pinch gesture is named there too. Zooming
+  enlarges the card type (13 → 17 px subject), so it partly stands in for the
+  page zoom it replaces on the grid.
 - Loaders announce themselves in Hungarian (`<output>`, "Betöltés" or the
   place's own name), not the English "Loading".
 - Touch targets are gated on `(pointer: coarse)`, not viewport width.

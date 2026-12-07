@@ -43,6 +43,12 @@ fekvő lapra is kinyomtatható.
   működik.
 - **Heti rács.** A suli listájából bármelyik osztály, regisztráció nélkül. Az
   utoljára választott osztály megmarad az eszközön.
+- **Nagyítható nap.** Két ujjal csippentve (érintőpadon csippentve, egérrel
+  Ctrl + görgővel, billentyűvel `+` / `−` / `0`) a rács időtengelye megnyúlik,
+  mint egy térkép, és az ujjak alatti perc a helyén marad. A kártyák nagyítva
+  egyre többet mondanak: teljes tárgy- és tanárnév, csoport, időtartam,
+  feliratos szünetek. Elengedve a lépték rugóval áll be; az „Egész nap" gomb
+  visszahoz. A nagyítás csak az eszközön marad.
 - **Terem** (`/terem`). Egy terem heti rácsa, a váltó Terem szerepéből: mikor, melyik osztály és melyik tanár van benne. Ugyanaz a
   lap, mint az osztályé és a tanáré, a Jedlikinfo `timetable/classrooms`
   listájával és a `timetable/cards` `classroom` szűrőjével; a link megosztható
@@ -53,6 +59,12 @@ fekvő lapra is kinyomtatható.
   ütköző kártyák azonosság szerint csoportokba kerülnek, a diák kiválasztja a
   sajátját, és a választás osztályonként megmarad — onnantól a rács az *ő*
   órarendje, nem az osztályé.
+- **Útvonal ide** (beállításhoz kötve). Ha a `NEXT_PUBLIC_TERKEP_URL` meg van
+  adva, az óra részletlapján a terem alatt és a Ma lap nagy blokkjában egy
+  link visz az iskola 3D-s térképére (jedlik-map `/terkep`): `?cel=` a terem,
+  szünetben `?itt=` az előző óra terme, óra közben a következő óráé. A térkép
+  onnan lépésről lépésre, emeletek között is vezet. Beállítás nélkül a link
+  nem jelenik meg; az URL-be csak a terem jele kerül.
 - **Most sáv.** Aktuális óra, szünet vagy *Mára vége*, visszaszámlálóval a
   következő váltásig.
 - **Értesítések.** 10 perccel az óra kezdése előtt, és ha megváltozik az órarend.
@@ -186,6 +198,10 @@ bun dev
 
 Nyisd meg: [http://localhost:3000](http://localhost:3000). A `/` átirányít az
 `/orarend` útvonalra.
+
+Opcionális, nem titkos beállítás: `NEXT_PUBLIC_TERKEP_URL` — a térkép lapjának
+címe (pl. a helyben futó jedlik-map `http://localhost:3020/terkep`). Vele jelenik
+meg az „Útvonal ide" link (lásd *Mit tud*); nélküle nincs.
 
 ### Parancsok
 
