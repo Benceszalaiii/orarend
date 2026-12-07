@@ -5,6 +5,7 @@ import {
   Clock3,
   EyeOff,
   MapPin,
+  Route,
   Sparkles,
   Undo2,
   User,
@@ -18,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { accentStyle } from "@/lib/accent";
+import { roomParts, terkepLink } from "@/lib/terkep-link";
 import type { TimetableSubjectKind } from "@/lib/timetable";
 import { groupLabel, type LessonRun } from "@/lib/timetable-merge";
 import { cn } from "@/lib/utils";
@@ -60,6 +62,7 @@ export function LessonSheet({
   target,
   mode = "class",
   viewedShort = "",
+  previousRoom = null,
   morph,
   onClose,
   onUndoMerge,
@@ -73,6 +76,8 @@ export function LessonSheet({
   //! értetődik), a linkek és a kivetítő címe viszont a tanárhoz kötődnek —
   //! ott ő maga a kulcs.
   viewedShort?: string;
+  //* Ugyanazon a napon az előző óra terme — innen tervez a térkép útvonala.
+  previousRoom?: string | null;
   //* Fut-e view transition — ilyenkor a Radix saját be-/kifutása nem kell.
   morph: boolean;
   onClose: () => void;
@@ -107,6 +112,11 @@ export function LessonSheet({
         )}
         className={cn(
           "gap-0 overflow-hidden p-0 sm:max-w-md",
+          //! A LAP NEM NŐHET A KÉPERNYŐ FÖLÉ. Kinyitott űrlappal vagy
+          //! szerkesztéssel (JDLK-71) egy alacsony ablakban a középre tett lap
+          //! teteje kilógott, és nem lehetett visszagörgetni a címéhez. A fej
+          //! és a láb áll, a kettő közti rész görget.
+          "flex max-h-[calc(100dvh-2rem)] flex-col",
           //* Mobilon alsó lap: a hüvelykujj közelében nyílik.
           "max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none",
           //! A mozgást a morf adja, nem a Radix — különben kétszer mozogna.
@@ -118,6 +128,7 @@ export function LessonSheet({
             run={target.run}
             mode={mode}
             viewedShort={viewedShort}
+            previousRoom={previousRoom}
             dayLabel={target.dayLabel}
             onUndoMerge={onUndoMerge}
             onHide={onHide}
@@ -188,10 +199,42 @@ function Row({
   );
 }
 
+//* „Útvonal ide": a térkép linkje a terem alá (üres `NEXT_PUBLIC_TERKEP_URL`
+//* mellett nincs). Teremváltós blokknál az első teremhez: ott kezdődik.
+//! AZ ELŐZŐ ÓRA TERMÉBŐL INDUL, ha a nap korábbi órájából ismert (JDLK-71).
+//! Enélkül minden útvonal a főbejárattól indulna — a nap első óráján ez igaz,
+//! a többin egy kerülő. A kiinduló termet ki is írjuk, hogy a diák lássa,
+//! honnan tervezett a térkép.
+function RouteToRoom({ room, from }: { room: string; from?: string | null }) {
+  const href = terkepLink({ from, to: room });
+  if (!href) return null;
+  const target = roomParts(room)[0];
+  const start = roomParts(from).at(-1);
+  const showStart =
+    start !== undefined &&
+    target !== undefined &&
+    start.toLocaleLowerCase("hu") !== target.toLocaleLowerCase("hu");
+  return (
+    <a
+      href={href}
+      className="mt-1 flex min-h-9 w-fit items-center gap-1.5 text-xs font-medium text-muted-strong underline-offset-4 hover:text-foreground hover:underline"
+    >
+      <Route className="size-3.5" aria-hidden />
+      Útvonal ide
+      {showStart && (
+        <span className="font-normal text-muted-foreground tabular-nums">
+          · indulás: {start}
+        </span>
+      )}
+    </a>
+  );
+}
+
 function LessonBody({
   run,
   mode,
   viewedShort,
+  previousRoom,
   dayLabel,
   onUndoMerge,
   onHide,
@@ -200,6 +243,7 @@ function LessonBody({
   run: LessonRun;
   mode: TimetableSubjectKind;
   viewedShort: string;
+  previousRoom: string | null;
   dayLabel: string;
   onUndoMerge: (identities: string[]) => void;
   onHide?: (identity: string) => void;
@@ -234,7 +278,7 @@ function LessonBody({
         )}
       </SheetHead>
 
-      <div className="divide-y divide-border">
+      <div className="min-h-0 flex-1 divide-y divide-border overflow-y-auto overscroll-contain">
         {/*//! A TEREM AZ ELSŐ SOR. Ezért nyitja meg valaki a kártyát: „hova
             //! menjek". Minden más — időtartam, tanár, csoport — utána jön. */}
         {rooms.length > 0 && (
@@ -257,6 +301,7 @@ function LessonBody({
                 ))}
               </span>
             )}
+            <RouteToRoom room={rooms.join(" · ")} from={previousRoom} />
           </Row>
         )}
 
@@ -434,12 +479,13 @@ function EventBody({
         )}
       </SheetHead>
 
-      <div className="divide-y divide-border">
+      <div className="min-h-0 flex-1 divide-y divide-border overflow-y-auto overscroll-contain">
         {event.room && (
           <Row icon={MapPin} label="Terem">
             <span className="text-base font-bold tabular-nums">
               {event.room}
             </span>
+            <RouteToRoom room={event.room} />
           </Row>
         )}
         <Row icon={Clock3} label="Időtartam">

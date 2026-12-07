@@ -467,3 +467,44 @@ quick-nav (Helyek) were pinned as **unchanged**. Measured failures, and their fi
 Measured: 1280/1440 → 0 overflow, rail `compact=""`; 375 → document 375, the
 return button sits 8.8px from the switcher (was 0 with 32px buttons); rail
 forced to 700px → `end all`, then back to full width → none.
+
+## First visit: "Kié az órarend?" (JDLK-68, 2026-12-06)
+
+`/` no longer serves the landing page: it 307s to the last view, else
+`/orarend`. With no `?class=` and no `orarend:class:v1`, `/orarend` shows a
+picker instead of `PUBLIC_DEFAULT_CLASS`. Mode: Operate.
+
+- **A proper grid, one click, no search** (final, after three rounds of user
+  feedback on 2026-12-06: tile wall with bare letters → "hard to tell which is
+  which"; search + grade segmented control → "two clicks instead of one";
+  grouped rows with chips → "make it a proper grid and remove the search bar").
+  Main grid: identical cells, 5 columns = A–E, rows = grades 9–13, every cell
+  the full name ("10B"), empty dashed cell where a letter is missing. Below,
+  "Más csoportok" in the SAME 5 columns (`grid-auto-flow: row dense`): short
+  codes take one cell (9KNY, 13KE), names span 2–3 (Nagyinet, Nyolcadikosok)
+  so nothing truncates at 375 px. Logic in `lib/first-pick.ts`
+  (`classGrid`).
+- **Osztályok / Tanárok tabs, one board** (2026-12-07, replaces the teacher
+  `<details>` list: "same experience for teachers, not just a list"). The
+  teacher tab is the same live cell grid: alphabetical, 2/3/4 columns
+  (phone/sm/lg), names may wrap to two lines (104 px cells), the initial in the
+  corner of the first cell of each letter (Hungarian digraphs: Cs, Zs…).
+  Students on the Jedlikinfo teacher list go last under "Diákok". Both panels
+  are in the server HTML (`hidden`), so teacher links stay crawlable
+  (`teacherGrid`).
+- **Night board, always.** `.board-scope` pins the dark tokens, so the board is
+  black in light theme too. Colour is data only: the subject colour lives on
+  the progress bar, the subject name above it is grey; red is the "now" dot.
+  Three text roles, 12/13/15 px. No looping motion: static dot, static
+  next-changes row (side-scroll, fading edge); the diagonal bell sweep is the
+  one moment.
+- **Role colours are the nav's.** Diák = `bg-primary`, Tanár = `bg-chart-3`,
+  same as the pill switch it hands over to.
+- **One authored moment:** the tapped tile view-transitions into the
+  `[data-subject-pill]` in the pill nav (560 ms, expo-out), showing where the
+  class is changed from now on. Waits ≤1.4 s for the grid; reduced motion
+  and no-VT browsers just swap.
+- **No flash for returning visitors:** the server renders picker + loader; an
+  inline script sets `html[data-subject-known]` before paint and CSS hides
+  the wrong one. Lists come from the server (fetch cache, hourly), so the
+  picker works without JS and is crawlable.

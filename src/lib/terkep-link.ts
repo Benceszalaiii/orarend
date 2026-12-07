@@ -1,13 +1,14 @@
 //* ---------------------------------------------------------------------------
 //* „ÚTVONAL IDE" — LINK A TEREMHEZ AZ ISKOLA TÉRKÉPÉN
 //* ---------------------------------------------------------------------------
-//* A térkép a célt és az indulást az URL-ből veszi:
+//* A térkép (`jedlik-map` `/terkep`) a célt és az indulást az URL-ből veszi:
 //* `?cel=214` a terem, `?itt=102` ahonnan indulsz (enélkül a főbejárattól).
 //* A teremnév az, amit az órarend mutat; a térkép a Jedlikinfo-jelével
 //* (`jedlikRoom`) párosítja, a kivételeket a saját álnévlistája oldja fel.
 //!
-//! A beállítás helyi fejlesztéshez felülírhatja az éles térképet. Csak
-//! teremjel kerül az URL-be, semmi a felhasználóról.
+//! A beállítás helyi fejlesztéshez felülírhatja az éles térképet, üres
+//! értékkel pedig elrejti a linkeket. Csak teremjel kerül az URL-be, semmi a
+//! felhasználóról.
 
 const DEFAULT_TERKEP_URL = "https://map.jedlik.info";
 
@@ -22,6 +23,8 @@ export function roomParts(room: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
+//! Csak saját útvonal vagy http(s): a környezeti változóból se legyen
+//! `javascript:` vagy protokoll-relatív (`//idegen`) link.
 export function terkepPageLink(
   base: string = process.env.NEXT_PUBLIC_TERKEP_URL ?? DEFAULT_TERKEP_URL,
 ): string | null {
@@ -58,4 +61,26 @@ export function terkepLink(
   const url = hash === -1 ? page : page.slice(0, hash);
   const fragment = hash === -1 ? "" : page.slice(hash);
   return `${url}${url.includes("?") ? "&" : "?"}${params.toString()}${fragment}`;
+}
+
+/**
+ * Ahonnan egy óra előtt indulsz: ugyanazon a napon az utolsó előtte véget érő
+ * óra (utolsó) terme, vagy `null`, ha előtte nincs terem (a nap első órája —
+ * ilyenkor a térkép a főbejárattól tervez).
+ */
+//! A RÉSZLETLAP NEM TUDJA, HOL VAGY MOST, csak azt, hol LESZEL. A heti rácsból
+//! bármelyik nap bármelyik óráját meg lehet nyitni, ezért nem a jelen pillanat,
+//! hanem az adott NAP sorrendje dönt: az előző óra terméből jössz.
+export function previousRoomBefore(
+  runs: readonly { startMin: number; endMin: number; rooms: string[] }[],
+  startMin: number,
+): string | null {
+  let best: { endMin: number; room: string } | null = null;
+  for (const run of runs) {
+    if (run.endMin > startMin) continue;
+    const room = run.rooms.filter(Boolean).at(-1);
+    if (!room) continue;
+    if (!best || run.endMin > best.endMin) best = { endMin: run.endMin, room };
+  }
+  return best?.room ?? null;
 }

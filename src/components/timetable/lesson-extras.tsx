@@ -2,15 +2,24 @@
 
 import {
   Cast,
+  ClipboardList,
   ExternalLink,
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
   GraduationCap,
   Link2,
+  Lock,
   LogIn,
   Maximize2,
   MonitorUp,
   Pencil,
   Plus,
+  Presentation,
   Radar,
+  School,
+  Users,
+  Video,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -24,8 +33,12 @@ import {
   extrasKey,
   formatScreenAddress,
   type LessonLink,
+  type LinkService,
   linkDisplayName,
+  linkService,
+  linkShortName,
   linksFor,
+  meetFirst,
   parseScreenAddress,
   type ScreenAddress,
   type ScreenHost,
@@ -61,12 +74,13 @@ import {
   useSharedExtras,
   useTeacherSelf,
 } from "@/lib/shared-extras-store";
+import { cn } from "@/lib/utils";
 import { liveStreamOfTeacher, useLiveStreams } from "@/lib/webrtc-live";
 import type { StreamSummary } from "@/lib/webrtc-shared";
 import { canViewInPage } from "./screentask-viewer";
 
 //* ---------------------------------------------------------------------------
-//* Linkek és kivetítés a részletlapon
+//* Linkek, Meet, kivetítés és képernyőmegosztás a részletlapon (JDLK-71)
 //* ---------------------------------------------------------------------------
 //! KÉT KÜLÖN KULCS, ÉS A LAP KIMONDJA, MELYIK MIHEZ TARTOZIK. A link a tanár +
 //! tantárgy párhoz (minden órájukon ott van), a kivetítő címe a tanár + terem
@@ -77,12 +91,76 @@ import { canViewInPage } from "./screentask-viewer";
 //! megjelennek (a vendég sorai a belépéskor átköltöznek — lásd
 //! `lesson-extras-store.ts`). A felület a kettőt ugyanúgy kezeli; a vendég
 //! egy sort kap arról, mit nyerne a belépéssel.
+//!
+//! ─── EGY SOR JELVÉNY, NEM HÁROM SZAKASZ ────────────────────────────────────
+//! Eddig a Linkek, a Kivetítés és a Képernyőmegosztás egy-egy teljes szakasz
+//! volt, magyarázó bekezdéssel akkor is, ha üres — egy átlagos órán a lap fele
+//! arról szólt, mi NINCS. Most minden mentett elem maga a jelvény, és egy
+//! koppintással nyílik; ami üres, az egy halk, szaggatott „+" jelvény. Az
+//! űrlap és a szerkesztés csak koppintásra nyílik ki a sor alatt. Ide kerül
+//! majd a többi kiegészítő is: egy új fajta egy új jelvény, nem egy új szakasz.
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 sm:text-sm dark:bg-input/30";
 
-const INLINE_ACTION = "h-7 gap-1 rounded-full px-2 text-xs";
 const ICON_ACTION = "shrink-0 text-muted-foreground pointer-coarse:size-9";
+
+//* A jelvény alapja. Érintőképernyőn magasabb: a mutatóeszközt kérdezzük, nem
+//* a szélességet (lásd `.touch-target` a `globals.css`-ben).
+const CHIP =
+  "inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-10 [&_svg]:size-3.5 [&_svg]:shrink-0";
+//* Mentett adat: telt, egy koppintás és nyílik.
+const CHIP_DATA = cn(
+  CHIP,
+  "bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.14]",
+);
+//* Üres fajta: halk, szaggatott keret. Kinyitva telik be, mint egy adat.
+const CHIP_ADD = cn(
+  CHIP,
+  "border border-dashed border-foreground/25 text-muted-strong hover:border-foreground/40 hover:text-foreground aria-expanded:border-solid aria-expanded:border-transparent aria-expanded:bg-foreground/[0.14] aria-expanded:text-foreground",
+);
+//* Tanári művelet (még nincs mit nézni, de ő indíthatja): egyszerű keret.
+const CHIP_ACTION = cn(
+  CHIP,
+  "border border-foreground/20 text-foreground hover:bg-foreground/[0.08]",
+);
+
+const SERVICE_ICONS: Record<
+  LinkService,
+  React.ComponentType<{ className?: string }>
+> = {
+  meet: Video,
+  classroom: School,
+  teams: Users,
+  drive: FolderOpen,
+  docs: FileText,
+  sheets: FileSpreadsheet,
+  slides: Presentation,
+  forms: ClipboardList,
+};
+
+type Panel =
+  | { kind: "link" }
+  | { kind: "screen"; room: string }
+  | { kind: "edit" }
+  | null;
+
+function samePanel(a: Panel, b: Panel) {
+  if (!a || !b || a.kind !== b.kind) return false;
+  return a.kind !== "screen" || (b.kind === "screen" && a.room === b.room);
+}
+
+type RoomScreen = {
+  room: string;
+  //* A terem közös címe — egy tanár állította be, mindenkinek ez nyílik.
+  shared: SharedScreen | null;
+  //! A DIÁK SAJÁT CÍME CSAK TARTALÉK. Ott kell, ahol még egyik tanár sem
+  //! állította be a termet; amint van közös cím, az nyer, és a saját elbújik.
+  personal: ScreenHost | null;
+  screen: ScreenAddress | null;
+  //* Tanár a TEREM címét írja; diák csak a sajátját, és csak ha nincs közös.
+  canEdit: boolean;
+};
 
 export function LessonExtrasSection({
   teacher,
@@ -106,66 +184,358 @@ export function LessonExtrasSection({
   //* Közös, lassú lekérdezés — akárhány doboz kérdezi, egy kérés megy (lásd
   //* `webrtc-live.ts`).
   const live = liveStreamOfTeacher(useLiveStreams(), teacher);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const panelId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  //* A lap közepe görget (lásd `LessonSheet`): a kinyílt rész kerüljön is
+  //* szem elé, ne a hajtás alatt nyíljon ki.
+  const panelKey = panel
+    ? `${panel.kind}:${"room" in panel ? panel.room : ""}`
+    : "";
+  useEffect(() => {
+    if (!panelKey) return;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    panelRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }, [panelKey]);
 
   //! TANÁR NÉLKÜL NINCS KULCS. Mindkét sor a tanárhoz kötődik; ha a forrás nem
-  //! adott tanárt, nincs mihez menteni — a szakasz ilyenkor meg sem jelenik.
+  //! adott tanárt, nincs mihez menteni — a sor ilyenkor meg sem jelenik.
   if (!extrasKey(teacher) || isPending) return null;
 
-  const loading = status === "loading";
-  const sharedLoading = sharedStatus === "loading";
+  const loading = status === "loading" || sharedStatus === "loading";
+  const failed = status === "error";
   const distinctRooms = [...new Set(rooms.filter((room) => extrasKey(room)))];
+  //* Teremváltásos blokknál termenként külön cím kell — ott kiírjuk, melyik.
+  const showRoom = distinctRooms.length > 1;
   //! A SAJÁT ÓRA A TANÁR JELÉN MÚLIK, NEM A NÉZETEN. Egy tanár más tanár
   //! órarendjét is megnyithatja — oda nem tehet fel linket.
   const ownLesson = self.short !== null && self.short === extrasKey(teacher);
+  const hasSubject = extrasKey(subject) !== null;
+  const lessonClasses = classKeys(classes);
+
+  const teacherLinks: TeacherLink[] = hasSubject
+    ? meetFirst(teacherLinksFor(shared, teacher, subject, classes))
+    : [];
+  const links: LessonLink[] = hasSubject
+    ? meetFirst(linksFor(extras, teacher, subject))
+    : [];
+  const screens: RoomScreen[] = distinctRooms.map((room) => {
+    const sharedScreen = sharedScreenFor(shared, room);
+    const personal = screenFor(extras, teacher, room);
+    return {
+      room,
+      shared: sharedScreen,
+      personal,
+      screen: sharedScreen ?? personal,
+      canEdit: self.isTeacher || !sharedScreen,
+    };
+  });
+  const screenLabel = (room: string) =>
+    showRoom ? `Kivetítés · ${room}` : "Kivetítés";
+
+  const editable =
+    (ownLesson && teacherLinks.length > 0) ||
+    links.length > 0 ||
+    screens.some((s) => s.screen && s.canEdit);
+
+  const toggle = (next: Exclude<Panel, null>) => {
+    setError(null);
+    setPanel((current) => (samePanel(current, next) ? null : next));
+  };
+
+  const act = async (id: string, action: () => Promise<MutationResult>) => {
+    setBusyId(id);
+    setError(null);
+    const result = await action();
+    setBusyId(null);
+    if (!result.ok) setError(result.message);
+    return result;
+  };
+
+  const editingScreen =
+    panel?.kind === "screen"
+      ? (screens.find((s) => s.room === panel.room) ?? null)
+      : null;
 
   return (
-    <>
-      <LiveBlock
-        live={live}
-        ownLesson={ownLesson}
-        subject={subject}
-        classes={classes}
-        rooms={distinctRooms}
-      />
-      {extrasKey(subject) && (
-        <LinksBlock
-          userId={userId}
-          teacher={teacher}
-          subject={subject}
-          classes={classKeys(classes)}
-          links={linksFor(extras, teacher, subject)}
-          teacherLinks={teacherLinksFor(shared, teacher, subject, classes)}
+    <div className="px-4 py-3">
+      <ul
+        aria-label="Az órához"
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        <ShareChip
+          live={live}
           ownLesson={ownLesson}
-          loading={loading || sharedLoading}
-          failed={status === "error"}
+          subject={subject}
+          classes={classes}
+          rooms={distinctRooms}
         />
+        {screens.map(
+          (s) =>
+            s.screen && (
+              <li key={`screen-${s.room}`} className="max-w-full">
+                <ScreenChip
+                  room={s.room}
+                  teacher={teacher}
+                  screen={s.screen}
+                  isShared={s.shared !== null}
+                  label={screenLabel(s.room)}
+                />
+              </li>
+            ),
+        )}
+        {teacherLinks.map((link) => (
+          <li key={link.id} className="max-w-full">
+            <LinkChip link={link} fromTeacher />
+          </li>
+        ))}
+        {links.map((link) => (
+          <li key={link.id} className="max-w-full">
+            <LinkChip link={link} />
+          </li>
+        ))}
+
+        {loading ? (
+          <li className="flex h-8 items-center px-1.5 pointer-coarse:h-10">
+            <Spinner className="size-3.5" />
+          </li>
+        ) : (
+          <>
+            {hasSubject && (
+              <li>
+                <AddChip
+                  label="Link"
+                  name={ownLesson ? "Link a diákoknak" : "Link hozzáadása"}
+                  expanded={panel?.kind === "link"}
+                  controls={panelId}
+                  onClick={() => toggle({ kind: "link" })}
+                />
+              </li>
+            )}
+            {screens.map(
+              (s) =>
+                !s.screen && (
+                  <li key={`add-screen-${s.room}`}>
+                    <AddChip
+                      label={screenLabel(s.room)}
+                      name={
+                        self.isTeacher
+                          ? `A ${s.room} terem kivetítőjének címe`
+                          : `Kivetítő címének megadása (${s.room})`
+                      }
+                      expanded={
+                        panel?.kind === "screen" && panel.room === s.room
+                      }
+                      controls={panelId}
+                      onClick={() => toggle({ kind: "screen", room: s.room })}
+                    />
+                  </li>
+                ),
+            )}
+            {editable && (
+              <li>
+                <button
+                  type="button"
+                  className={cn(
+                    CHIP_ADD,
+                    "w-8 justify-center px-0 pointer-coarse:w-10",
+                  )}
+                  aria-label="Linkek és kivetítés szerkesztése"
+                  title="Szerkesztés"
+                  aria-expanded={panel?.kind === "edit"}
+                  aria-controls={panel?.kind === "edit" ? panelId : undefined}
+                  onClick={() => toggle({ kind: "edit" })}
+                >
+                  <Pencil aria-hidden />
+                </button>
+              </li>
+            )}
+          </>
+        )}
+      </ul>
+
+      {failed && !loading && links.length === 0 && (
+        <p className="mt-2 text-pretty text-xs text-muted-foreground">
+          Most nem sikerült betölteni a mentett linkjeidet.
+        </p>
       )}
-      {distinctRooms.map((room) => (
-        <ScreenBlock
-          key={room}
-          userId={userId}
-          isTeacher={self.isTeacher}
-          teacher={teacher}
-          room={room}
-          showRoom={distinctRooms.length > 1}
-          shared={sharedScreenFor(shared, room)}
-          personal={screenFor(extras, teacher, room)}
-          loading={loading || sharedLoading}
-        />
-      ))}
-      {!userId && <GuestNote />}
-    </>
+
+      {panel && (
+        <div
+          ref={panelRef}
+          id={panelId}
+          className="mt-2.5 scroll-mb-3 rounded-xl bg-foreground/[0.04] px-3 py-3 animate-in fade-in-0 slide-in-from-top-1 duration-150 motion-reduce:animate-none"
+        >
+          {panel.kind === "link" && (
+            <LinkForm
+              classes={ownLesson ? lessonClasses : null}
+              onCancel={() => setPanel(null)}
+              onSubmit={async (url, label, onlyTheseClasses) => {
+                const result = ownLesson
+                  ? await addTeacherLink({
+                      teacher,
+                      subject,
+                      classes: onlyTheseClasses ? lessonClasses : [],
+                      url,
+                      label,
+                    })
+                  : await addLessonLink(userId, {
+                      teacher,
+                      subject,
+                      url,
+                      label,
+                    });
+                if (result.ok) setPanel(null);
+                return result;
+              }}
+            />
+          )}
+
+          {panel.kind === "screen" && editingScreen && (
+            <ScreenForm
+              key={editingScreen.room}
+              className=""
+              initial={
+                editingScreen.screen
+                  ? formatScreenAddress(editingScreen.screen)
+                  : ""
+              }
+              room={editingScreen.room}
+              hint={
+                self.isTeacher
+                  ? `A ${editingScreen.room} terem címe lesz mindenkinek, amíg egy tanár át nem írja. A ScreenTask ablakában látható; port nélkül 7070.`
+                  : "Csak neked mentjük. A tanári gépen, a ScreenTask ablakában látható. Port nélkül 7070."
+              }
+              onCancel={() => setPanel(null)}
+              onSubmit={async (address) => {
+                const result = await act(`screen-${editingScreen.room}`, () =>
+                  self.isTeacher
+                    ? saveRoomScreen(editingScreen.room, address)
+                    : saveScreenHost(userId, {
+                        teacher,
+                        room: editingScreen.room,
+                        ...address,
+                      }),
+                );
+                if (result.ok) setPanel(null);
+                return result;
+              }}
+            />
+          )}
+
+          {panel.kind === "edit" && (
+            <ul className="space-y-0.5">
+              {/*//* Ugyanabban a sorrendben, mint a jelvények. */}
+              {screens.map((s) => {
+                if (!s.screen || !s.canEdit) return null;
+                const editsShared = self.isTeacher;
+                const removable = editsShared ? s.shared : s.personal;
+                return (
+                  <EditRow
+                    key={`edit-screen-${s.room}`}
+                    icon={Cast}
+                    name={screenLabel(s.room)}
+                    meta={
+                      <>
+                        <span className="font-mono">
+                          {formatScreenAddress(s.screen)}
+                        </span>
+                        {!s.shared && " · saját"}
+                      </>
+                    }
+                    busy={busyId === `screen-${s.room}`}
+                    editLabel={
+                      editsShared
+                        ? "A terem címének módosítása"
+                        : "Cím módosítása"
+                    }
+                    onEdit={() => toggle({ kind: "screen", room: s.room })}
+                    removeLabel={
+                      editsShared ? "A terem címének törlése" : "Cím törlése"
+                    }
+                    onRemove={
+                      removable
+                        ? () =>
+                            void act(`screen-${s.room}`, () =>
+                              s.shared && editsShared
+                                ? removeRoomScreen(s.room)
+                                : s.personal
+                                  ? removeScreenHost(userId, s.personal)
+                                  : Promise.resolve({ ok: true } as const),
+                            )
+                        : undefined
+                    }
+                  />
+                );
+              })}
+              {ownLesson &&
+                teacherLinks.map((link) => (
+                  <EditRow
+                    key={link.id}
+                    icon={serviceIcon(link.url)}
+                    name={linkDisplayName(link)}
+                    //! KIMONDJUK, KI LÁTJA. A tanár ne azt higgye, hogy a
+                    //! szűkített link minden osztálynál ott van.
+                    meta={
+                      link.classes.length > 0
+                        ? link.classes.join(", ").toUpperCase()
+                        : "minden osztály"
+                    }
+                    busy={busyId === link.id}
+                    onRemove={() =>
+                      void act(link.id, () => removeTeacherLink(link.id))
+                    }
+                  />
+                ))}
+              {links.map((link) => (
+                <EditRow
+                  key={link.id}
+                  icon={serviceIcon(link.url)}
+                  name={linkDisplayName(link)}
+                  busy={busyId === link.id}
+                  onRemove={() =>
+                    void act(link.id, () => removeLessonLink(userId, link.id))
+                  }
+                />
+              ))}
+            </ul>
+          )}
+
+          {!userId && <GuestNote />}
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
+function serviceIcon(url: string) {
+  const service = linkService(url);
+  return service ? SERVICE_ICONS[service] : Link2;
+}
+
 //! ═══════════════════════════════════════════════════════════════════════════
-//! „MOST ÉLŐBEN" — ÉS „MEGOSZTOM AZ ÓRÁMAT"
+//! „ÉLŐ KÉPERNYŐ" — ÉS „MEGOSZTOM A KÉPERNYŐM"
 //! ═══════════════════════════════════════════════════════════════════════════
-//! UGYANAZ A DOBOZ MÁST MOND A KÉT OLDALNAK, mert ugyanarra a helyzetre két
+//! UGYANAZ A JELVÉNY MÁST MOND A KÉT OLDALNAK, mert ugyanarra a helyzetre két
 //! kérdés van. A diáké: „látom valahol, amit a tanár mutat?" A tanáré: „hogy
-//! mutassam meg?" Két külön szakasz két külön helyen mindkettőnek rosszabb
-//! lenne: a diák a tanári gombot nem értené, a tanár meg a saját óráján a
-//! diák szemszögét látná.
+//! mutassam meg?" A diák a tanári gombot nem értené, a tanár meg a saját
+//! óráján a diák szemszögét látná.
+//!
+//! A PIROS PÖTTY ITT IS A „MOST". Az alkalmazásban a piros egyetlen dolgot
+//! jelent: ami épp most történik. Az élő adás pontosan az.
 //!
 //! ─── A MEGOSZTÁS A TANÁRHOZ TARTOZIK, NEM EHHEZ AZ ÓRÁHOZ ──────────────────
 //! Ezért elég a KÁRTYA TANÁRÁT megkérdezni: ha ő épp megoszt, a jelzés
@@ -179,7 +549,7 @@ export function LessonExtrasSection({
 //! felhasználói mozdulatra engedi, és egy oldalváltás után a mozdulat már nem
 //! számít „közvetlennek". Az utolsó koppintás ezért ott történik, ahol a kép
 //! is megjelenik.
-function LiveBlock({
+function ShareChip({
   live,
   ownLesson,
   subject,
@@ -192,8 +562,28 @@ function LiveBlock({
   classes: string[];
   rooms: string[];
 }) {
+  if (live) {
+    const name = `${live.title}${live.locked ? " · jelszóval" : ""}`;
+    return (
+      <li className="max-w-full">
+        <Link
+          href={`/webrtc?adas=${encodeURIComponent(live.id)}`}
+          className={cn(CHIP, "bg-brand/15 text-foreground hover:bg-brand/25")}
+          aria-label={`Élő képernyő megnyitása: ${name}`}
+          title={name}
+        >
+          <span
+            aria-hidden
+            className="size-1.5 shrink-0 rounded-full bg-brand"
+          />
+          Élő képernyő
+          {live.locked && <Lock className="text-muted-strong" aria-hidden />}
+        </Link>
+      </li>
+    );
+  }
   //* Semmi mondanivaló: se élő adás, se jog indítani.
-  if (!live && !ownLesson) return null;
+  if (!ownLesson) return null;
 
   //! A CÍM AZ ÓRÁBÓL ÁLL ÖSSZE, HOGY A TANÁRNAK NE KELLJEN GÉPELNIE. Tantárgy,
   //! osztály(ok), terem — pont az a három dolog, amivel egy diák a listában
@@ -208,80 +598,212 @@ function LiveBlock({
     .join(" · ");
 
   return (
-    <div className="px-4 py-3">
-      <SectionHead
-        icon={MonitorUp}
-        label={live ? "Képernyőmegosztás · most élőben" : "Képernyőmegosztás"}
-      />
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-7">
-        {live ? (
-          <>
-            <Button
-              asChild
-              size="sm"
-              className="h-8 gap-1.5 rounded-full px-3 text-xs"
-            >
-              <Link href={`/webrtc?adas=${encodeURIComponent(live.id)}`}>
-                <span
-                  aria-hidden
-                  className="size-1.5 shrink-0 rounded-full bg-current"
-                />
-                Megnyitom
-              </Link>
-            </Button>
-            <span className="text-[11px] text-muted-foreground">
-              {live.title}
-              {live.locked && " · jelszóval"}
-            </span>
-          </>
-        ) : (
-          <>
-            <Button
-              asChild
-              size="sm"
-              variant="outline"
-              className="h-8 gap-1.5 rounded-full px-3 text-xs"
-            >
-              <Link href={`/webrtc?cim=${encodeURIComponent(suggested)}`}>
-                <MonitorUp className="size-3.5" aria-hidden />
-                Megosztom a képernyőmet
-              </Link>
-            </Button>
-            <span className="text-[11px] text-pretty text-muted-foreground">
-              Telepítés nélkül, a böngészőből. A diákjaid az óráik mellett
-              látják meg.
-            </span>
-          </>
-        )}
-      </div>
-    </div>
+    <li className="max-w-full">
+      <Link
+        href={`/webrtc?cim=${encodeURIComponent(suggested)}`}
+        className={CHIP_ACTION}
+        title="Telepítés nélkül, a böngészőből. A diákjaid az óráik mellett látják meg."
+      >
+        <MonitorUp aria-hidden />
+        Megosztom a képernyőm
+      </Link>
+    </li>
   );
 }
 
-function SectionHead({
-  icon: Icon,
-  label,
-  action,
+function LinkChip({
+  link,
+  fromTeacher = false,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  link: Pick<LessonLink, "url" | "label">;
+  //* A tanár által feltett link — mindenki látja, csak ő törölheti.
+  fromTeacher?: boolean;
+}) {
+  const Icon = serviceIcon(link.url);
+  const name = linkShortName(link);
+  //* A jelvényen csak a név fér el; a teljes cím a buborékban.
+  const where = linkDisplayName({ url: link.url, label: null });
+  return (
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={CHIP_DATA}
+      aria-label={`${name} (új lapon${fromTeacher ? ", a tanár linkje" : ""})`}
+      title={`${name === where ? where : `${name} · ${where}`}${fromTeacher ? " · a tanár linkje" : ""}`}
+    >
+      <Icon aria-hidden />
+      <span className="min-w-0 truncate">{name}</span>
+      {fromTeacher && (
+        <GraduationCap className="text-muted-strong" aria-hidden />
+      )}
+    </a>
+  );
+}
+
+//! ─── A KIVETÍTÉS JELVÉNYE ──────────────────────────────────────────────────
+//! A BÖNGÉSZŐ DÖNTI EL, NEM A PRÓBÁLKOZÁS. Ahol a lapba ágyazott képet a
+//! böngésző `https`-re írná át, ott a néző sosem kapna képkockát — ezért
+//! ott rögtön a ScreenTask saját oldala nyílik (lásd `canViewInPage`). A
+//! kérdés csak a kliensen dönthető el, ezért effektben.
+//!
+//! SAJÁT LAP, NEM ABLAK. A kivetítés a terem lapján nyílik (`/kivetites/…`):
+//! könyvjelzőzhető, a vissza gomb az órarendre hoz, és ugyanaz a néző fut,
+//! mint a QR-kódos megnyitásnál. A tanár jele a diák saját (tartalék)
+//! címéhez kell — lásd `KivetitesRoom`.
+function ScreenChip({
+  room,
+  teacher,
+  screen,
+  isShared,
+  label,
+}: {
+  room: string;
+  teacher: string;
+  screen: ScreenAddress;
+  isShared: boolean;
   label: string;
-  action?: React.ReactNode;
+}) {
+  const [inPage, setInPage] = useState(false);
+  useEffect(() => {
+    setInPage(canViewInPage(screen.host));
+  }, [screen.host]);
+  const pageHref = `/kivetites/${encodeURIComponent(room)}?tanar=${encodeURIComponent(teacher)}`;
+  const title = `${formatScreenAddress(screen)}${isShared ? "" : " · saját mentett cím"}`;
+
+  if (inPage) {
+    return (
+      <Link href={pageHref} className={CHIP_DATA} title={title}>
+        <Cast aria-hidden />
+        {label}
+      </Link>
+    );
+  }
+  return (
+    <span className="inline-flex max-w-full items-center gap-px">
+      {/*//! ÖNÁLLÓ `http` LAP, NEM BEÁGYAZOTT KÉP — erre a vegyes tartalom
+          //! szabálya nem vonatkozik, így minden böngészőben megnyílik. */}
+      <a
+        href={screenTaskPageUrl(screen)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(CHIP_DATA, isShared && "rounded-r-md pr-2.5")}
+        aria-label={`${label} (új lapon)`}
+        title={title}
+      >
+        <Cast aria-hidden />
+        {label}
+        <ExternalLink className="size-3! text-muted-strong" aria-hidden />
+      </a>
+      {isShared && (
+        <Link
+          href={pageHref}
+          className={cn(
+            CHIP_DATA,
+            "w-8 justify-center rounded-l-md px-0 pointer-coarse:w-10",
+          )}
+          aria-label={`${label} külön lapon`}
+          title="Külön lapon"
+        >
+          <Maximize2 aria-hidden />
+        </Link>
+      )}
+    </span>
+  );
+}
+
+function AddChip({
+  label,
+  name,
+  expanded,
+  controls,
+  onClick,
+}: {
+  label: string;
+  //* A képernyőolvasó felirata — a látható „+ Link" mellé kimondja, mit tesz.
+  name: string;
+  expanded: boolean;
+  controls: string;
+  onClick: () => void;
 }) {
   return (
-    <div className="flex min-h-7 items-center gap-3">
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
-      <span className="flex-1 text-xs text-muted-strong">{label}</span>
-      {action}
-    </div>
+    <button
+      type="button"
+      className={CHIP_ADD}
+      aria-label={name}
+      aria-expanded={expanded}
+      aria-controls={expanded ? controls : undefined}
+      onClick={onClick}
+    >
+      <Plus aria-hidden />
+      {label}
+    </button>
+  );
+}
+
+function EditRow({
+  icon: Icon,
+  name,
+  meta,
+  busy,
+  editLabel,
+  onEdit,
+  removeLabel,
+  onRemove,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  name: string;
+  meta?: React.ReactNode;
+  busy: boolean;
+  editLabel?: string;
+  onEdit?: () => void;
+  removeLabel?: string;
+  onRemove?: () => void;
+}) {
+  return (
+    <li className="flex min-h-9 items-center gap-2.5">
+      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 py-1 text-sm text-foreground">
+        <span className="wrap-anywhere">{name}</span>
+        {meta && (
+          <span className="ml-2 text-[11px] text-muted-strong">{meta}</span>
+        )}
+      </span>
+      {onEdit && (
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          className={ICON_ACTION}
+          aria-label={editLabel ?? `„${name}” módosítása`}
+          disabled={busy}
+          onClick={onEdit}
+        >
+          <Pencil aria-hidden />
+        </Button>
+      )}
+      {onRemove && (
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          className={ICON_ACTION}
+          aria-label={removeLabel ?? `„${name}” törlése`}
+          disabled={busy}
+          onClick={onRemove}
+        >
+          <X aria-hidden />
+        </Button>
+      )}
+    </li>
   );
 }
 
 //! A VENDÉGNEK KI KELL MONDANI, HOL VAN A MENTÉSE. Enélkül a gépén hiába
-//! keresné a telefonon felvett linket — és azt hinné, elveszett.
+//! keresné a telefonon felvett linket — és azt hinné, elveszett. Ott mondjuk,
+//! ahol ment vagy töröl: a kinyitott űrlap és a szerkesztés alján.
 function GuestNote() {
   const pathname = usePathname();
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-pretty text-[11px] text-muted-foreground">
+    <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/60 pt-2.5 text-pretty text-[11px] text-muted-foreground">
       <span>Belépés nélkül csak ezen az eszközön mentődik.</span>
       <Link
         href={`/belepes?tovabb=${encodeURIComponent(pathname)}`}
@@ -291,191 +813,6 @@ function GuestNote() {
         Lépj be, és minden eszközödön ott lesz
       </Link>
     </p>
-  );
-}
-
-//* ---------------------------------------------------------------------------
-//* Linkek — tanár + tantárgy
-//* ---------------------------------------------------------------------------
-function LinksBlock({
-  userId,
-  teacher,
-  subject,
-  classes,
-  links,
-  teacherLinks,
-  ownLesson,
-  loading,
-  failed,
-}: {
-  //* `null` = vendég: a sorok ezen a készüléken, `localStorage`-ban élnek.
-  userId: string | null;
-  teacher: string;
-  subject: string;
-  classes: string[];
-  links: LessonLink[];
-  //* A tanár által feltett linkek — mindenki látja, csak ő törölheti.
-  teacherLinks: TeacherLink[];
-  //* A belépett felhasználó ennek az órának a tanára: a hozzáadás nála KÖZÖS
-  //* linket ment, nem saját könyvjelzőt.
-  ownLesson: boolean;
-  loading: boolean;
-  failed: boolean;
-}) {
-  const [adding, setAdding] = useState(false);
-  const [removing, setRemoving] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const run = async (id: string, action: () => Promise<MutationResult>) => {
-    setRemoving(id);
-    setError(null);
-    const result = await action();
-    setRemoving(null);
-    if (!result.ok) setError(result.message);
-  };
-
-  const empty = links.length === 0 && teacherLinks.length === 0;
-
-  return (
-    <div className="px-4 py-3">
-      <SectionHead
-        icon={Link2}
-        label="Linkek"
-        action={
-          !adding &&
-          !loading && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className={INLINE_ACTION}
-              onClick={() => setAdding(true)}
-            >
-              <Plus className="size-3.5" aria-hidden />
-              {ownLesson ? "Link a diákoknak" : "Link hozzáadása"}
-            </Button>
-          )
-        }
-      />
-
-      {!empty && (
-        <ul className="mt-1 space-y-0.5 pl-7">
-          {teacherLinks.map((link) => (
-            <LinkRow
-              key={link.id}
-              link={link}
-              badge={
-                link.classes.length > 0 && ownLesson
-                  ? link.classes.join(", ").toUpperCase()
-                  : "tanár"
-              }
-              busy={removing === link.id}
-              onRemove={
-                ownLesson
-                  ? () => void run(link.id, () => removeTeacherLink(link.id))
-                  : undefined
-              }
-            />
-          ))}
-          {links.map((link) => (
-            <LinkRow
-              key={link.id}
-              link={link}
-              busy={removing === link.id}
-              onRemove={() =>
-                void run(link.id, () => removeLessonLink(userId, link.id))
-              }
-            />
-          ))}
-        </ul>
-      )}
-
-      {empty && !adding && (
-        <p className="mt-1 pl-7 text-pretty text-xs text-muted-foreground">
-          {loading
-            ? "Betöltés…"
-            : failed
-              ? "Most nem sikerült betölteni a mentett linkjeidet."
-              : ownLesson
-                ? "Classroom, Teams, feladatlap — amit itt felteszel, minden diák látja ennek a tárgynak az óráin."
-                : "Classroom, feladatlap, Teams — amit ehhez a tanárhoz és tárgyhoz mentesz, minden órájukon itt lesz."}
-        </p>
-      )}
-
-      {adding && (
-        <LinkForm
-          classes={ownLesson ? classes : null}
-          onCancel={() => setAdding(false)}
-          onSubmit={async (url, label, onlyTheseClasses) => {
-            const result = ownLesson
-              ? await addTeacherLink({
-                  teacher,
-                  subject,
-                  classes: onlyTheseClasses ? classes : [],
-                  url,
-                  label,
-                })
-              : await addLessonLink(userId, { teacher, subject, url, label });
-            if (result.ok) setAdding(false);
-            return result;
-          }}
-        />
-      )}
-
-      {error && (
-        <p role="alert" className="mt-1.5 pl-7 text-xs text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function LinkRow({
-  link,
-  badge,
-  busy,
-  onRemove,
-}: {
-  link: Pick<LessonLink, "url" | "label">;
-  //* Közös (tanári) linknél a jelölés; saját könyvjelzőnél nincs.
-  badge?: string;
-  busy: boolean;
-  onRemove?: () => void;
-}) {
-  const name = linkDisplayName(link);
-  return (
-    <li className="flex items-center gap-2">
-      <a
-        href={link.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
-      >
-        <span className="min-w-0 wrap-anywhere">{name}</span>
-        <ExternalLink
-          className="size-3 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
-        {badge && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-foreground/10 px-1.5 py-px text-[10px] font-semibold text-muted-strong">
-            <GraduationCap className="size-3" aria-hidden />
-            {badge}
-          </span>
-        )}
-      </a>
-      {onRemove && (
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          className={ICON_ACTION}
-          aria-label={`„${name}” törlése`}
-          disabled={busy}
-          onClick={onRemove}
-        >
-          <X aria-hidden />
-        </Button>
-      )}
-    </li>
   );
 }
 
@@ -531,7 +868,7 @@ function LinkForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-2 pl-7">
+    <form onSubmit={submit} noValidate className="space-y-2">
       <label htmlFor={urlId} className="sr-only">
         Webcím
       </label>
@@ -565,6 +902,13 @@ function LinkForm({
         onChange={(event) => setLabel(event.target.value)}
         disabled={busy}
       />
+      {classes === null && (
+        //* A saját könyvjelző kulcsa a tanár + tárgy — ezt is kimondjuk, hogy
+        //* ne keresse a következő héten egy másik tanár óráján.
+        <p className="text-pretty text-[11px] text-muted-foreground">
+          Ehhez a tanárhoz és tárgyhoz mented: minden órájukon itt lesz.
+        </p>
+      )}
       {classes !== null && (
         //! KIMONDJUK, KI LÁTJA. A tanár ne azt higgye, hogy csak magának ment.
         <div className="space-y-1 text-pretty text-[11px] text-muted-foreground">
@@ -606,225 +950,15 @@ function LinkForm({
 }
 
 //* ---------------------------------------------------------------------------
-//* Kivetítés — tanár + terem
+//* Kivetítő címe — a részletlapon és a kivetítés lapján is ez az űrlap
 //* ---------------------------------------------------------------------------
-function ScreenBlock({
-  userId,
-  isTeacher,
-  teacher,
-  room,
-  showRoom,
-  shared,
-  personal,
-  loading,
-}: {
-  //* `null` = vendég: a sorok ezen a készüléken, `localStorage`-ban élnek.
-  userId: string | null;
-  //* Bármelyik tanár beállíthatja vagy átírhatja a terem címét.
-  isTeacher: boolean;
-  teacher: string;
-  room: string;
-  //* Teremváltásos blokknál termenként külön cím kell — ott kiírjuk, melyik.
-  showRoom: boolean;
-  //* A terem közös címe — egy tanár állította be, mindenkinek ez nyílik.
-  shared: SharedScreen | null;
-  //! A DIÁK SAJÁT CÍME CSAK TARTALÉK. Ott kell, ahol még egyik tanár sem
-  //! állította be a termet; amint van közös cím, az nyer, és a saját elbújik.
-  personal: ScreenHost | null;
-  loading: boolean;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const screen: ScreenAddress | null = shared ?? personal;
-  //! A BÖNGÉSZŐ DÖNTI EL, NEM A PRÓBÁLKOZÁS. Ahol a lapba ágyazott képet a
-  //! böngésző `https`-re írná át, ott a néző sosem kapna képkockát — ezért
-  //! ott rögtön a ScreenTask saját oldala nyílik (lásd `canViewInPage`). A
-  //! kérdés csak a kliensen dönthető el, ezért effektben.
-  const host = screen?.host ?? null;
-  const [inPage, setInPage] = useState(false);
-  useEffect(() => {
-    setInPage(host !== null && canViewInPage(host));
-  }, [host]);
-
-  //* Tanár a TEREM címét írja; diák csak a sajátját, és csak ha nincs közös.
-  const editsShared = isTeacher;
-  const canEdit = editsShared || !shared;
-
-  const act = async (action: () => Promise<MutationResult>) => {
-    setBusy(true);
-    setError(null);
-    const result = await action();
-    setBusy(false);
-    if (!result.ok) setError(result.message);
-    return result;
-  };
-
-  const remove = () =>
-    act(() =>
-      shared
-        ? removeRoomScreen(room)
-        : personal
-          ? removeScreenHost(userId, personal)
-          : Promise.resolve({ ok: true } as const),
-    );
-
-  //! SAJÁT LAP, NEM ABLAK. A kivetítés a terem lapján nyílik (`/kivetites/…`):
-  //! könyvjelzőzhető, a vissza gomb az órarendre hoz, és ugyanaz a néző fut,
-  //! mint a QR-kódos megnyitásnál. A tanár jele a diák saját (tartalék)
-  //! címéhez kell — lásd `KivetitesRoom`.
-  const pageHref = `/kivetites/${encodeURIComponent(room)}?tanar=${encodeURIComponent(teacher)}`;
-
-  return (
-    <div className="px-4 py-3">
-      <SectionHead
-        icon={Cast}
-        label={showRoom ? `Kivetítés · ${room}` : "Kivetítés"}
-        action={
-          !screen &&
-          !editing &&
-          !loading && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className={INLINE_ACTION}
-              onClick={() => setEditing(true)}
-            >
-              <Plus className="size-3.5" aria-hidden />
-              {editsShared ? "A terem IP-címe" : "IP-cím megadása"}
-            </Button>
-          )
-        }
-      />
-
-      {editing ? (
-        <ScreenForm
-          initial={screen ? formatScreenAddress(screen) : ""}
-          room={room}
-          hint={
-            editsShared
-              ? `A ${room} terem címe lesz mindenkinek, amíg egy tanár át nem írja. A ScreenTask ablakában látható; port nélkül 7070.`
-              : "Csak neked mentjük. A tanári gépen, a ScreenTask ablakában látható. Port nélkül 7070."
-          }
-          onCancel={() => setEditing(false)}
-          onSubmit={async (address) => {
-            const result = await act(() =>
-              editsShared
-                ? saveRoomScreen(room, address)
-                : saveScreenHost(userId, { teacher, room, ...address }),
-            );
-            if (result.ok) setEditing(false);
-            return result;
-          }}
-        />
-      ) : screen ? (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-7">
-          {inPage ? (
-            <Button
-              asChild
-              size="sm"
-              className="h-8 gap-1.5 rounded-full px-3 text-xs"
-            >
-              <Link href={pageHref}>
-                <Cast className="size-3.5" aria-hidden />
-                Kivetítés megnyitása
-              </Link>
-            </Button>
-          ) : (
-            <Button
-              asChild
-              size="sm"
-              className="h-8 gap-1.5 rounded-full px-3 text-xs"
-            >
-              {/*//! ÖNÁLLÓ `http` LAP, NEM BEÁGYAZOTT KÉP — erre a vegyes
-                  //! tartalom szabálya nem vonatkozik, így minden böngészőben
-                  //! megnyílik. */}
-              <a
-                href={screenTaskPageUrl(screen)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Cast className="size-3.5" aria-hidden />
-                Kivetítés megnyitása
-                <ExternalLink className="size-3" aria-hidden />
-              </a>
-            </Button>
-          )}
-          {shared && !inPage && (
-            <Button
-              asChild
-              size="sm"
-              variant="ghost"
-              className="h-8 gap-1.5 rounded-full px-2.5 text-xs"
-            >
-              <Link href={pageHref}>
-                <Maximize2 className="size-3.5" aria-hidden />
-                Külön lapon
-              </Link>
-            </Button>
-          )}
-          <span className="font-mono text-xs text-muted-strong">
-            {formatScreenAddress(screen)}
-            {!shared && (
-              <span className="ml-1.5 font-sans text-[10px]">(saját)</span>
-            )}
-          </span>
-          {canEdit && (
-            <span className="ml-auto flex items-center">
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                className={ICON_ACTION}
-                aria-label={
-                  editsShared ? "A terem címének módosítása" : "Cím módosítása"
-                }
-                disabled={busy}
-                onClick={() => setEditing(true)}
-              >
-                <Pencil aria-hidden />
-              </Button>
-              {(editsShared ? shared : personal) && (
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  className={ICON_ACTION}
-                  aria-label={
-                    editsShared ? "A terem címének törlése" : "Cím törlése"
-                  }
-                  disabled={busy}
-                  onClick={() => void remove()}
-                >
-                  <X aria-hidden />
-                </Button>
-              )}
-            </span>
-          )}
-        </div>
-      ) : (
-        <p className="mt-1 pl-7 text-pretty text-xs text-muted-foreground">
-          {loading
-            ? "Betöltés…"
-            : editsShared
-              ? "Add meg egyszer a tanári gép címét — onnantól ebben a teremben minden diák egy koppintással nézheti, IP-cím nélkül."
-              : "Ebben a teremben még egyik tanár sem adta meg a kivetítő címét. Ha tudod, mentheted magadnak is."}
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-1.5 pl-7 text-xs text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
 export function ScreenForm({
   initial,
   hint,
   room,
   onSubmit,
   onCancel,
+  className = "mt-2 pl-7",
 }: {
   initial: string;
   hint: string;
@@ -832,6 +966,8 @@ export function ScreenForm({
   room: string;
   onSubmit: (address: ScreenAddress) => Promise<MutationResult>;
   onCancel: () => void;
+  //* A kivetítés lapja a régi behúzással használja; a részletlap panelje nélküle.
+  className?: string;
 }) {
   const inputId = useId();
   const hintId = useId();
@@ -919,7 +1055,7 @@ export function ScreenForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="mt-2 space-y-2 pl-7">
+    <form onSubmit={submit} noValidate className={cn("space-y-2", className)}>
       <label htmlFor={inputId} className="sr-only">
         A ScreenTask címe
       </label>

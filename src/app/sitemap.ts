@@ -1,27 +1,23 @@
 import type { MetadataRoute } from "next";
 
-//! A GYÖKÉR MOST MÁR ÖNÁLLÓ LAP, EZÉRT ITT A HELYE. Amíg a `/` egy
-//! kliensoldali átirányítás volt, semmi értelme nem lett volna felvenni: a
-//! robot egy üres vázat talált rajta. Ma a nyitólap áll a címen (lásd
-//! `app/page.tsx`), és ez a lap mondja el, mit tud az oldal — a keresésből
-//! érkezőnek ez az első képernyő.
-//*
-//! A `/home` SZÁNDÉKOSAN NINCS ITT: ugyanaz a tartalom, és a kanonikus
-//! hivatkozása a gyökérre mutat. Kétszer beküldeni ugyanazt a lapot csak
-//! önmagunkkal versenyeztetné.
+//! A GYÖKÉR NINCS ITT, MERT NEM LAP, HANEM ÚT (JDLK-68): a `/` mindenkit
+//! továbbküld (`proxy.ts`), és átirányító címet nem küldünk be a keresőnek.
+//! Az első helyen az `/orarend` áll — ide vezet a `/`, és itt fogadja az új
+//! látogatót az osztály- és tanárválasztó. A nyitólap a `/home`-on él, saját
+//! kanonikus címmel.
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    {
-      url: "https://jedlik.info/",
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 1,
-    },
     {
       url: "https://jedlik.info/orarend",
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 1,
+    },
+    {
+      url: "https://jedlik.info/home",
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.8,
     },
     {
       url: "https://jedlik.info/tanari",

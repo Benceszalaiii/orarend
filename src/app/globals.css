@@ -736,6 +736,226 @@
     );
   }
 
+  /*//! ═══════════════════════════════════════════════════════════════════════
+      //! A KÁRTYA SŰRŰSÉGE — FOLYAMATOS, A CSIPPENTÉSSEL EGYÜTT (JDLK-72)
+      //! ═══════════════════════════════════════════════════════════════════════
+      //! A kártya magassága itt születik, nem a Reactben: `--dur` (a kártya
+      //! hossza percben, a kártyán) × `--ppm` (a rács léptéke, a kereten). Ebből
+      //! a négy rámpa mondja meg, melyik sor mennyire látszik — 0 és 1 között,
+      //! egység nélkül, hogy átlátszóságként, magasságként és betűméretként is
+      //! felhasználható legyen.
+      //*
+      //! A RÁMPÁK KÖZEPE A RÉGI KÜSZÖB (34 és 56 px). Nyugalomban (`rest`) a
+      //! `round()` egész fokozatra kerekít, tehát a kártya PONTOSAN úgy néz ki,
+      //! mint a csippentés előtti változatban. Csak a gesztus alatt (`live`)
+      //! folyamatos: ott a sorok beúsznak, ahogy nő a kártya.
+      //*
+      //! //! A SZÁMOK A `time-zoom.ts` `DENSITY_RAMPS`-ÁVAL EGYEZNEK. Ott a
+      //! //! beálló lépték kerüli el, hogy a 45 perces óra rámpa közepén álljon
+      //! //! meg — ha itt változik egy szám, ott is kell. */
+  .tt-card {
+    /*//* A kártya fix méretű, abszolút elem: a belső sorok kinyílása sosem
+        //* rendezheti át a rácsot, a böngésző így a kártyán belül marad. */
+    contain: layout;
+    --h: max(18, var(--dur, 45) * var(--ppm, 1.5) - 3);
+    /*//! A MÉLY SOROK AZ ELSŐ SZAKASZBÓL DÖNTENEK (`--seg`, az első szünetig):
+        //! a dupla óra felénél csíkozott szünetsáv áll, és ami odáig nem fér
+        //! ki, az a csíkokra írna. Lásd `lesson-block.tsx`. */
+    --hs: max(18, var(--seg, var(--dur, 45)) * var(--ppm, 1.5) - 3);
+    --zr-time: clamp(0, (var(--h) - 30) / 8, 1);
+    --zr-full: clamp(0, (var(--h) - 52) / 8, 1);
+    --zr-deep: clamp(0, (var(--hs) - 92) / 24, 1);
+    --z-time: var(--zr-time);
+    --z-full: var(--zr-full);
+    --z-deep: var(--zr-deep);
+    /*//* A betű növekedése: folyamatos marad nyugalomban is — a méret nem
+        //* „félig látszó" állapot, nincs mit kerekíteni rajta. */
+    --z-big: clamp(0, (var(--hs) - 110) / 110, 1);
+  }
+  @supports (opacity: round(nearest, 0.4, 1)) {
+    [data-zoom="rest"] .tt-card {
+      --z-time: round(nearest, var(--zr-time), 1);
+      --z-full: round(nearest, var(--zr-full), 1);
+      --z-deep: round(nearest, var(--zr-deep), 1);
+    }
+  }
+
+  .tt-subject {
+    font-size: calc(13px + 4px * var(--z-big, 0));
+  }
+  .tt-room {
+    font-size: calc(10px + 1px * var(--z-full, 1) + 1.5px * var(--z-big, 0));
+  }
+
+  /*//! A SOR NEM UGRIK BE, HANEM KINYÍLIK. A magassága a saját fokozatával nő
+      //! nulláról, közben áttetszőből teljesre vált, és egy hajszálnyit felülről
+      //! csúszik a helyére — ugyanaz a mozdulat, mint egy lenyíló lista. */
+  .tt-row {
+    overflow: hidden;
+    min-height: 0;
+    flex-shrink: 0;
+  }
+  .tt-z-time {
+    opacity: var(--z-time);
+    max-height: calc(var(--z-time) * 1.4em);
+    margin-top: calc(var(--z-time) * 1px);
+    translate: 0 calc((1 - var(--z-time)) * -3px);
+  }
+  .tt-z-full {
+    opacity: var(--z-full);
+    max-height: calc(var(--z-full) * 1.4em);
+    margin-top: calc(var(--z-full) * 2px);
+    translate: 0 calc((1 - var(--z-full)) * -3px);
+  }
+  .tt-z-deep {
+    opacity: var(--z-deep);
+    max-height: calc(var(--z-deep) * 2.6em);
+    margin-top: calc(var(--z-deep) * 3px);
+    translate: 0 calc((1 - var(--z-deep)) * -3px);
+  }
+  .tt-clamp-2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  /*//* A szűk kártya kezdése: ahogy a saját sora kinyílik, ez összecsuk. */
+  .tt-z-inline {
+    flex-shrink: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: calc(1 - var(--z-time));
+    max-width: calc((1 - var(--z-time)) * 5em);
+  }
+  .tt-z-deep-inline {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    white-space: pre;
+    opacity: var(--z-deep);
+    max-width: calc(var(--z-deep) * 9em);
+  }
+
+  /*//! A RÖVID ÉS A TELJES NÉV UGYANAZON A HELYEN, EGYMÁSBA ÚSZVA. Egy rácscella,
+      //! két réteg: a hely a rövidé marad, a teljes név csak átveszi. */
+  /*//! NEM ÁTTŰNÉS, HANEM GÖRGŐ. Két felirat egymáson, félig átlátszón
+      //! olvashatatlan („PZSt Peszte…"): a csippentés közepén pont ez látszana.
+      //! A rövid kód ezért felfelé kifut, a teljes név alulról begördül — a
+      //! cella levágja, ami kilóg, tehát a sor bármelyik pillanatban két
+      //! félsor, sosem két egymásra írt szó. */
+  .tt-swap {
+    display: grid;
+    overflow: hidden;
+  }
+  .tt-swap > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tt-swap-short {
+    opacity: calc(1 - var(--z-deep));
+    translate: 0 calc(var(--z-deep) * -100%);
+  }
+  .tt-swap-long {
+    opacity: var(--z-deep);
+    translate: 0 calc((1 - var(--z-deep)) * 100%);
+  }
+
+  /*//! A SZÜNET FELIRATA CSAK OTT, AHOL ELFÉR. A tíz perces sáv a rács
+      //! alapléptékén 12–15 px: oda a felirat nem fér, és a csíkozás amúgy is
+      //! elmondja, mi az. Nagyítva viszont a sáv a kártya harmada is lehet, és
+      //! ott a „szünet 08:45–08:55" a kártya legjobb mondata. */
+  .tt-break {
+    --zr-label: clamp(0, (var(--gap, 10) * var(--ppm, 1.5) - 26) / 6, 1);
+    --z-label: var(--zr-label);
+  }
+  @supports (opacity: round(nearest, 0.4, 1)) {
+    [data-zoom="rest"] .tt-break {
+      --z-label: round(nearest, var(--zr-label), 1);
+    }
+  }
+  .tt-break-label {
+    opacity: var(--z-label);
+    scale: calc(0.92 + 0.08 * var(--z-label));
+    max-width: calc(100% - 6px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /*//! A FELIRAT A KÁRTYA SZÉLESSÉGÉHEZ IGAZODIK, NEM A KÉPERNYŐÉHEZ. A
+      //! csoportbontott óra fél (harmad) oszlop: ott a „szünet 09:40–09:50"
+      //! kilógna, és a szomszéd kártyáéval összefolyna. A kártya méretkonténer
+      //! (a szélessége úgyis kívülről adott), így a sáv a SAJÁT kártyáját
+      //! kérdezi meg. */
+  .tt-card {
+    container-type: inline-size;
+  }
+  @container (max-width: 118px) {
+    .tt-break-time {
+      display: none;
+    }
+  }
+  /*//* Az időtartam csak ott áll az idősáv mögé, ahol a sáv ettől nem csonkul:
+      //* keskeny kártyán az „×3" fontosabb, mint a „2 óra 35 perc". */
+  @container (max-width: 199px) {
+    .tt-z-deep-inline {
+      display: none;
+    }
+  }
+
+  /*//! NYUGALOMBA ÉRKEZVE A KEREKÍTÉS NEM UGRIK, HANEM ÁTÚSZIK. A gesztus végén
+      //! a folyamatos érték egész fokozatra kerekít — ez a 180 ms az a pillanat,
+      //! amikor a félig látszó sor eldönti, hogy marad vagy elmegy. A gesztus
+      //! alatt nincs átmenet: ott az ujj a forrás, nem az idő. */
+  [data-zoom="rest"]
+    :is(
+      .tt-z-time,
+      .tt-z-full,
+      .tt-z-deep,
+      .tt-z-inline,
+      .tt-z-deep-inline,
+      .tt-swap-short,
+      .tt-swap-long,
+      .tt-break-label
+    ) {
+    transition-property:
+      opacity, max-height, max-width, margin-top, translate, scale;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-zoom="rest"]
+      :is(
+        .tt-z-time,
+        .tt-z-full,
+        .tt-z-deep,
+        .tt-z-inline,
+        .tt-z-deep-inline,
+        .tt-swap-short,
+        .tt-swap-long,
+        .tt-break-label
+      ) {
+      transition: none;
+    }
+  }
+
+  /*//! A NEGYEDÓRÁK VONALAI — CSAK MÉLYEN. A rácson az óravonalak a csengetést
+      //! követik (07:10, 08:00, 08:55…); nagyítva viszont a nap már térkép, és a
+      //! térképnek léptékvonal kell. A halvány negyedórás vonalak 2,2 px/perc
+      //! fölött jönnek elő, és a kártyák alatt maradnak — csak az üres sávban és
+      //! a szünetekben látszanak. */
+  .tt-ticks {
+    --zt: clamp(0, (var(--ppm, 1.5) - 2.2) / 0.8, 1);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--foreground) calc(var(--zt) * 9%), transparent) 0
+        1px,
+      transparent 1px calc(var(--ppm, 1.5) * 15px)
+    );
+    background-position-y: calc(var(--tick-offset, 0) * var(--ppm, 1.5) * 1px);
+  }
+
   @keyframes tt-drain {
     from {
       transform: scaleX(0);
@@ -1573,4 +1793,187 @@
       animation: ji-breathe 1.2s ease-in-out infinite alternate;
     }
   }
+}
+
+/*//! ─── AZ ELSŐ MEGNYITÁS KAPUJA (`/orarend`, JDLK-68) ──────────────────────
+    //! A szerver a választót ÉS a betöltőt is kiírja, mert nem tudja, van-e a
+    //! készüléken osztály. A soron belüli szkript (`orarend-client.tsx`) még a
+    //! festés előtt felteszi a `data-subject-known` jelölőt, és ez a két sor
+    //! dönt: aki már választott, az a választót egy képkockára sem látja.
+    //*
+    //! RÉTEGEN KÍVÜL, SZÁNDÉKOSAN: a betöltő `flex` osztálya a `utilities`
+    //! rétegben ül, és egy rétegbe nem sorolt szabály azt specificitástól
+    //! függetlenül veri. */
+html[data-subject-known] [data-first-pick],
+html:not([data-subject-known]) [data-first-wait] {
+  display: none;
+}
+
+/*//! ─── A CSEMPE A PIRULÁBA REPÜL ──────────────────────────────────────────
+    //! A választott osztály csempéje a rács tetején álló pirulává alakul — így
+    //! látszik, hol lehet legközelebb osztályt váltani. A pirula csak az
+    //! átmenet idejére kapja meg a nevet (`data-first-pick` a `<html>`-en), a
+    //! csempe pedig a kattintáskor. Exponenciális lassulás: a mozdulat java az
+    //! első harmadban lezajlik, a vége csak leül a helyére. */
+html[data-first-pick] [data-subject-pill] {
+  view-transition-name: first-pick;
+}
+::view-transition-group(first-pick) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 5;
+}
+/*//* A két kép (a betű a csempén, a pirula felirata) a mozdulat elején cserél
+    //* gazdát, nem a felénél — különben félúton két félig átlátszó felirat
+    //* úszna egymáson. */
+::view-transition-old(first-pick),
+::view-transition-new(first-pick) {
+  animation-duration: 200ms;
+  animation-timing-function: linear;
+  height: 100%;
+  object-fit: fill;
+}
+html[data-first-pick]::view-transition-old(root),
+html[data-first-pick]::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(first-pick),
+  ::view-transition-old(first-pick),
+  ::view-transition-new(first-pick) {
+    animation: none;
+  }
+}
+/*//! ═══════════════════════════════════════════════════════════════════════
+    //! AZ ISKOLA MOST — A VÁLASZTÓ TÁBLÁJA (`first-pick.tsx`)
+    //! ═══════════════════════════════════════════════════════════════════════
+    //! A rács ugyanaz maradt (egy koppintás, teljes nevek), csak műszer lett
+    //! belőle: minden cella elárulja, hol tart most az osztály — vagy a
+    //! tanár, a „Tanárok" fülön.
+    //*
+    //! ÉJSZAKAI INDULÁSI TÁBLA, SZÍNÁTMENET NÉLKÜL (a felhasználó iránya,
+    //! 2026-12-07). Fekete alap, 1 px-es vonalakkal osztott, hézag nélküli
+    //! mátrix, szögletes sarkok. A szín az adaté: a haladás-sávok a tantárgy
+    //! színét viselik, a piros pont a „most", minden más fehér és szürke.
+    //! Nincs ragyogás, nincs színátmenet, nincs árnyék.
+    //*
+    //! EGYETLEN MEGÍRT PILLANAT, A CSENGETÉS: amikor a tábla megérkezik, egy
+    //! óraváltás sok cellát fordít át, vagy fület váltasz, egy halvány keret
+    //! fut végig a mátrixon átlósan, és ahol elhalad, ott a cella átpörög az
+    //! új állapotra. Minden más áll.
+    //! ═══════════════════════════════════════════════════════════════════════ */
+@layer utilities {
+  /*//! A TÁBLA ZÁRT DOBOZ, MINT A `.nav-glass`: témától függetlenül éjszakai.
+      //! Világos témában is fekete, mert a cellák vonalai, a szürkék és a
+      //! tárgyszínek erre a feketére vannak hangolva. Csak a tábla saját
+      //! tokenjei íródnak felül — a kijelölés kékje (`--primary`) a témáé
+      //! marad, hogy a cella ugyanabban a kékben repüljön a pirulába.
+      //! A vonal a fehér 13%-a: halvány, de biztos rács. */
+  .board-scope {
+    --background: oklch(0 0 0);
+    --foreground: oklch(0.9328 0.0025 228.7857);
+    --muted-foreground: oklch(0.5637 0.0078 247.9662);
+    --ring: oklch(0.62 0.133 261.33);
+    --brand: oklch(0.5856 0.228 27.56);
+    --logo-ink: oklch(0.9328 0.0025 228.7857);
+    --rule: oklch(1 0 0 / 0.13);
+    color-scheme: dark;
+  }
+  /*//* A tárgyszín a sötét téma világosabb árnyalatán — feketén ez olvas. */
+  .board-scope .acc-dot {
+    background-color: oklch(
+      calc(0.74 + var(--acc-l, 0)) calc(0.15 * var(--acc-c, 1)) var(--acc-h)
+    );
+  }
+
+  /*//! AZ ÁTPÖRGÉS. A felirat a cella tetejéről billen be — a menetrendi
+      //! kijelzők lapjainak mozdulata, egy lappal. Elmosás nélkül: a `blur`
+      //! animálása 35–90 cellán gyenge telefonon akadozik. A késleltetés a
+      //! cella helye a rácsban (`--wave`). */
+  @keyframes board-flip {
+    from {
+      opacity: 0;
+      transform: perspective(240px) rotateX(-72deg);
+    }
+    55% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .board-flip {
+    transform-origin: 50% 0%;
+    animation: board-flip 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--wave, 0ms)
+      both;
+  }
+
+  /*//! A HALADÁS-SÍK BEFUTÁSA. A sík a saját horgonyán jár (`tt-drain`); ez
+      //! csak egyszer, megérkezéskor húzza ki balról a mostani állásáig —
+      //! éles vágással (`clip-path`), nem áttűnéssel. */
+  @keyframes board-wipe {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  .board-wipe {
+    animation: board-wipe 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--wave, 0ms)
+      both;
+  }
+
+  /*//! A CSENGETÉS: egy 1 px-es keret villan fel a cellán, és lassan
+      //! kialszik. Az előtér színe, félig: nem egy második kiemelőszín, csak
+      //! a vonal egy pillanatra erősebb. A késleltetés az átló mentén nő, így
+      //! a keret végiggördül a rácson. A villanás előtt a keret láthatatlan
+      //! (`both` + 0%). */
+  @keyframes board-ping {
+    0% {
+      opacity: 0;
+    }
+    14% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .board-ping {
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.5);
+    animation: board-ping 950ms cubic-bezier(0.16, 1, 0.3, 1) var(--wave, 0ms)
+      both;
+  }
+
+  /*//! A KÖVETKEZŐ VÁLTÁSOK SORA ÁLL, nem fut. Oldalra görgethető, görgetősáv
+      //! nélkül, és a jobb széle elhalványul — ez jelzi, hogy van még. */
+  .board-next {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+  .board-next::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-flip,
+    .board-wipe,
+    .board-ping {
+      animation: none;
+    }
+    .board-ping {
+      display: none;
+    }
+  }
+}
+
+/*//! A LAP ALJA IS ÉJSZAKA. A tábla `min-h-dvh`, de a rugalmas túlgörgetés
+    //! (iOS) a `<html>` hátterét mutatja — világos témában egy fehér csíkot a
+    //! fekete tábla alatt. Csak amíg a választó LÁTSZIK: akinél a szerver-HTML
+    //! rejtett példánya áll (`data-subject-known`), annál nem. */
+html:not([data-subject-known]):has(main.board-scope) {
+  background-color: oklch(0 0 0);
+  color-scheme: dark;
 }

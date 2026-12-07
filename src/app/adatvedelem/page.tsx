@@ -51,9 +51,12 @@ export default function AdatvedelemPage() {
             szól lentebb.
           </p>
           <p>
-            Ha az órakártya teremjelvényéről megnyitod az iskolatérképet, az
-            útvonalhoz a terem jele kerül a hivatkozásba. A folyékony váltó
-            Térkép hivatkozása célterem nélkül nyitja meg a térképet.
+            Ha az órakártya teremjelvényéről, az óra részletlapjáról vagy a Ma
+            lapról megnyitod az iskolatérképet (map.jedlik.info), az útvonalhoz
+            a célterem jele kerül a hivatkozásba, és ha ismert, annak a teremnek
+            a jele is, ahonnan indulsz (az előző óráé). Rólad semmi más nem
+            kerül bele. A folyékony váltó Térkép hivatkozása célterem nélkül
+            nyitja meg a térképet.
           </p>
         </section>
 
@@ -495,6 +498,18 @@ export default function AdatvedelemPage() {
             a böngésződ közvetlenül a tanári gépről tölti le a helyi hálózaton;
             az a mi szerverünkön soha nem halad át.
           </p>
+          {/*//! A RÁCS NAGYÍTÁSA ESZKÖZHÖZ KÖTÖTT (JDLK-72, `calendar.tsx`
+                //! `ZOOM_KEY`). Képernyőméret-függő, ezért szándékosan NEM megy
+                //! a fiókkal — ha ez valaha megváltozik, ez a mondat hazudik. */}
+          <p>
+            A heti rács nagyítása (amit két ujjal csippentve, Ctrl + görgővel
+            vagy a + / − billentyűvel állítasz) szintén csak ezen az eszközön
+            marad (
+            <span className="font-medium text-foreground">orarend:zoom:v1</span>
+            ): egyetlen szám, az alapnézethez mért arány. Belépve sem kerül a
+            fiókodba — egy másik képernyőn úgysem ugyanaz a jó méret —, és
+            semmilyen szerverre nem küldjük el.
+          </p>
           {/*//! A TANÁR ÁLTAL BEÁLLÍTOTT SOROK NYILVÁNOSAK — ezt a tanárnak
                 //! tudnia kell, mielőtt felteszi (`/api/kozos-kiegeszitok`). */}
           <p>
@@ -518,12 +533,13 @@ export default function AdatvedelemPage() {
             </span>
             ). Ennek egyetlen tartalma az utoljára megnyitott nézet címe (pl.{" "}
             <span className="font-medium text-foreground">/orarend</span>), és
-            egyetlen dolgot csinál: a nyitóoldal ebből tudja, hogy jártál-e már
-            az órarenden, és ha igen, rögtön oda visz, a bemutatkozó nyitólap
-            helyett. Nem tartalmaz azonosítót, nem alkalmas a felismerésedre, és
-            nem használjuk mérésre vagy hirdetésre. A süti legfeljebb 400 napig
-            él, és a böngésző adatainak törlésével megszűnik — utána a
-            nyitóoldal ismét a nyitólapot mutatja.
+            egyetlen dolgot csinál: a nyitóoldal ebből tudja, melyik nézetben
+            jártál legutóbb (Hét, Ma vagy tanári nézet), és rögtön oda visz. Nem
+            tartalmaz azonosítót, nem alkalmas a felismerésedre, és nem
+            használjuk mérésre vagy hirdetésre. A süti legfeljebb 400 napig él,
+            és a böngésző adatainak törlésével megszűnik — utána a nyitóoldal a
+            heti órarendre visz, ahol újra kiválaszthatod az osztályodat vagy a
+            neved.
           </p>
         </section>
 
