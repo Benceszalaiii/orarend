@@ -119,14 +119,14 @@ function ChoiceButton({
 //* Az összevonás GOMBJA — a feloldatlan ütközés két kártyája közti varraton ül.
 export function MergeButton({
   cluster,
-  top,
-  height,
+  center,
   dayName,
   onChoose,
 }: {
   cluster: ConflictCluster;
-  top: number;
-  height: number;
+  //! A SÁV KÖZEPE CSS-HOSSZKÉNT, nem képpontban: a rács léptéke a `--ppm`
+  //! változóban él, és csippentés közben a gomb is a sávjával mozog (JDLK-72).
+  center: string;
   dayName: string;
   onChoose: (clusterKey: string, chosen: string) => void;
 }) {
@@ -143,15 +143,17 @@ export function MergeButton({
           type="button"
           title={label}
           aria-label={label}
-          //! z-30: a kártyák (z-auto) és a "most" vonal (z-10) FÖLÖTT, de a
-          //! ragadó idősáv (z-10) és a fejléc (z-20) rendszerét nem borítja.
+          //! z-[15]: a kártyák (z-auto, a futó óra z-[5]) és a "most" vonal
+          //! (z-10) FÖLÖTT, de a ragadó idősáv (z-20) ALATT. A régi z-30 a
+          //! sávra rajzolt: lapozás és nagyítás közben a gomb az óraszámokat
+          //! takarta, ahogy az oszlopa becsúszott az idősáv alá.
           className={cn(
-            "absolute z-30 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full",
+            "absolute z-[15] flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full",
             "border-2 border-background bg-primary text-primary-foreground shadow-md",
             "transition-transform duration-150 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           )}
-          style={{ top: top + height / 2, left: "50%" }}
+          style={{ top: center, left: "50%" }}
         >
           <Merge className="size-3.5" aria-hidden />
         </button>
@@ -290,14 +292,17 @@ export function MergedBadge({
 export function GhostCard({
   ghost,
   style,
+  heightPx,
   onUndo,
 }: {
   ghost: GhostBlock;
   style: React.CSSProperties;
+  //* A kártya magassága képpontban, ha a `style` CSS-kifejezést hordoz.
+  heightPx?: number;
   onUndo: (identities: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const compact = (style.height as number) < 30;
+  const compact = (heightPx ?? (style.height as number)) < 30;
   //! EGY ÓRA VAGY EGY LESZAVAZOTT SÁV — MÁS A MONDAT. Az „egyik órára sem jársz"
   //! egyetlen elrejtett óránál félrevezető: ott nem volt miből választani, a
   //! diák egyszerűen kivette a saját órarendjéből.
