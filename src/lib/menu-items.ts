@@ -37,6 +37,7 @@ export type MenuItemId =
   | "home"
   | "duty"
   | "rooms"
+  | "map"
   | "roomTimetable"
   | "subjects"
   | "screens"
@@ -125,6 +126,12 @@ export const MENU_ITEMS: readonly MenuItemMeta[] = [
     id: "rooms",
     label: "Teremkereső",
     hint: "Melyik terem üres most",
+    group: "nav",
+  },
+  {
+    id: "map",
+    label: "Térkép",
+    hint: "Az iskola termei és útvonalai",
     group: "nav",
   },
   {

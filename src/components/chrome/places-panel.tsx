@@ -748,6 +748,7 @@ function PlaceRow({
       <Link
         ref={linkRef}
         href={place.href}
+        referrerPolicy={place.id === "map" ? "no-referrer" : undefined}
         data-place-row
         aria-current={current ? "page" : undefined}
         onPointerEnter={(e) =>
@@ -766,7 +767,7 @@ function PlaceRow({
           const cell = cellRef.current?.parentElement;
           if (current) {
             event.preventDefault();
-          } else {
+          } else if (place.href.startsWith("/")) {
             launchFlight(place.id, iconRef.current);
             //! A SOR FOLYADÉKA VISZI ÁT A LAPOT (lásd `pour.ts`). A cél a
             //! cella dobozán, nem a gombén: a váltó folyadéka azt tölti ki.

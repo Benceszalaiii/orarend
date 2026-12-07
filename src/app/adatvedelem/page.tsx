@@ -14,7 +14,7 @@ export default function AdatvedelemPage() {
         Adatvédelmi tájékoztató
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Utolsó frissítés: 2026. november 30.
+        Utolsó frissítés: 2026. december 7.
       </p>
 
       <div className="mt-8 flex flex-col gap-8 text-sm leading-relaxed text-muted-strong">
@@ -49,6 +49,11 @@ export default function AdatvedelemPage() {
             </span>{" "}
             (a beállításaid átvitele másik eszközre). Mindháromról külön szakasz
             szól lentebb.
+          </p>
+          <p>
+            Ha az órakártya teremjelvényéről megnyitod az iskolatérképet, az
+            útvonalhoz a terem jele kerül a hivatkozásba. A folyékony váltó
+            Térkép hivatkozása célterem nélkül nyitja meg a térképet.
           </p>
         </section>
 

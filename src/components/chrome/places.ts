@@ -5,9 +5,11 @@ import {
   DoorOpen,
   House,
   type LucideIcon,
+  Map as MapIcon,
   ShieldCheck,
 } from "lucide-react";
 import type { MenuItemId } from "@/lib/menu-items";
+import { terkepPageLink } from "@/lib/terkep-link";
 
 //! ═══════════════════════════════════════════════════════════════════════════
 //! A HELYEK — AMI NEM NÉZET, DE MINDENHONNAN ELÉRHETŐ
@@ -24,7 +26,14 @@ import type { MenuItemId } from "@/lib/menu-items";
 
 export type PlaceId = Extract<
   MenuItemId,
-  "duty" | "rooms" | "roomTimetable" | "subjects" | "plan" | "screens" | "home"
+  | "duty"
+  | "rooms"
+  | "roomTimetable"
+  | "map"
+  | "subjects"
+  | "plan"
+  | "screens"
+  | "home"
 >;
 
 export type Place = {
@@ -39,6 +48,8 @@ export type Place = {
 
 //* A sorrend a buborék sorrendje: előbb az iskola lapjai, a nyitólap utoljára,
 //* elválasztva — ahhoz nyúlnak a legritkábban.
+const mapHref = terkepPageLink();
+
 export const PLACES: readonly Place[] = [
   {
     id: "duty",
@@ -56,6 +67,18 @@ export const PLACES: readonly Place[] = [
     Icon: DoorOpen,
     hotkey: "k",
   },
+  ...(mapHref
+    ? [
+        {
+          id: "map" as const,
+          href: mapHref,
+          label: "Térkép",
+          hint: "Az iskola termei és útvonalai",
+          Icon: MapIcon,
+          hotkey: "e",
+        },
+      ]
+    : []),
   //! A TEREM HETI RÁCSA (`/terem`) MÁR NEM HELY. A váltóban a „Hét" cella
   //! harmadik szerepe lett (Diák · Tanár · Terem, lásd `pill-nav.tsx`), mert
   //! ugyanaz a rács, csak más alannyal. A `roomTimetable` jel a
@@ -97,7 +120,7 @@ export const PLACES: readonly Place[] = [
 ];
 
 export function placeOf(pathname: string): Place | null {
-  return PLACES.find((p) => p.href === pathname) ?? null;
+  return PLACES.find((p) => p.href.split(/[?#]/, 1)[0] === pathname) ?? null;
 }
 
 //! ─── A REPÜLŐ IKON ────────────────────────────────────────────────────────

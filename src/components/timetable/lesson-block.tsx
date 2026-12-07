@@ -1,8 +1,9 @@
 "use client";
 
-import { MapPin, Sparkles } from "lucide-react";
+import { MapPin, Route, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { accentStyle } from "@/lib/accent";
+import { terkepLink } from "@/lib/terkep-link";
 import { groupLabel, type LessonRun } from "@/lib/timetable-merge";
 import { cn } from "@/lib/utils";
 import { MergedBadge } from "./merge-controls";
@@ -45,29 +46,53 @@ const ACTIVE_TONE = "z-[5] ring-2 ring-brand/45 shadow-sm";
 //! esett ki elsőként. Mostantól a tantárgy mellett áll, saját jelvényen, MINDEN
 //! fokozaton.
 //* Csak a teljes nézeté (`roomFirst`): az /event beágyazott kártyája változatlan.
-function RoomChip({ rooms, compact }: { rooms: string[]; compact: boolean }) {
+function RoomChip({
+  rooms,
+  compact,
+  routeHref,
+}: {
+  rooms: string[];
+  compact: boolean;
+  routeHref?: string | null;
+}) {
   if (rooms.length === 0) return null;
   //! TEREMVÁLTÁS A BLOKKON BELÜL. A dupla óra egy kártya; ha közben termet vált
   //! az osztály, azt eddig SEMMI nem mondta meg — a kártya az első termet írta
   //! ki, a diák meg a másodikban keresett volna. A nyíl és a márkaszínű keret
   //! ezért nem dísz: ez a kártya egyetlen figyelmeztetése.
   const moved = rooms.length > 1;
-  return (
+  const label = rooms.join("→");
+  const className = cn(
+    "shrink-0 rounded-[4px] px-1 py-px font-bold leading-tight tabular-nums",
+    compact ? "text-[10px]" : "text-[11px]",
+    moved
+      ? "border border-brand/55 bg-brand/12 text-foreground"
+      : "bg-foreground/[0.08] text-foreground dark:bg-foreground/15",
+  );
+  return routeHref ? (
+    <a
+      href={routeHref}
+      referrerPolicy="no-referrer"
+      title={`Útvonal ide: ${rooms[0]}`}
+      className={cn(
+        className,
+        "pointer-events-auto inline-flex items-center gap-0.5 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+      )}
+    >
+      <Route className="size-3 shrink-0" aria-hidden />
+      {label}
+      <span className="sr-only"> — Útvonal ide: {rooms[0]}</span>
+    </a>
+  ) : (
     <span
       title={
         moved
           ? `Teremváltás a blokkon belül: ${rooms.join(" → ")}`
           : `Terem: ${rooms[0]}`
       }
-      className={cn(
-        "shrink-0 rounded-[4px] px-1 py-px font-bold leading-tight tabular-nums",
-        compact ? "text-[10px]" : "text-[11px]",
-        moved
-          ? "border border-brand/55 bg-brand/12 text-foreground"
-          : "bg-foreground/[0.08] text-foreground dark:bg-foreground/15",
-      )}
+      className={className}
     >
-      {moved ? rooms.join("→") : rooms[0]}
+      {label}
     </span>
   );
 }
@@ -257,9 +282,8 @@ export function LessonBlock({
       })}
 
       {/*//! A megnyitó gomb a kártya EGÉSZ felületét lefedi, de a DOM-ban külön
-          //! elem: a kártyán belül van egy másik gomb is (az összevonás-jelvény),
-          //! és gomb a gombban érvénytelen. A tartalom ezért `pointer-events-none`,
-          //! a jelvény pedig visszakapcsolja magának. */}
+          //! elem. A tartalom `pointer-events-none`, az összevonás-jelvény
+          //! és a terem útvonallinkje visszakapcsolják maguknak. */}
       {onOpen && (
         <button
           type="button"
@@ -293,7 +317,11 @@ export function LessonBlock({
             <EmbedStatusChip status={embedStatus} compact />
           )}
           {roomFirst && (
-            <RoomChip rooms={roomList} compact={density !== "full"} />
+            <RoomChip
+              rooms={roomList}
+              compact={density !== "full"}
+              routeHref={cancelled ? null : terkepLink({ to: roomList[0] })}
+            />
           )}
           {density === "tight" && (
             <time

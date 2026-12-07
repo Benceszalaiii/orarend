@@ -25,6 +25,11 @@ fekvő lapra is kinyomtatható.
   Testreszabásban visszakapcsolható, és a beállítás szinkronizálódik.
 - **Heti rács.** A suli listájából bármelyik osztály, regisztráció nélkül. Az
   utoljára választott osztály megmarad az eszközön.
+- **Iskolatérkép.** A heti órakártya teremjelvényéről az óra első terméhez
+  kérhetsz útvonalat. A folyékony váltó **Térkép** linkje a teljes iskolatérképet
+  nyitja meg a [map.jedlik.info](https://map.jedlik.info) címen. Telefonon az
+  iránytű menüjében találod. Helyi fejlesztéskor a cím a
+  `NEXT_PUBLIC_TERKEP_URL` változóval írható felül.
 - **Terem** (`/terem`). Egy terem heti rácsa, a váltó Terem szerepéből: mikor, melyik osztály és melyik tanár van benne. Ugyanaz a
   lap, mint az osztályé és a tanáré, a Jedlikinfo `timetable/classrooms`
   listájával és a `timetable/cards` `classroom` szűrőjével; a link megosztható
