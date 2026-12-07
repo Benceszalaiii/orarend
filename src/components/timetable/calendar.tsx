@@ -9,8 +9,10 @@ import {
   ChevronRight,
   CloudOff,
   // ExternalLink, //! a szakmai portál linkjével együtt visszakapcsolni
+  FoldVertical,
   Info,
   Merge,
+  UnfoldVertical,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -103,8 +105,10 @@ import {
   weekEndKey,
   weekLabel,
 } from "./shared";
+import { clampZoom, zoomBounds } from "./time-zoom";
 import { useClockDay, useClockMinute } from "./use-clock";
 import { useMergePreferences } from "./use-merge-preferences";
+import { useTimeZoom } from "./use-time-zoom";
 import {
   focusMorph,
   supportsViewTransition,
@@ -129,6 +133,11 @@ const MIN_PX_PER_MIN = 1.05;
 //! (500 perc × 1,15 ≈ 575 px ≈ 152 mm, a 190 mm-es szedéstükörbe a fejléccel
 //! együtt is belefér.)
 const PRINT_PX_PER_MIN = 1.15;
+//! A NAGYÍTÁS AZ ESZKÖZÉ, NEM A FIÓKÉ (JDLK-72). Az alapléptékhez mért arányt
+//! tároljuk, nem a képpontot: így ugyanaz a „kétszeres" marad fekvő és álló
+//! telefonon, és nem utazik a fiókkal egy egészen más méretű képernyőre.
+//! Csak ezen az eszközön, a `localStorage`-ban — lásd `/adatvedelem`.
+const ZOOM_KEY = "orarend:zoom:v1";
 //* A ragadó idősáv szélessége (px) — a nap-oszlop szélessége ebből számol.
 const GUTTER = 48;
 //! A NAPOSZLOP OLVASHATÓ ALSÓ HATÁRA. Ez alatt a tantárgy neve két betűre
@@ -224,6 +233,18 @@ const WEEK_PREFETCH_TTL = 5 * 60_000;
 //! effekt-változat áll be, ami sosem fut le renderelés közben.
 const useIsoLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+//! ─── A RÁCS EGYETLEN SZÁMBÓL ÉL ─────────────────────────────────────────
+//! Minden, ami időarányos, a keret `--ppm` változójából (px/perc) számol — nem
+//! a React által kiszámolt képpontból. Ettől lehet a csippentés képkockánként
+//! EGYETLEN `setProperty` (lásd `use-time-zoom.ts`): a böngésző újrarendez, a
+//! React közben nem is tud róla.
+//* `len(45)` → „45 perc a mostani léptéken", opcionális képpont-igazítással.
+function len(minutes: number, adjustPx = 0): string {
+  if (!adjustPx) return `calc(${minutes} * var(--ppm) * 1px)`;
+  const sign = adjustPx < 0 ? "-" : "+";
+  return `calc(${minutes} * var(--ppm) * 1px ${sign} ${Math.abs(adjustPx)}px)`;
+}
 
 type Day = TimetableView["days"][number];
 
@@ -1343,6 +1364,9 @@ export function TimetableCalendar({
   const [cols, setCols] = useState(5);
   const [colWidth, setColWidth] = useState<number | null>(null);
   const [fitScale, setFitScale] = useState<number | null>(null);
+  //* A „férjen ki a nap" lépték, az olvashatósági határ NÉLKÜL. A nagyítás ebből
+  //* tudja, van-e még mit kicsinyíteni (fekvő telefon), lásd `zoomBounds`.
+  const [fitRaw, setFitRaw] = useState<number | null>(null);
   //! A KIS VIEWPORT MÉRŐSZALAGJA. A `window.innerHeight` mobilon NEM állandó: a
   //! böngésző címsora görgetéskor be- és kicsúszik, és ezzel ~100 képponttal
   //! változtatja meg. Ha ebből számolnánk a léptéket, a rács MAGASSÁGA MOZOGNA
@@ -1392,6 +1416,7 @@ export function TimetableCalendar({
       const viewport = svhRef.current?.clientHeight || window.innerHeight;
       const room = Math.max(viewport - docTop, 220);
       setFitScale(Math.max(room / span, MIN_PX_PER_MIN));
+      setFitRaw(room / span);
     };
     //* `pending` csak azért a függőségben, mert a betöltés után a keret tényleges
     //* geometriája csak később áll be — ilyenkor újra mértünk.
@@ -1501,11 +1526,73 @@ export function TimetableCalendar({
   const effCols = printing ? 5 : cols;
   //* „Lapozós" mód: nem fér ki a hét, tehát vízszintesen görgethető és tapad.
   const paging = variant === "fullscreen" && !printing && effCols < 5;
-  const pxPerMin = printing
+  //* Az alaplépték: amit a rács nagyítás nélkül használna.
+  const basePpm = printing
     ? PRINT_PX_PER_MIN
     : variant === "fullscreen"
       ? (fitScale ?? FULL_PX_PER_MIN)
       : EMBED_PX_PER_MIN;
+
+  //! ─── AZ IDŐTENGELY NAGYÍTÁSA (JDLK-72) ──────────────────────────────────
+  //! Két ujjal csippentve (érintőpadon csippentve, egérrel Ctrl + görgővel, a
+  //! billentyűzeten a `+`/`-`/`0`-val) a nap megnyúlik vagy összehúzódik, mint
+  //! egy térkép — és a kártyák a nagyítással FOLYAMATOSAN mondanak többet (lásd
+  //! `lesson-block.tsx`). A gesztust a `useTimeZoom` viszi; ide csak az
+  //! elfogadott arány jut vissza.
+  //! Nyomtatásban és beágyazva NINCS: a papír léptéke fix, az iframe magasságát
+  //! pedig a befogadó oldal méri — egy megnyúló rács ott a lapot tologatná.
+  const zoomable = variant === "fullscreen" && !printing;
+  const [zoom, setZoom] = useState(1);
+  const bounds = useMemo(
+    () => zoomBounds(basePpm, fitRaw ?? basePpm),
+    [basePpm, fitRaw],
+  );
+  const pxPerMin = zoomable ? clampZoom(basePpm * zoom, bounds) : basePpm;
+  //* A tárolt arány a festés előtt jön vissza, hogy a rács ne ugorjon egyet.
+  useIsoLayoutEffect(() => {
+    if (variant !== "fullscreen") return;
+    try {
+      const stored = Number(window.localStorage.getItem(ZOOM_KEY));
+      if (Number.isFinite(stored) && stored > 0.2 && stored < 10) {
+        setZoom(stored);
+      }
+    } catch {
+      //* Privát mód / letiltott tároló: marad az alaplépték.
+    }
+  }, [variant]);
+  //* A rács teste: a teteje a nap első perce (a horgony innen mér).
+  const gridRef = useRef<HTMLDivElement>(null);
+  const commitZoom = useCallback(
+    (ppm: number) => {
+      const ratio = ppm / basePpm;
+      //* Az alaplépték nem „beállítás": ott nincs mit megjegyezni.
+      const atFit = Math.abs(ratio - 1) < 0.005;
+      setZoom(atFit ? 1 : ratio);
+      try {
+        if (atFit) window.localStorage.removeItem(ZOOM_KEY);
+        else window.localStorage.setItem(ZOOM_KEY, ratio.toFixed(4));
+      } catch {
+        //* A tároló hibája nem baj: a nagyítás erre a látogatásra megmarad.
+      }
+    },
+    [basePpm],
+  );
+  const timeZoom = useTimeZoom({
+    enabled: zoomable,
+    frameRef,
+    gridRef,
+    ppm: pxPerMin,
+    bounds,
+    reduce: Boolean(reduce),
+    onCommit: commitZoom,
+  });
+  //! A VISSZAÚT MINDIG LÁTSZIK. A nagyított rácsból az „egész nap" egy
+  //! gesztussal is elérhető, de aki nem tudja, hogy csippentett, annak egy
+  //! felirat kell, nem egy rejtett mozdulat.
+  const zoomed = zoomable && Math.abs(pxPerMin / basePpm - 1) > 0.01;
+  //* Álló telefonon és asztalon az alaplépték az egész nap; fekvő telefonon az
+  //* olvashatósági határ, és a nap még lelóg — ott ez csak az „alapméret".
+  const baseIsWholeDay = fitRaw === null || fitRaw >= basePpm - 1e-3;
   //* A nap-oszlop és a fejléc-cellája UGYANEZT a szélességet kapja — a fejléc a
   //* rácson kívül él (lásd lentebb), a két sáv csak így marad egy vonalban.
   //* Szűk eszköztár: ugyanaz a mérés dönt róla, mint az oszlopszámról — egy nap
@@ -1541,11 +1628,14 @@ export function TimetableCalendar({
     ? { width: colWidth ?? undefined, flex: "0 0 auto" }
     : undefined;
 
-  const height = Math.max((dayEnd - dayStart) * pxPerMin, 320);
+  const height = `max(320px, ${len(dayEnd - dayStart)})`;
   const top = useCallback(
-    (m: number) => (m - dayStart) * pxPerMin,
-    [dayStart, pxPerMin],
+    (m: number, adjustPx = 0) => len(m - dayStart, adjustPx),
+    [dayStart],
   );
+  //* Az első óra-negyed (xx:00/15/30/45) távolsága a rács tetejétől, percben —
+  //* a nagyított rács negyedórás vonalai innen indulnak (`.tt-ticks`).
+  const tickOffset = (15 - (dayStart % 15)) % 15;
   //! A RÁCSON KÍVÜLI CSENGETÉSI SOROK. A `periods` a 0. és a 9. órát is
   //! tartalmazza, a rács idő-tartománya viszont a TÉNYLEGES órákból jön. Az
   //! ezen kívül eső óra-vonalak és sorszámok eddig is kirajzolódtak — abszolút
@@ -2649,6 +2739,23 @@ export function TimetableCalendar({
       load(focusWeek);
       return;
     }
+    //! A NAGYÍTÁS BILLENTYŰI (JDLK-72). Ctrl nélkül: a Ctrl + `+` a böngészőé,
+    //! és az is marad (a fenti `ctrlKey` feltétel már kiengedte).
+    if (zoomable && (event.key === "+" || event.key === "=")) {
+      event.preventDefault();
+      timeZoom.zoomBy(1.3);
+      return;
+    }
+    if (zoomable && (event.key === "-" || event.key === "_")) {
+      event.preventDefault();
+      timeZoom.zoomBy(1 / 1.3);
+      return;
+    }
+    if (zoomable && event.key === "0") {
+      event.preventDefault();
+      timeZoom.reset();
+      return;
+    }
     if (event.key >= "1" && event.key <= "5") {
       const index = Number(event.key) - 1;
       if (index < gridDays.length) {
@@ -3138,9 +3245,23 @@ export function TimetableCalendar({
             //! pillanatképe így nézetnyi marad. A rácstartalom több ezer pixel
             //! magas is lehet — arról készíteni pillanatképet hetente kétszer
             //! értelmetlen munka lenne a GPU-nak.
-            style={canMorph ? { viewTransitionName: "tt-grid" } : undefined}
+            style={
+              {
+                "--ppm": pxPerMin,
+                ...(canMorph ? { viewTransitionName: "tt-grid" } : null),
+              } as React.CSSProperties
+            }
+            //* `rest`: a kártyák egész fokozatra kerekítenek; a gesztus alatt
+            //* a `useTimeZoom` `live`-ra állítja (folyamatos átalakulás).
+            data-zoom="rest"
             className={cn(
               "flex flex-col transition-opacity duration-200",
+              //! A KÉT UJJ A RÁCSON A MIÉNK, NEM A BÖNGÉSZŐÉ. A `pinch-zoom`
+              //! hiánya mondja meg neki, hogy a csippentésből ne nagyítsa az
+              //! egész lapot — azt a mi időtengelyünk kapja. A görgetés
+              //! mindkét irányban natív marad. (A fejléc és a lap többi része
+              //! továbbra is a böngésző nagyításáé.)
+              zoomable && "touch-pan-x touch-pan-y",
               //! A GUMISZALAG KÍVÜLRE LÓG, ÉS ANNAK NEM SZABAD LÁTSZANIA. A
               //! héthatáron a rács eltolódik, a szomszéd nap sávja pedig a
               //! kereten KÍVÜLRŐL csúszik be — vágás nélkül mindkettő a lapra
@@ -3203,10 +3324,11 @@ export function TimetableCalendar({
                         //! induljon el — függőlegesen viszont ugyanúgy ő
                         //! görget, a kompozitor szálán, mint eddig.
                         //*
-                        //* A `pinch-zoom` KÜLÖN kell hozzá: a `pan-y` önmagában
-                        //* a nagyítást is elvenné, a rács pedig pont az, amire
-                        //* rá szoktak nagyítani.
-                        "touch-pan-y touch-pinch-zoom",
+                        //! A `pinch-zoom` SZÁNDÉKOSAN NINCS (JDLK-72): a rácson
+                        //! a csippentés az IDŐTENGELYT nyújtja (`useTimeZoom`),
+                        //! nem a lapot. A nagyítás így nem vész el — a kártya
+                        //! betűje is nő vele —, csak értelmet kap.
+                        "touch-pan-y",
                       )
                   : undefined,
               )}
@@ -3264,6 +3386,7 @@ export function TimetableCalendar({
                     //! (Mellékhaszon: a nap-vonal `inset-x-0`-ja is az egész
                     //! héten fut végig, nem csak a látható képernyőn.) */}
                 <div
+                  ref={gridRef}
                   className={cn(
                     "relative flex bg-muted/25",
                     //* Nem lapozós módban a napok `flex-1`-gyel osztoznak a
@@ -3393,6 +3516,19 @@ export function TimetableCalendar({
                           />
                         )}
 
+                        {/*//* Negyedórás vonalak — csak nagyítva jönnek elő. */}
+                        {zoomable && (
+                          <div
+                            className="tt-ticks pointer-events-none absolute inset-0"
+                            style={
+                              {
+                                "--tick-offset": tickOffset,
+                              } as React.CSSProperties
+                            }
+                            aria-hidden
+                          />
+                        )}
+
                         {/*//* Óra-elválasztó vonalak. Rendes napon a gutter
                             //* időcímkéivel egy vonalban; rövidített napon a
                             //* nap saját csengetése szerint — ott a gutterhez
@@ -3424,15 +3560,21 @@ export function TimetableCalendar({
                         {/* Kártyák */}
                         <AnimatePresence initial={false}>
                           {items.map((it) => {
+                            //! A `--dur` A KÁRTYA SAJÁT HOSSZA PERCBEN. Ebből
+                            //! és a `--ppm`-ből számolja a CSS a kártya
+                            //! magasságát — és vele azt is, mennyit mond a
+                            //! kártya (`globals.css`, „A KÁRTYA SŰRŰSÉGE").
+                            const dur = it.endMin - it.startMin;
                             const style = {
-                              top: top(it.startMin) + 1.5,
-                              height: Math.max(
-                                (it.endMin - it.startMin) * pxPerMin - 3,
-                                18,
-                              ),
+                              top: top(it.startMin, 1.5),
+                              height: `max(18px, ${len(dur, -3)})`,
                               width: `calc(${100 / it.lanes}% - 3px)`,
                               left: `calc(${(100 / it.lanes) * it.lane}% + 1px)`,
-                            };
+                              "--dur": dur,
+                            } as React.CSSProperties;
+                            //* A gesztus előtti (elfogadott) magasság — csak a
+                            //* néhány nem folyamatos döntéshez (jelvény mérete).
+                            const heightPx = Math.max(dur * pxPerMin - 3, 18);
                             //! IDŐ-MORFOLÓGIA — csak a MAI oszlopban értelmes:
                             //! máshol a „lefutott" jelentés nem létezik.
                             const onToday =
@@ -3450,6 +3592,7 @@ export function TimetableCalendar({
                                   key={it.key}
                                   event={event}
                                   style={style}
+                                  heightPx={heightPx}
                                   past={past}
                                   active={active}
                                   roomFirst={fullscreen}
@@ -3478,6 +3621,7 @@ export function TimetableCalendar({
                                   key={it.key}
                                   ghost={it.ghost}
                                   style={style}
+                                  heightPx={heightPx}
                                   onUndo={undoByIdentity}
                                 />
                               );
@@ -3547,10 +3691,9 @@ export function TimetableCalendar({
                               key={`${d.dateKey}-${cluster.key}-${cluster.startMin}`}
                               cluster={cluster}
                               dayName={d.name}
-                              top={top(cluster.startMin)}
-                              height={
-                                (cluster.endMin - cluster.startMin) * pxPerMin
-                              }
+                              center={top(
+                                (cluster.startMin + cluster.endMin) / 2,
+                              )}
                               onChoose={choose}
                             />
                           ))}
@@ -3587,6 +3730,34 @@ export function TimetableCalendar({
             </div>
           )}
         </div>
+      )}
+
+      {/*//! VISSZA AZ EGÉSZ NAPRA. Csak nagyított rácson létezik — vezérlő, ami
+          //! csak akkor van, amikor dolga van (a „Mai hét" gomb elve). Alul,
+          //! középen: a lap közepe a kártyáké, a szélek a vezérlőké. */}
+      {zoomed && !focus && (
+        <button
+          type="button"
+          onClick={timeZoom.reset}
+          className={cn(
+            "fixed bottom-[calc(env(safe-area-inset-bottom)+0.875rem)] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-background/90 px-3.5 py-2 text-sm font-medium text-foreground shadow-lg backdrop-blur print:hidden",
+            "transition-[opacity,translate,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-muted starting:translate-y-3 starting:opacity-0 motion-reduce:transition-none",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:py-2.5",
+          )}
+        >
+          {pxPerMin > basePpm ? (
+            <FoldVertical
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+          ) : (
+            <UnfoldVertical
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+          )}
+          {baseIsWholeDay ? "Egész nap" : "Alapméret"}
+        </button>
       )}
 
       {/* Részletlap — a megérintett kártyából morfol ki */}
@@ -3667,6 +3838,19 @@ function LegendMenu() {
         <div className="mt-2 flex flex-col gap-1.5 text-xs text-muted-strong">
           <LegendItems stacked />
         </div>
+        {/*//! A CSIPPENTÉS IS GESZTUS, AMIT KI KELL MONDANI (JDLK-72). Ugyanaz az
+            //! elv, mint a billentyűknél: amiről senki nem tud, az nem funkció.
+            //! Érintésen és egéren más a mozdulat, ezért a mondat is más. */}
+        <p className="mt-2.5 border-t border-border pt-2.5 text-xs text-pretty text-muted-strong">
+          <span className="pointer-fine:hidden">
+            Két ujjal csippentve a nap megnyúlik, és a kártyák egyre többet
+            mondanak.
+          </span>
+          <span className="hidden pointer-fine:inline">
+            Csippents az érintőpadon (vagy Ctrl + görgő): a nap megnyúlik, és a
+            kártyák egyre többet mondanak.
+          </span>
+        </p>
         {/*//! BILLENTYŰ NINCS TELEFONON. A buborék tartalmának több mint fele
             //! négy gyorsbillentyű — érintőképernyőn egyikre sincs mód, viszont
             //! ~110 px-nyi görgetnivalót tesz egy amúgy rövid súgóba. A
@@ -3692,6 +3876,15 @@ function LegendMenu() {
             <Kbd>Esc</Kbd>
           </dt>
           <dd>Részletlap bezárása</dd>
+          <dt className="flex gap-1">
+            <Kbd>+</Kbd>
+            <Kbd>−</Kbd>
+          </dt>
+          <dd>A nap nyújtása / összehúzása</dd>
+          <dt>
+            <Kbd>0</Kbd>
+          </dt>
+          <dd>Vissza az egész napra</dd>
           {/*//! A SÁV GOMBJAINAK IS VAN BILLENTYŰJE, ÉS ITT SEM MARADHAT
               //! KIMONDATLANUL — de tíz sorban felsorolni fölösleges: mindegyik
               //! ott áll a saját buborékában, abban a pillanatban, amikor az
