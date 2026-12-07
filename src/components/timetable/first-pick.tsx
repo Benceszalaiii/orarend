@@ -243,16 +243,26 @@ export function FirstPick({
 
   return (
     <main className="board-scope min-h-dvh bg-background pt-[env(safe-area-inset-top)] text-foreground tabular-nums">
-      <div className="mx-auto flex min-h-dvh w-full max-w-[42rem] flex-col px-3 pb-[max(env(safe-area-inset-bottom),1rem)] sm:px-5 lg:max-w-[56rem]">
+      {/*//! TELEFONON A TÁBLA MAGA A LAP: széltől szélig, oldalsó keret és
+          //! margó nélkül. Egy 375 px-es kijelzőn a 2×12 px-es margó és a két
+          //! keretvonal egy osztálycella szélességének harmadát vitte el —
+          //! épp azt a helyet, ahol a „Klub2 +1" elfért volna. A fej és a
+          //! lábléc a saját 12 px-es beljével áll a tábla fölött és alatt;
+          //! `sm`-től a tábla újra keretes panel a lap közepén.
+          //! A biztonsági sáv (notch, lekerekített sarok) a szélekről a
+          //! tartalom elé kerül, nem a tábla alá. */}
+      <div className="mx-auto flex min-h-dvh w-full max-w-[42rem] flex-col pr-[env(safe-area-inset-right)] pb-[max(env(safe-area-inset-bottom),1rem)] pl-[env(safe-area-inset-left)] sm:px-5 lg:max-w-[56rem]">
         <header
           className={cn(
-            "flex h-12 shrink-0 items-center justify-between gap-4 border-b",
+            "flex h-12 shrink-0 items-stretch justify-between gap-4 border-b px-3 sm:px-0",
             RULE,
           )}
         >
           <Link
             href="/home"
-            className={cn("text-[15px]", FOCUS_RING)}
+            //* A fej teljes magassága a koppintási felület (48 px), nem csak
+            //* a felirat 20 px-e.
+            className={cn("flex items-center text-[15px]", FOCUS_RING)}
             aria-label="Jedlik Info — a nyitólap"
           >
             <BrandLockup />
@@ -260,7 +270,7 @@ export function FirstPick({
           <Link
             href="/home"
             className={cn(
-              "text-[13px] transition-colors duration-150 hover:text-foreground",
+              "flex items-center text-[13px] transition-colors duration-150 hover:text-foreground",
               TEXT_3,
               FOCUS_RING,
             )}
@@ -277,7 +287,10 @@ export function FirstPick({
             Jedlik órarend — válaszd ki az osztályod vagy a neved
           </h1>
 
-          <section aria-label="Az iskola most" className={cn("border", RULE)}>
+          <section
+            aria-label="Az iskola most"
+            className={cn("border-y sm:border", RULE)}
+          >
             <BoardTabs
               tab={tab}
               onTab={setTab}
@@ -376,19 +389,19 @@ export function FirstPick({
 
         <footer
           className={cn(
-            "flex shrink-0 flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t pt-3 text-[12px]",
+            "flex shrink-0 flex-wrap items-center justify-between gap-x-6 border-t px-3 pt-1 text-[12px] sm:px-0",
             TEXT_3,
             RULE,
           )}
         >
-          <p>
+          <p className="py-2">
             Nem hivatalos, magánjellegű projekt. Az adatok a JedlikInfóból
             jönnek.
           </p>
           <Link
             href="/terem"
             className={cn(
-              "transition-colors duration-150 hover:text-foreground",
+              "flex min-h-11 items-center transition-colors duration-150 hover:text-foreground",
               FOCUS_RING,
             )}
           >
@@ -589,9 +602,11 @@ function clockText(sec: number): string {
 //! nappali csengetésig, a csengetések rovátkáival. Világos, ameddig a nap
 //! eltelt, és a piros pont ott, ahol most tart.
 //*
-//! A PONT `transform`-MAL MEGY, NEM `left`-TEL: egy teljes szélességű réteg
-//! lép jobbra a nap hányadával (a `translateX` százaléka a réteg saját
-//! szélessége, vagyis a sávé), és a pont ennek a bal szélén ül.
+//! A PONT `transform`-MAL MEGY, NEM `left`-TEL, és a mértéke a SÁV szélessége
+//! (`cqw`: a sáv egy `@container`). Korábban egy teljes szélességű réteg
+//! lépett jobbra a nap hányadával — csakhogy a réteg maga is kicsúszott a sáv
+//! jobb szélén túl, és telefonon a lap 375 helyett 622 px széles lett: oldalra
+//! görgett és kicsinyített. Most csak a 6 px-es pont mozdul.
 const EASE = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 
 function DayRail({
@@ -609,7 +624,7 @@ function DayRail({
   const inside =
     span !== null && minute !== null && minute >= span.from && minute < span.to;
   return (
-    <div aria-hidden className="relative h-px bg-(--rule)">
+    <div aria-hidden className="@container relative h-px bg-(--rule)">
       {span?.ticks.map((t) => (
         <span
           key={t}
@@ -627,13 +642,11 @@ function DayRail({
       {inside ? (
         <span
           className={cn(
-            "absolute inset-0 z-10 transition-transform duration-[560ms] motion-reduce:transition-none",
+            "absolute top-1/2 left-0 z-10 -mt-[3px] -ml-[3px] size-1.5 rounded-full bg-brand transition-transform duration-[560ms] motion-reduce:transition-none",
             EASE,
           )}
-          style={{ transform: `translateX(${f * 100}%)` }}
-        >
-          <span className="absolute top-1/2 left-0 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand" />
-        </span>
+          style={{ transform: `translateX(${f * 100}cqw)` }}
+        />
       ) : null}
     </div>
   );

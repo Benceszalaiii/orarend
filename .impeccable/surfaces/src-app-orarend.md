@@ -498,6 +498,13 @@ picker instead of `PUBLIC_DEFAULT_CLASS`. Mode: Operate.
   Three text roles, 12/13/15 px. No looping motion: static dot, static
   next-changes row (side-scroll, fading edge); the diagonal bell sweep is the
   one moment.
+- **Phone: the board is the page** (adapt, 2026-12-07). Below `sm` the board
+  runs edge to edge (`border-y`, no side margin), header and footer keep a
+  12 px inset; class cells go from 69 to 74 px at 375. The day-rail dot moves
+  by `cqw` inside an `@container` rail: the old full-width sliding layer
+  overflowed the rail and made the page 622 px wide at 375. Header and footer
+  links are 44–48 px tap targets. Measured at 375 and 320: no horizontal
+  overflow, no truncated class status, one 3-line teacher name clamps.
 - **Role colours are the nav's.** Diák = `bg-primary`, Tanár = `bg-chart-3`,
   same as the pill switch it hands over to.
 - **One authored moment:** the tapped tile view-transitions into the
