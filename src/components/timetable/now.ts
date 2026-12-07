@@ -34,7 +34,9 @@ export type NowState =
       next: AgendaItem | null;
       span: NowSpan;
     }
-  | { phase: "break"; next: AgendaItem; span: NowSpan }
+  //* `previous`: az az óra, ami utoljára véget ért — onnan indulsz a
+  //* következőhöz (a térkép „Útvonal ide" linkje ebből tervez).
+  | { phase: "break"; next: AgendaItem; previous: AgendaItem; span: NowSpan }
   | { phase: "before"; next: AgendaItem; span: NowSpan }
   | { phase: "done"; next: AgendaItem | null; dayEmpty: boolean }
   | { phase: "empty" };
@@ -81,15 +83,19 @@ export function nowState(
   }
 
   if (upcoming) {
-    const lastEnd = day
+    const previous = day
       .filter((it) => it.endMin <= nowMin)
-      .reduce((acc, it) => Math.max(acc, it.endMin), Number.NEGATIVE_INFINITY);
+      .reduce<AgendaItem | null>(
+        (acc, it) => (!acc || it.endMin >= acc.endMin ? it : acc),
+        null,
+      );
 
-    if (lastEnd > Number.NEGATIVE_INFINITY) {
+    if (previous) {
       return {
         phase: "break",
         next: upcoming,
-        span: { fromMin: lastEnd, toMin: upcoming.startMin },
+        previous,
+        span: { fromMin: previous.endMin, toMin: upcoming.startMin },
       };
     }
     return {

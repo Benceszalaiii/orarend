@@ -35,6 +35,12 @@ fekvő lapra is kinyomtatható.
   ütköző kártyák azonosság szerint csoportokba kerülnek, a diák kiválasztja a
   sajátját, és a választás osztályonként megmarad — onnantól a rács az *ő*
   órarendje, nem az osztályé.
+- **Útvonal ide** (beállításhoz kötve). Ha a `NEXT_PUBLIC_TERKEP_URL` meg van
+  adva, az óra részletlapján a terem alatt és a Ma lap nagy blokkjában egy
+  link visz az iskola 3D-s térképére (jedlik-map `/terkep`): `?cel=` a terem,
+  szünetben `?itt=` az előző óra terme, óra közben a következő óráé. A térkép
+  onnan lépésről lépésre, emeletek között is vezet. Beállítás nélkül a link
+  nem jelenik meg; az URL-be csak a terem jele kerül.
 - **Most sáv.** Aktuális óra, szünet vagy *Mára vége*, visszaszámlálóval a
   következő váltásig.
 - **Értesítések.** 10 perccel az óra kezdése előtt, és ha megváltozik az órarend.
@@ -168,6 +174,10 @@ bun dev
 
 Nyisd meg: [http://localhost:3000](http://localhost:3000). A `/` átirányít az
 `/orarend` útvonalra.
+
+Opcionális, nem titkos beállítás: `NEXT_PUBLIC_TERKEP_URL` — a térkép lapjának
+címe (pl. a helyben futó jedlik-map `http://localhost:3020/terkep`). Vele jelenik
+meg az „Útvonal ide" link (lásd *Mit tud*); nélküle nincs.
 
 ### Parancsok
 
