@@ -25,6 +25,12 @@ fekvő lapra is kinyomtatható.
   Testreszabásban visszakapcsolható, és a beállítás szinkronizálódik.
 - **Heti rács.** A suli listájából bármelyik osztály, regisztráció nélkül. Az
   utoljára választott osztály megmarad az eszközön.
+- **Nagyítható nap.** Két ujjal csippentve (érintőpadon csippentve, egérrel
+  Ctrl + görgővel, billentyűvel `+` / `−` / `0`) a rács időtengelye megnyúlik,
+  mint egy térkép, és az ujjak alatti perc a helyén marad. A kártyák nagyítva
+  egyre többet mondanak: teljes tárgy- és tanárnév, csoport, időtartam,
+  feliratos szünetek. Elengedve a lépték rugóval áll be; az „Egész nap" gomb
+  visszahoz. A nagyítás csak az eszközön marad.
 - **Terem** (`/terem`). Egy terem heti rácsa, a váltó Terem szerepéből: mikor, melyik osztály és melyik tanár van benne. Ugyanaz a
   lap, mint az osztályé és a tanáré, a Jedlikinfo `timetable/classrooms`
   listájával és a `timetable/cards` `classroom` szűrőjével; a link megosztható

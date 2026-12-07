@@ -14,7 +14,7 @@ export default function AdatvedelemPage() {
         Adatvédelmi tájékoztató
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Utolsó frissítés: 2026. november 30.
+        Utolsó frissítés: 2026. december 7.
       </p>
 
       <div className="mt-8 flex flex-col gap-8 text-sm leading-relaxed text-muted-strong">
@@ -489,6 +489,20 @@ export default function AdatvedelemPage() {
             feltöltjük a fiókodba, és a készülékről töröljük. A kivetített képet
             a böngésződ közvetlenül a tanári gépről tölti le a helyi hálózaton;
             az a mi szerverünkön soha nem halad át.
+          </p>
+          {/*//! A RÁCS NAGYÍTÁSA ESZKÖZHÖZ KÖTÖTT (JDLK-72, `calendar.tsx`
+                //! `ZOOM_KEY`). Képernyőméret-függő, ezért szándékosan NEM megy
+                //! a fiókkal — ha ez valaha megváltozik, ez a mondat hazudik. */}
+          <p>
+            A heti rács nagyítása (amit két ujjal csippentve, Ctrl + görgővel
+            vagy a + / − billentyűvel állítasz) szintén csak ezen az eszközön
+            marad (
+            <span className="font-medium text-foreground">
+              orarend:zoom:v1
+            </span>
+            ): egyetlen szám, az alapnézethez mért arány. Belépve sem kerül a
+            fiókodba — egy másik képernyőn úgysem ugyanaz a jó méret —, és
+            semmilyen szerverre nem küldjük el.
           </p>
           {/*//! A TANÁR ÁLTAL BEÁLLÍTOTT SOROK NYILVÁNOSAK — ezt a tanárnak
                 //! tudnia kell, mielőtt felteszi (`/api/kozos-kiegeszitok`). */}
