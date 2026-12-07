@@ -5,7 +5,10 @@ import {
   isIpv4Literal,
   type LessonExtras,
   linkDisplayName,
+  linkService,
+  linkShortName,
   linksFor,
+  meetFirst,
   parseScreenAddress,
   SCREENTASK_DEFAULT_PORT,
   sanitizeLinkLabel,
@@ -90,6 +93,63 @@ describe("linkDisplayName", () => {
     expect(linkDisplayName({ url: "https://a.b/", label: "Kurzus" })).toBe(
       "Kurzus",
     );
+  });
+});
+
+describe("linkService és linkShortName (a részletlap jelvényei)", () => {
+  test("a Meet-linket felismeri, a rövid g.co címmel együtt", () => {
+    expect(linkService("https://meet.google.com/abc-defg-hij")).toBe("meet");
+    expect(linkService("https://g.co/meet/abc-defg-hij")).toBe("meet");
+    expect(linkService("https://g.co/kgs/xyz")).toBeNull();
+    expect(
+      linkShortName({
+        url: "https://meet.google.com/abc-defg-hij",
+        label: null,
+      }),
+    ).toBe("Meet");
+  });
+
+  test("az iskolai szolgáltatások nevet kapnak, nem hosszú címet", () => {
+    expect(
+      linkShortName({
+        url: "https://classroom.google.com/c/NjQ4MjE5NzU0",
+        label: null,
+      }),
+    ).toBe("Classroom");
+    expect(
+      linkShortName({
+        url: "https://docs.google.com/spreadsheets/d/1x/edit",
+        label: null,
+      }),
+    ).toBe("Táblázat");
+    expect(linkService("https://teams.microsoft.com/l/team/19%3a")).toBe(
+      "teams",
+    );
+    expect(linkService("https://forms.gle/abc")).toBe("forms");
+  });
+
+  test("a saját felirat nyer, ismeretlen helyen a tartomány marad", () => {
+    expect(
+      linkShortName({ url: "https://meet.google.com/x", label: "Hétfői óra" }),
+    ).toBe("Hétfői óra");
+    expect(
+      linkShortName({ url: "https://www.example.com/a/b", label: null }),
+    ).toBe("example.com");
+    //! Hasonló, de nem Google-tartomány: nem kaphat Meet-jelvényt.
+    expect(linkService("https://meet.google.com.example.org/x")).toBeNull();
+  });
+
+  test("a Meet kerül előre, a többi sorrendje marad", () => {
+    const links = [
+      { url: "https://a.example/" },
+      { url: "https://meet.google.com/x" },
+      { url: "https://b.example/" },
+    ];
+    expect(meetFirst(links).map((l) => l.url)).toEqual([
+      "https://meet.google.com/x",
+      "https://a.example/",
+      "https://b.example/",
+    ]);
   });
 });
 

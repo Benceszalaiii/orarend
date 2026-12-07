@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { roomParts, terkepLink } from "./terkep-link";
+import { previousRoomBefore, roomParts, terkepLink } from "./terkep-link";
 
 const BASE = "https://terkep.example/terkep";
 
@@ -54,5 +54,25 @@ describe("terkepLink", () => {
   test("roomParts", () => {
     expect(roomParts(" 102 ·  · 303 ")).toEqual(["102", "303"]);
     expect(roomParts(undefined)).toEqual([]);
+  });
+});
+
+describe("previousRoomBefore", () => {
+  const runs = [
+    { startMin: 480, endMin: 525, rooms: ["102"] },
+    { startMin: 535, endMin: 625, rooms: ["102", "303"] },
+    { startMin: 635, endMin: 680, rooms: [""] },
+    { startMin: 750, endMin: 795, rooms: ["25"] },
+  ];
+
+  test("az előtte utoljára véget érő óra utolsó terme", () => {
+    //* Teremváltós blokk után ott vagy, ahol a blokk VÉGET ért.
+    expect(previousRoomBefore(runs, 750)).toBe("303");
+    expect(previousRoomBefore(runs, 535)).toBe("102");
+  });
+
+  test("a nap első óráján nincs honnan indulni", () => {
+    expect(previousRoomBefore(runs, 480)).toBeNull();
+    expect(previousRoomBefore([], 600)).toBeNull();
   });
 });
