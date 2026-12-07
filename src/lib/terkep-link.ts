@@ -42,3 +42,25 @@ export function terkepLink(
     params.set("itt", start);
   return `${page}${page.includes("?") ? "&" : "?"}${params.toString()}`;
 }
+
+/**
+ * Ahonnan egy óra előtt indulsz: ugyanazon a napon az utolsó előtte véget érő
+ * óra (utolsó) terme, vagy `null`, ha előtte nincs terem (a nap első órája —
+ * ilyenkor a térkép a főbejárattól tervez).
+ */
+//! A RÉSZLETLAP NEM TUDJA, HOL VAGY MOST, csak azt, hol LESZEL. A heti rácsból
+//! bármelyik nap bármelyik óráját meg lehet nyitni, ezért nem a jelen pillanat,
+//! hanem az adott NAP sorrendje dönt: az előző óra terméből jössz.
+export function previousRoomBefore(
+  runs: readonly { startMin: number; endMin: number; rooms: string[] }[],
+  startMin: number,
+): string | null {
+  let best: { endMin: number; room: string } | null = null;
+  for (const run of runs) {
+    if (run.endMin > startMin) continue;
+    const room = run.rooms.filter(Boolean).at(-1);
+    if (!room) continue;
+    if (!best || run.endMin > best.endMin) best = { endMin: run.endMin, room };
+  }
+  return best?.room ?? null;
+}

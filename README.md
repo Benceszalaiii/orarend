@@ -62,9 +62,20 @@ fekvő lapra is kinyomtatható.
 - **Útvonal ide** (beállításhoz kötve). Ha a `NEXT_PUBLIC_TERKEP_URL` meg van
   adva, az óra részletlapján a terem alatt és a Ma lap nagy blokkjában egy
   link visz az iskola 3D-s térképére (jedlik-map `/terkep`): `?cel=` a terem,
-  szünetben `?itt=` az előző óra terme, óra közben a következő óráé. A térkép
+  szünetben `?itt=` az előző óra terme, óra közben a következő óráé. A
+  részletlapon `?itt=` a nap előző órájának terme (a link ki is írja:
+  „indulás: 25"); a nap első óráján nincs, ott a főbejárattól tervez. A térkép
   onnan lépésről lépésre, emeletek között is vezet. Beállítás nélkül a link
   nem jelenik meg; az URL-be csak a terem jele kerül.
+- **Linkek, Meet és kivetítés az óra mellett.** Az óra részletlapján egy sor
+  kis jelvény: minden mentett link, a terem kivetítője és a tanár élő
+  képernyőmegosztása (piros pötty) egy koppintással nyílik. A Google Meet-,
+  Classroom-, Teams- és Drive-linkeket a címükből felismeri, és rövid névvel,
+  saját ikonnal mutatja (a Meet kerül előre); a mentett cím nem változik. Az
+  üres fajta egy halk „+ Link" / „+ Kivetítés" jelvény, ami koppintásra
+  kinyitja az űrlapot; a ceruza a szerkesztést és a törlést nyitja ki. A
+  linkek a tanár + tárgy, a kivetítő címe a terem szerint mentődik, belépés
+  nélkül csak az eszközön (`orarend:lesson-extras:v1`).
 - **Most sáv.** Aktuális óra, szünet vagy *Mára vége*, visszaszámlálóval a
   következő váltásig.
 - **Értesítések.** 10 perccel az óra kezdése előtt, és ha megváltozik az órarend.
@@ -103,7 +114,7 @@ fekvő lapra is kinyomtatható.
   saját lapon, ugyanarról a wifiről: a böngésző közvetlenül a tanári gépről
   tölti le, a szerverünk nem látja. A terem címét egy tanár egyszer beállítja,
   onnantól a link (akár QR-kódként az ajtón) mindenkinek működik. Az óra
-  részletlapjának „Kivetítés megnyitása" gombja is erre a lapra visz
+  részletlapjának „Kivetítés" jelvénye is erre a lapra visz
   (`?tanar=<jel>`, hogy a diák saját, tartalék címe is meglegyen), a vissza gomb
   pedig az órarendre. Ahol a böngésző nem engedi a lapba ágyazott képet
   (Safari, Firefox, `.local` név), a ScreenTask saját oldala nyílik új lapon.
