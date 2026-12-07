@@ -885,9 +885,9 @@
   /*//! ─── A TANTÁRGY ÁTÚSZÁSA (`/tantargyak`) ─────────────────────────────
       //! A listasor pöttye és neve EGY mozdulattal válik a részlet címévé —
       //! a szem követi, amire koppintott, és nem kell újra megkeresnie a
-      //! lapon. A nevek csak az átmenet idejére kerülnek fel
-      //! (`subject-morph.ts`); a kijelölés csíkja (`subj-select`) állandó,
-      //! mert egyszerre mindig csak egy sor viseli.
+      //! lapon. Minden név csak az átmenet idejére kerül fel
+      //! (`subject-morph.ts`): a pötty, a név, a kijelölés gyűrűje
+      //! (`subj-select`) és tárgyváltáskor a távozó részlet (`subj-leave`).
       //*
       //* Exponenciális lassulás: a mozdulat nagy része az első harmadban
       //* lezajlik, a vége csak leül. */
@@ -900,6 +900,23 @@
   ::view-transition-group(subj-select) {
     animation-duration: 340ms;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /*//! A RÉGI RÉSZLET GYORSAN ELLÉP, mielőtt az új név leér. A gyökér 220 ms-os
+      //! áttűnésében a régi cím félig látszana még, amikor az új pont a helyére
+      //! érkezik — két cím egymáson. Így a hely kiürül, és csak a koppintott
+      //! név ül be; az új kártyák 60 ms-tól emelkednek (`subj-rise`).
+      //*
+      //! LASSULÓ GÖRBE, NEM GYORSULÓ. A név a 460 ms-os útja javát az első
+      //! 100 ms-ban megteszi; gyorsuló kilépésnél a régi cím 90 ms-nál még
+      //! félig látszott (mérve). Így 40 ms-nál már csak 40%, 90 ms-nál eltűnt. */
+  @keyframes subj-leave {
+    to {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  ::view-transition-old(subj-leave) {
+    animation: subj-leave 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   ::view-transition-old(root),
   ::view-transition-new(root) {
