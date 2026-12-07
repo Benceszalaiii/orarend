@@ -23,6 +23,24 @@ fekvő lapra is kinyomtatható.
   évfolyam-sorokban, a tanárok betű, a termek emelet szerint. A buborék
   sarkában a „Hagyományos lista" visszahozza a böngésző saját listáját; a
   Testreszabásban visszakapcsolható, és a beállítás szinkronizálódik.
+- **Egyenesen az órarendre.** A `jedlik.info` nem a nyitólapot mutatja, hanem
+  rögtön az órarendet: aki már járt itt, oda kerül, ahol legutóbb volt (Hét,
+  Ma vagy tanári nézet), mindenki más az `/orarend`-re. A bemutatkozó
+  nyitólap a `/home`-on van.
+- **Kié az órarend?** Első megnyitáskor — amíg ezen a gépen még nem
+  választottál osztályt — az `/orarend` nem egy idegen osztály hetét mutatja,
+  hanem egy táblát két füllel. Az **Osztályok** fülön minden osztály egy
+  kattintásra, egyforma cellákban, sor = évfolyam, oszlop = A–E, minden cellán
+  a teljes név („10B"); alatta ugyanabban az öt oszlopban a többi csoport
+  (9KNY, 13KE, Nagyinet…). A **Tanárok** fülön ugyanez a tábla a tanárokkal,
+  ábécérendben, a kezdőbetűkkel a cellák sarkában. Minden cella elárulja, hol
+  tart most a gazdája: milyen óra fut, melyik teremben (a tanárnál melyik
+  osztállyal), mennyi van még belőle, vagy mi jön utána. Ez egy félóránként
+  frissülő pillanatkép (`/api/most`, a teremkereső teremsepréséből), a „most"-ot
+  a készülék órája számolja. A választott osztály a rács tetején álló pirulává
+  alakul, így látszik, hol lehet később váltani. A listák a szerveren
+  készülnek (óránként frissülnek), ezért JavaScript nélkül és a keresőnek is
+  működik.
 - **Heti rács.** A suli listájából bármelyik osztály, regisztráció nélkül. Az
   utoljára választott osztály megmarad az eszközön.
 - **Terem** (`/terem`). Egy terem heti rácsa, a váltó Terem szerepéből: mikor, melyik osztály és melyik tanár van benne. Ugyanaz a
@@ -445,8 +463,8 @@ Magyarul a pont pont, a pontos pedig az, aki időben ott van.
 ```
 src/
   app/
-    home/          nyitóoldal
-    orarend/       heti rács (alapértelmezett útvonal)
+    home/          nyitólap (a `/` már nem ezt mutatja, hanem továbbküld)
+    orarend/       heti rács (ide visz a `/`); első megnyitáskor a választó
     ma/            a mai nap egy képernyőn
     tanari/        tanári heti nézet
     terem/         egy terem heti nézete

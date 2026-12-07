@@ -8,9 +8,11 @@ web
 
 ## Users
 
-Jedlik students looking up their own class timetable, without logging in. The
-default class in code is `13C` — a dual-training (duális) class — and the dual
-cycle logic is first-class, so at least part of the audience alternates between
+Jedlik students looking up their own class timetable, without logging in.
+`13C` — a dual-training (duális) class — is the public default for surfaces that
+must show *some* class (embed, glance); `/orarend` itself no longer guesses: a
+visitor with no remembered class gets the "Kié az órarend?" picker (JDLK-68).
+The dual cycle logic is first-class, so at least part of the audience alternates between
 school weeks and workplace weeks.
 
 Two distinct situations, both confirmed by what the code already optimizes for:
@@ -114,7 +116,9 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
   like a mark issued by the school.
 - One geometry source, `src/lib/brand-mark.ts`; every icon is regenerated from
   it with `bun run brand:icons`.
-- Existing routes: `/orarend` (week grid, default), `/ma` (today's view),
+- Existing routes: `/` (not a page: redirects to the last view, else to
+  `/orarend`, JDLK-68), `/home` (the landing page), `/orarend` (week grid,
+  default; a server-rendered class/teacher picker on first visit), `/ma` (today's view),
   `/utemterv` (JDLK-56: the school year, Apple-Calendar style — twelve
   month grids that zoom into a month view with vertical scrolling that snaps
   to a full month; breaks as continuous bands in season colours with animated weather (leaves, snow, sun), school

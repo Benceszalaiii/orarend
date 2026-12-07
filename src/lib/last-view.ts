@@ -5,8 +5,8 @@
 //! „Progresszív mód" ugyanarra az adatra néz, csak más kérdésre válaszol. Ezért
 //! a nyitóoldal nem dönthet a diák helyett — oda visz vissza, ahol legutóbb
 //! járt. Amíg nincs ilyen emlék (első nyitás, privát mód, törölt tárhely), a
-//! `/`-en a NYITÓLAP marad: aki még sosem járt itt, annak előbb a lap szól
-//! magáról (lásd `app/page.tsx`).
+//! `/` az `/orarend`-re visz (`DEFAULT_VIEW`), ahol az első megnyitás
+//! választója kérdezi meg, kié az órarend (JDLK-68, `proxy.ts`).
 //*
 //! AZ EMLÉK KÉT HELYEN ÁLL, ÉS EZ NEM MÁSOLÁS, HANEM KÉT KÜLÖNBÖZŐ MUNKA:
 //*
@@ -15,8 +15,8 @@
 //!   (`prefs-local.ts`, `prefs-shared.ts`). A szerver ezt SOHA nem látja.
 //! - süti (`v2`): ugyanaz az egy adat, de olyan alakban, amit a szerver is
 //!   olvas. Enélkül a `/` nem tudná még a kirajzolás ELŐTT eldönteni, hogy
-//!   nyitólapot mutasson vagy továbbküldjön — a döntés a böngészőbe csúszna,
-//!   és a régi villanó átirányítás jönne vissza (`proxy.ts`).
+//!   hova küldjön tovább — a döntés a böngészőbe csúszna, és a régi villanó
+//!   átirányítás jönne vissza (`proxy.ts`).
 //*
 //! MIÉRT `v2`, ÉS MIÉRT NEM OLVASSUK A RÉGIT? Mert a régi jelölő MÁS KÉRDÉSRE
 //! válaszolt: „melyik nézetben járt utoljára" — abból nem következik, hogy
@@ -81,14 +81,14 @@ function writeLastViewCookie(route: ViewRoute): void {
     // biome-ignore lint/suspicious/noDocumentCookie: lásd fentebb — a Cookie Store API itt nem elérhető mindenhol.
     document.cookie = `${LAST_VIEW_COOKIE}=${route}; Path=/; Max-Age=${LAST_VIEW_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
   } catch {
-    /* privát mód vagy letiltott sütik — ilyenkor a `/` a nyitólap marad */
+    /* privát mód vagy letiltott sütik — ilyenkor a `/` az `/orarend`-re visz */
   }
 }
 
 export function saveLastView(route: ViewRoute): void {
   //! A SÜTI ELŐSZÖR. A `localStorage` privát módban DOBHAT — ha az írás
-  //! sorrendje fordított lenne, egy kivétel elvinné a sütit is, és a diák
-  //! minden megnyitáskor újra a nyitólapon kötne ki.
+  //! sorrendje fordított lenne, egy kivétel elvinné a sütit is, és aki a
+  //! `/ma`-t szokta meg, minden megnyitáskor a heti rácson kötne ki.
   writeLastViewCookie(route);
   try {
     window.localStorage.setItem(LAST_VIEW_STORAGE_KEY, route);

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { isBlockedAiRequest } from "@/lib/ai-bots";
-import { isViewRoute, LAST_VIEW_COOKIE } from "@/lib/last-view";
+import { DEFAULT_VIEW, isViewRoute, LAST_VIEW_COOKIE } from "@/lib/last-view";
 
 //! ─── AZ AI-ROBOTOK KAPUJA ──────────────────────────────────────────────────
 //! A `robots.txt` KÉR, ez a néhány sor BETARTAT. A kettő ugyanabból a
@@ -74,24 +74,29 @@ function jedlikGate(request: NextRequest): NextResponse {
 }
 
 //! ─── A GYÖKÉR KAPUJA ───────────────────────────────────────────────────────
-//! Egyetlen kérdést tesz fel, a lap kirajzolása ELŐTT: járt-e már ez a
-//! böngésző valamelyik nézetben?
+//! A `/` NEM LAP, HANEM ÚT (JDLK-68). Mindenkit továbbküld, a lap kirajzolása
+//! ELŐTT:
 //*
-//! - NEM (nincs süti, robot, első látogatás): nem szólunk bele. A `/` a
-//!   nyitólapot szolgálja ki, statikusan, átirányítás nélkül — a kereső
-//!   pontosan azt a lapot indexeli, ami a címen áll.
-//! - IGEN: 307-tel megy tovább oda, ahol legutóbb járt. Aki az órarendjét
-//!   akarja megnézni két óra között, annak a nyitólap ÚTBAN VAN.
+//! - aki már járt valamelyik nézetben (süti), oda, ahol legutóbb járt;
+//! - mindenki mást az `/orarend`-re. Aki ott még nem választott osztályt, az
+//!   a „Kié az órarend?" választót kapja (`app/orarend/orarend-client.tsx`).
 //*
-//! MIÉRT ITT, ÉS NEM A LAPBAN? Mert a `cookies()` olvasása a `/`-t
-//! kérésenként újrarajzolttá tenné — pedig a nyitólapon nincs semmi, ami
-//! látogatónként változna. Így a lap statikus marad, és a süti tulajdonosa a
-//! HTML letöltése előtt fordul el.
+//! MIÉRT NEM A NYITÓLAP. Régen a süti nélküli látogató (első megnyitás, egy
+//! iskolai gép, egy privát ablak) a bemutatkozó lapot kapta, és még egy
+//! gombot kellett nyomnia, mire az óráit látta. Aki a jedlik.info-t beírja,
+//! az az órarendjét akarja, nem a termék leírását. A nyitólap a `/home`-on
+//! él tovább, a választó lapjáról és a váltóból is elérhető.
 //*
-//! MIÉRT 307 ÉS NEM 301? Mert ez az átirányítás SZEMÉLYES: a következő
-//! látogató (vagy ugyanő, törölt sütivel) a nyitólapot kapja. Egy állandó
-//! átirányítást a böngésző és a kereső is elraktározna, és a nyitólap
-//! elérhetetlenné válna.
+//! A KERESŐ UGYANAZT KAPJA, MINT AZ EMBER: egy átirányítást az `/orarend`-re,
+//! ahol a választó a szerveren kirajzolt osztály- és tanárlistával áll. Nem
+//! szolgálunk ki mást a robotnak, mint a látogatónak.
+//*
+//! MIÉRT ITT, ÉS NEM A LAPBAN? Mert a süti olvasása a `/`-t kérésenként
+//! újrarajzolttá tenné, és a döntés úgyis a HTML letöltése előtt kell.
+//*
+//! MIÉRT 307 ÉS NEM 301? Mert ez az átirányítás SZEMÉLYES: a süti szerint
+//! máshova visz. Egy állandó átirányítást a böngésző elraktározna, és aki
+//! később a `/ma`-t szokta meg, azt is örökre az `/orarend`-re küldené.
 export function proxy(request: NextRequest) {
   if (
     isBlockedAiRequest(
@@ -106,18 +111,20 @@ export function proxy(request: NextRequest) {
     return jedlikGate(request);
   }
 
-  //! A TÖBBI ÚTVONALON NINCS MÁS DOLGUNK. A süti-kapu csak a gyökérre szól; a
+  //! A TÖBBI ÚTVONALON NINCS MÁS DOLGUNK. A gyökér kapuja csak a `/`-re szól; a
   //! matcher azért tágabb nála, mert a robotszűrőnek az EGÉSZ lapot kell
   //! őriznie, nem egyetlen címet.
   if (request.nextUrl.pathname !== "/") return NextResponse.next();
 
   const lastView = request.cookies.get(LAST_VIEW_COOKIE)?.value;
-  if (!isViewRoute(lastView)) return NextResponse.next();
+  const target = request.nextUrl.clone();
+  target.pathname = isViewRoute(lastView) ? lastView : DEFAULT_VIEW;
+  //* A lekérdezés marad: a `/?class=10A` link a `/orarend?class=10A`-ra visz.
 
-  const response = NextResponse.redirect(new URL(lastView, request.url));
-  //! EZT A VÁLASZT SENKI NE TEGYE EL. Süti nélkül ugyanez a cím a nyitólapot
-  //! adja; egy eltárolt átirányítás a köztes gyorsítótárban minden látogatót
-  //! az `/orarend`-re küldene.
+  const response = NextResponse.redirect(target);
+  //! EZT A VÁLASZT SENKI NE TEGYE EL. A cél a sütin múlik; egy eltárolt
+  //! átirányítás a köztes gyorsítótárban az egyik látogató `/ma`-ját a
+  //! következőnek is kiadná.
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
