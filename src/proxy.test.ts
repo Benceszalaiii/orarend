@@ -61,7 +61,7 @@ describe("proxy", () => {
     }
   });
 
-  test("a nyitólap a legutóbbi nézetre visz, gyorsítótár nélkül", () => {
+  test("a `/` a legutóbbi nézetre visz, gyorsítótár nélkül", () => {
     const res = proxy(
       request("/", { ua: BROWSER, cookie: `${LAST_VIEW_COOKIE}=/ma` }),
     );
@@ -70,16 +70,27 @@ describe("proxy", () => {
     expect(res.headers.get("cache-control")).toBe("private, no-store");
   });
 
-  test("süti nélkül vagy ismeretlen nézettel a nyitólap marad", () => {
+  //! JDLK-68: SÜTI NÉLKÜL SINCS NYITÓLAP. Az első látogató is az órarendre
+  //! megy, ahol a választó fogadja — az ismeretlen vagy idegen címet tartalmazó
+  //! süti pedig nem vihet máshova, csak oda.
+  test("süti nélkül vagy ismeretlen nézettel az `/orarend`-re visz", () => {
     for (const cookie of [
       undefined,
       `${LAST_VIEW_COOKIE}=/admin`,
       `${LAST_VIEW_COOKIE}=https://evil.test`,
     ]) {
       const res = proxy(request("/", { ua: BROWSER, cookie }));
-      expect(res.headers.get("location")).toBeNull();
-      expect(res.headers.get("x-middleware-next")).toBe("1");
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe("https://orarend.test/orarend");
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
     }
+  });
+
+  test("a `/` a lekérdezést is továbbviszi", () => {
+    const res = proxy(request("/?class=10A", { ua: BROWSER }));
+    expect(res.headers.get("location")).toBe(
+      "https://orarend.test/orarend?class=10A",
+    );
   });
 
   test("más úton a süti nem irányít át", () => {

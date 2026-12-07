@@ -527,12 +527,13 @@ export default function AdatvedelemPage() {
             </span>
             ). Ennek egyetlen tartalma az utoljára megnyitott nézet címe (pl.{" "}
             <span className="font-medium text-foreground">/orarend</span>), és
-            egyetlen dolgot csinál: a nyitóoldal ebből tudja, hogy jártál-e már
-            az órarenden, és ha igen, rögtön oda visz, a bemutatkozó nyitólap
-            helyett. Nem tartalmaz azonosítót, nem alkalmas a felismerésedre, és
-            nem használjuk mérésre vagy hirdetésre. A süti legfeljebb 400 napig
-            él, és a böngésző adatainak törlésével megszűnik — utána a
-            nyitóoldal ismét a nyitólapot mutatja.
+            egyetlen dolgot csinál: a nyitóoldal ebből tudja, melyik nézetben
+            jártál legutóbb (Hét, Ma vagy tanári nézet), és rögtön oda visz. Nem
+            tartalmaz azonosítót, nem alkalmas a felismerésedre, és nem
+            használjuk mérésre vagy hirdetésre. A süti legfeljebb 400 napig él,
+            és a böngésző adatainak törlésével megszűnik — utána a nyitóoldal a
+            heti órarendre visz, ahol újra kiválaszthatod az osztályodat vagy a
+            neved.
           </p>
         </section>
 

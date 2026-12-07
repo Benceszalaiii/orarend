@@ -1777,3 +1777,186 @@
     }
   }
 }
+
+/*//! ─── AZ ELSŐ MEGNYITÁS KAPUJA (`/orarend`, JDLK-68) ──────────────────────
+    //! A szerver a választót ÉS a betöltőt is kiírja, mert nem tudja, van-e a
+    //! készüléken osztály. A soron belüli szkript (`orarend-client.tsx`) még a
+    //! festés előtt felteszi a `data-subject-known` jelölőt, és ez a két sor
+    //! dönt: aki már választott, az a választót egy képkockára sem látja.
+    //*
+    //! RÉTEGEN KÍVÜL, SZÁNDÉKOSAN: a betöltő `flex` osztálya a `utilities`
+    //! rétegben ül, és egy rétegbe nem sorolt szabály azt specificitástól
+    //! függetlenül veri. */
+html[data-subject-known] [data-first-pick],
+html:not([data-subject-known]) [data-first-wait] {
+  display: none;
+}
+
+/*//! ─── A CSEMPE A PIRULÁBA REPÜL ──────────────────────────────────────────
+    //! A választott osztály csempéje a rács tetején álló pirulává alakul — így
+    //! látszik, hol lehet legközelebb osztályt váltani. A pirula csak az
+    //! átmenet idejére kapja meg a nevet (`data-first-pick` a `<html>`-en), a
+    //! csempe pedig a kattintáskor. Exponenciális lassulás: a mozdulat java az
+    //! első harmadban lezajlik, a vége csak leül a helyére. */
+html[data-first-pick] [data-subject-pill] {
+  view-transition-name: first-pick;
+}
+::view-transition-group(first-pick) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 5;
+}
+/*//* A két kép (a betű a csempén, a pirula felirata) a mozdulat elején cserél
+    //* gazdát, nem a felénél — különben félúton két félig átlátszó felirat
+    //* úszna egymáson. */
+::view-transition-old(first-pick),
+::view-transition-new(first-pick) {
+  animation-duration: 200ms;
+  animation-timing-function: linear;
+  height: 100%;
+  object-fit: fill;
+}
+html[data-first-pick]::view-transition-old(root),
+html[data-first-pick]::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(first-pick),
+  ::view-transition-old(first-pick),
+  ::view-transition-new(first-pick) {
+    animation: none;
+  }
+}
+/*//! ═══════════════════════════════════════════════════════════════════════
+    //! AZ ISKOLA MOST — A VÁLASZTÓ TÁBLÁJA (`first-pick.tsx`)
+    //! ═══════════════════════════════════════════════════════════════════════
+    //! A rács ugyanaz maradt (egy koppintás, teljes nevek), csak műszer lett
+    //! belőle: minden cella elárulja, hol tart most az osztály — vagy a
+    //! tanár, a „Tanárok" fülön.
+    //*
+    //! ÉJSZAKAI INDULÁSI TÁBLA, SZÍNÁTMENET NÉLKÜL (a felhasználó iránya,
+    //! 2026-12-07). Fekete alap, 1 px-es vonalakkal osztott, hézag nélküli
+    //! mátrix, szögletes sarkok. A szín az adaté: a haladás-sávok a tantárgy
+    //! színét viselik, a piros pont a „most", minden más fehér és szürke.
+    //! Nincs ragyogás, nincs színátmenet, nincs árnyék.
+    //*
+    //! EGYETLEN MEGÍRT PILLANAT, A CSENGETÉS: amikor a tábla megérkezik, egy
+    //! óraváltás sok cellát fordít át, vagy fület váltasz, egy halvány keret
+    //! fut végig a mátrixon átlósan, és ahol elhalad, ott a cella átpörög az
+    //! új állapotra. Minden más áll.
+    //! ═══════════════════════════════════════════════════════════════════════ */
+@layer utilities {
+  /*//! A TÁBLA ZÁRT DOBOZ, MINT A `.nav-glass`: témától függetlenül éjszakai.
+      //! Világos témában is fekete, mert a cellák vonalai, a szürkék és a
+      //! tárgyszínek erre a feketére vannak hangolva. Csak a tábla saját
+      //! tokenjei íródnak felül — a kijelölés kékje (`--primary`) a témáé
+      //! marad, hogy a cella ugyanabban a kékben repüljön a pirulába.
+      //! A vonal a fehér 13%-a: halvány, de biztos rács. */
+  .board-scope {
+    --background: oklch(0 0 0);
+    --foreground: oklch(0.9328 0.0025 228.7857);
+    --muted-foreground: oklch(0.5637 0.0078 247.9662);
+    --ring: oklch(0.62 0.133 261.33);
+    --brand: oklch(0.5856 0.228 27.56);
+    --logo-ink: oklch(0.9328 0.0025 228.7857);
+    --rule: oklch(1 0 0 / 0.13);
+    color-scheme: dark;
+  }
+  /*//* A tárgyszín a sötét téma világosabb árnyalatán — feketén ez olvas. */
+  .board-scope .acc-dot {
+    background-color: oklch(
+      calc(0.74 + var(--acc-l, 0)) calc(0.15 * var(--acc-c, 1)) var(--acc-h)
+    );
+  }
+
+  /*//! AZ ÁTPÖRGÉS. A felirat a cella tetejéről billen be — a menetrendi
+      //! kijelzők lapjainak mozdulata, egy lappal. Elmosás nélkül: a `blur`
+      //! animálása 35–90 cellán gyenge telefonon akadozik. A késleltetés a
+      //! cella helye a rácsban (`--wave`). */
+  @keyframes board-flip {
+    from {
+      opacity: 0;
+      transform: perspective(240px) rotateX(-72deg);
+    }
+    55% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .board-flip {
+    transform-origin: 50% 0%;
+    animation: board-flip 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--wave, 0ms)
+      both;
+  }
+
+  /*//! A HALADÁS-SÍK BEFUTÁSA. A sík a saját horgonyán jár (`tt-drain`); ez
+      //! csak egyszer, megérkezéskor húzza ki balról a mostani állásáig —
+      //! éles vágással (`clip-path`), nem áttűnéssel. */
+  @keyframes board-wipe {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  .board-wipe {
+    animation: board-wipe 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--wave, 0ms)
+      both;
+  }
+
+  /*//! A CSENGETÉS: egy 1 px-es keret villan fel a cellán, és lassan
+      //! kialszik. Az előtér színe, félig: nem egy második kiemelőszín, csak
+      //! a vonal egy pillanatra erősebb. A késleltetés az átló mentén nő, így
+      //! a keret végiggördül a rácson. A villanás előtt a keret láthatatlan
+      //! (`both` + 0%). */
+  @keyframes board-ping {
+    0% {
+      opacity: 0;
+    }
+    14% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .board-ping {
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.5);
+    animation: board-ping 950ms cubic-bezier(0.16, 1, 0.3, 1) var(--wave, 0ms)
+      both;
+  }
+
+  /*//! A KÖVETKEZŐ VÁLTÁSOK SORA ÁLL, nem fut. Oldalra görgethető, görgetősáv
+      //! nélkül, és a jobb széle elhalványul — ez jelzi, hogy van még. */
+  .board-next {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+  .board-next::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-flip,
+    .board-wipe,
+    .board-ping {
+      animation: none;
+    }
+    .board-ping {
+      display: none;
+    }
+  }
+}
+
+/*//! A LAP ALJA IS ÉJSZAKA. A tábla `min-h-dvh`, de a rugalmas túlgörgetés
+    //! (iOS) a `<html>` hátterét mutatja — világos témában egy fehér csíkot a
+    //! fekete tábla alatt. Csak amíg a választó LÁTSZIK: akinél a szerver-HTML
+    //! rejtett példánya áll (`data-subject-known`), annál nem. */
+html:not([data-subject-known]):has(main.board-scope) {
+  background-color: oklch(0 0 0);
+  color-scheme: dark;
+}

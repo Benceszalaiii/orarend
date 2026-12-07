@@ -645,6 +645,9 @@ function RoleSwitch({
               //* Nem rádió: az aktív gomb nem „bejelölt", hanem a választót
               //* nyitja — ezért `aria-current` jelöli, és `aria-expanded`.
               aria-current={selected || undefined}
+              //* Az első megnyitás választójának célpontja: ide repül a
+              //* választott osztály csempéje (`app/orarend/orarend-client.tsx`).
+              data-subject-pill={withPicker || undefined}
               aria-label={withPicker ? `${title}: ${text} — választás` : title}
               aria-haspopup={canPick && quick ? "dialog" : undefined}
               aria-expanded={canPick && quick ? open : undefined}
