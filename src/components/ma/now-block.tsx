@@ -212,21 +212,38 @@ function routeFor(state: NowState): { href: string | null; label: string } {
     if (!there || here === there) return none;
     return {
       href: terkepLink({ from: current.room, to: next.room }),
-      label: `Útvonal a következő órához (${there})`,
+      label: nextLabel(next.room),
     };
   }
   if (state.phase === "break") {
     return {
       href: terkepLink({ from: state.previous.room, to: state.next.room }),
-      label: "Útvonal ide",
+      label: nextLabel(state.next.room),
     };
   }
   if (state.phase === "before") {
-    return { href: terkepLink({ to: state.next.room }), label: "Útvonal ide" };
+    return {
+      href: terkepLink({ to: state.next.room }),
+      label: nextLabel(state.next.room),
+    };
   }
   return none;
 }
 
+//* Egy felirat minden szakaszban: a gomb ugyanazt teszi óra közben, szünetben
+//* és reggel is — a következő óra termébe visz.
+function nextLabel(room: string): string {
+  const there = roomParts(room)[0];
+  return there
+    ? `Útvonal a következő órához (${there})`
+    : "Útvonal a következő órához";
+}
+
+//! GOMB, NEM SZÖVEGLINK. A folyosón ez a hero egyetlen TEENDŐJE: a szünetben
+//! a diák nem olvasni jön ide, hanem elindulni. Egy aláhúzásra váró sor a
+//! tények közt elveszett; a kitöltött pirula egy hüvelykujjnyi célpont.
+//! NEM PIROS: piros csak élő szerepben — a hero-szín inverze kitűnik anélkül,
+//! hogy a „Most" jelvénnyel versengene.
 function RouteLink({
   href,
   label,
@@ -238,16 +255,20 @@ function RouteLink({
 }) {
   if (!href) return null;
   return (
-    <a
-      href={href}
+    <Button
+      asChild
+      size="lg"
       className={cn(
-        "mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-hero-foreground/85 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "mt-4 h-11 max-w-full rounded-full bg-hero-foreground px-4 text-hero shadow-sm hover:bg-hero-foreground/85 [a]:hover:bg-hero-foreground/85",
         className,
       )}
     >
-      <Route className="size-4" aria-hidden />
-      {label}
-    </a>
+      <a href={href}>
+        <Route aria-hidden />
+        <span className="truncate">{label}</span>
+        <ArrowRight className="size-3.5 opacity-70" aria-hidden />
+      </a>
+    </Button>
   );
 }
 
