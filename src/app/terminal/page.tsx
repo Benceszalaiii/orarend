@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { loadSubjectList } from "@/lib/subject-lists";
 import { TerminalBoard } from "./_components/terminal-board";
 
-const TITLE = "TerminÃ¡l – Jedlik órarend | Jedlik Info";
+const TITLE = "Terminál – Jedlik órarend | Jedlik Info";
 const DESCRIPTION =
   "A győri Jedlik Ányos technikum élő táblája: minden osztály és tanár, mi megy most és hol — egy koppintás, és nyílik az órarend. Ingyen, belépés nélkül.";
 

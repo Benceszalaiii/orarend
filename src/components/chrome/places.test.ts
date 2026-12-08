@@ -19,7 +19,7 @@ describe("PLACES", () => {
     expect(placeOf("/ugyelet")?.id).toBe("duty");
     expect(placeOf("/ugyelet/x")).toBeNull();
     expect(placeOf("/")).toBeNull();
-    expect(placeOf("/terminal")?.label).toBe("TerminÃ¡l");
+    expect(placeOf("/terminal")?.label).toBe("Terminál");
     expect(placeOf("/home")).toBeNull();
   });
 });

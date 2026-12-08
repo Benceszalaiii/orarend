@@ -16,7 +16,7 @@ import {
 //*
 //! CSAK A TÁBLA (a felhasználó döntése, 2026-12-08). A régi, görgetős
 //! bemutató nyitólap (film, „Ami most már működik", helyek, ajtók) kikerült:
-//! a TerminÃ¡l nem magyaráz, hanem mutatja, mi van most az iskolában.
+//! a Terminál nem magyaráz, hanem mutatja, mi van most az iskolában.
 //*
 //! A különbség csak a kattintásban van: az `/orarend`-en a csempe helyben
 //! alakul át a rács pirulájává, itt viszont a rács egy másik lapon van, ezért
