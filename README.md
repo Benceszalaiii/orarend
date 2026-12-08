@@ -14,10 +14,10 @@ fekvő lapra is kinyomtatható.
 
 - **Navigáció a fejlécben.** A jobb felső folyékony váltóban a Hét és a Ma
   mellett asztalon (80rem-től) a helyek is saját ikont kapnak — Ügyelet,
-  Teremkereső, Tantárgyak, Ütemterv, Kivetítés, Terminal —, névvel és
+  Teremkereső, Tantárgyak, Ütemterv, Kivetítés, TerminÃ¡l —, névvel és
   gyorsbillentyűvel a buborékban. Telefonon ugyanezek az iránytű buborékában
   vannak. A testreszabóban elrejtett helyek asztalon az iránytű mögé kerülnek.
-- **Terminal** (`/terminal`). Az iskola élő táblája, ugyanaz, mint az
+- **TerminÃ¡l** (`/terminal`). Az iskola élő táblája, ugyanaz, mint az
   `/orarend` első megnyitásakor: Osztályok / Tanárok fül, minden cellán, mi
   megy most és hol; egy koppintás, és nyílik az órarend. Csak a tábla: a régi,
   görgetős bemutató nyitólap megszűnt (a `/home` ide irányít).
@@ -498,7 +498,7 @@ Magyarul a pont pont, a pontos pedig az, aki időben ott van.
 ```
 src/
   app/
-    terminal/      Terminal: az élő osztály- és tanártábla
+    terminal/      TerminÃ¡l: az élő osztály- és tanártábla
     home/          csak átirányítás a `/terminal`-ra
     orarend/       heti rács (ide visz a `/`); első megnyitáskor a választó
     ma/            a mai nap egy képernyőn

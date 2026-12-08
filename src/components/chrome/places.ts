@@ -14,7 +14,7 @@ import { terkepPageLink } from "@/lib/terkep-link";
 //! ═══════════════════════════════════════════════════════════════════════════
 //! A HELYEK — AMI NEM NÉZET, DE MINDENHONNAN ELÉRHETŐ
 //! ═══════════════════════════════════════════════════════════════════════════
-//! Az ügyelet, a teremkereső, a kivetítés és a Terminal NEM ugyanarra az adatra
+//! Az ügyelet, a teremkereső, a kivetítés és a TerminÃ¡l NEM ugyanarra az adatra
 //! néző nézet (az a `PillNav` Hét/Ma tengelye), hanem az iskoláról és a lapról
 //! szóló lapok. Ezért EGY cellán osztoznak a váltóban, egy buborék mögött — és
 //! ugyanez a lista adja a sáv gyorsgombjait is, hogy a kettő sose térjen el.
@@ -46,7 +46,7 @@ export type Place = {
   hotkey: string;
 };
 
-//* A sorrend a buborék sorrendje: előbb az iskola lapjai, a Terminal utoljára,
+//* A sorrend a buborék sorrendje: előbb az iskola lapjai, a TerminÃ¡l utoljára,
 //* elválasztva — ahhoz nyúlnak a legritkábban.
 const mapHref = terkepPageLink();
 
@@ -112,7 +112,7 @@ export const PLACES: readonly Place[] = [
   {
     id: "home",
     href: "/terminal",
-    label: "Terminal",
+    label: "TerminÃ¡l",
     hint: "Minden osztály mai órarendje",
     Icon: PanelsTopLeft,
     hotkey: "n",

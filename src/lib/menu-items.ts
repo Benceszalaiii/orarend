@@ -112,7 +112,7 @@ export const MENU_ITEMS: readonly MenuItemMeta[] = [
   },
   {
     id: "home",
-    label: "Terminal",
+    label: "TerminÃ¡l",
     hint: "Minden osztály mai órarendje",
     group: "nav",
   },

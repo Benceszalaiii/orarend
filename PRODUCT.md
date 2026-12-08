@@ -59,7 +59,7 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 
 ## Capabilities and Constraints
 
-- **Terminal** (`/terminal`) is the same live class/teacher board as the first
+- **TerminÃ¡l** (`/terminal`) is the same live class/teacher board as the first
   visit to `/orarend` (one board, one look, two places), and nothing else. The
   old scrolling landing walkthrough was removed (2026-12-08).
 

@@ -120,7 +120,7 @@ const ESCAPE_ROUTES = [
   { href: "/ma", label: "Mai nap", icon: Sun },
   { href: "/ugyelet", label: "Ügyelet", icon: ShieldCheck },
   { href: "/teremkereso", label: "Teremkereső", icon: DoorOpen },
-  { href: "/terminal", label: "Terminal", icon: PanelsTopLeft },
+  { href: "/terminal", label: "TerminÃ¡l", icon: PanelsTopLeft },
 ] as const;
 
 const ICON_TONE: Record<AnnouncementTone, string> = {
