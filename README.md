@@ -14,9 +14,11 @@ fekvő lapra is kinyomtatható.
 
 - **Navigáció a fejlécben.** A jobb felső folyékony váltóban a Hét és a Ma
   mellett asztalon (80rem-től) a helyek is saját ikont kapnak — Ügyelet,
-  Teremkereső, Tantárgyak, Ütemterv, Kivetítés, Nyitólap —, névvel és
+  Teremkereső, Tantárgyak, Ütemterv, Kivetítés, Terminal —, névvel és
   gyorsbillentyűvel a buborékban. Telefonon ugyanezek az iránytű buborékában
   vannak. A testreszabóban elrejtett helyek asztalon az iránytű mögé kerülnek.
+- **Terminal** (`/terminal`). Minden osztály mai órarendje egy koppintásra,
+  alatta az órarend bemutatója (a régi nyitólap; a `/home` ide irányít).
 - **Gyorsválasztás.** A váltóban Diák · Tanár · Terem áll (a Ma csak Diák ·
   Tanár), és az aktív szerep viseli a kiválasztott alanyt („13C"). Rákoppintva
   görgetés nélkül, legfeljebb két koppintásból választasz: az osztályok
@@ -26,7 +28,7 @@ fekvő lapra is kinyomtatható.
 - **Egyenesen az órarendre.** A `jedlik.info` nem a nyitólapot mutatja, hanem
   rögtön az órarendet: aki már járt itt, oda kerül, ahol legutóbb volt (Hét,
   Ma vagy tanári nézet), mindenki más az `/orarend`-re. A bemutatkozó
-  nyitólap a `/home`-on van.
+  nyitólap a Terminal lapon van (`/terminal`).
 - **Kié az órarend?** Első megnyitáskor — amíg ezen a gépen még nem
   választottál osztályt — az `/orarend` nem egy idegen osztály hetét mutatja,
   hanem egy táblát két füllel. Az **Osztályok** fülön minden osztály egy
@@ -494,7 +496,8 @@ Magyarul a pont pont, a pontos pedig az, aki időben ott van.
 ```
 src/
   app/
-    home/          nyitólap (a `/` már nem ezt mutatja, hanem továbbküld)
+    terminal/      Terminal: osztályok mai órarendje + a régi nyitólap
+    home/          csak átirányítás a `/terminal`-ra
     orarend/       heti rács (ide visz a `/`); első megnyitáskor a választó
     ma/            a mai nap egy képernyőn
     tanari/        tanári heti nézet

@@ -112,8 +112,8 @@ export const MENU_ITEMS: readonly MenuItemMeta[] = [
   },
   {
     id: "home",
-    label: "Nyitólap",
-    hint: "Mit tud ez az órarend",
+    label: "Terminal",
+    hint: "Minden osztály mai órarendje",
     group: "nav",
   },
   {

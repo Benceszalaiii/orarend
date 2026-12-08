@@ -84,7 +84,7 @@ function jedlikGate(request: NextRequest): NextResponse {
 //! MIÉRT NEM A NYITÓLAP. Régen a süti nélküli látogató (első megnyitás, egy
 //! iskolai gép, egy privát ablak) a bemutatkozó lapot kapta, és még egy
 //! gombot kellett nyomnia, mire az óráit látta. Aki a jedlik.info-t beírja,
-//! az az órarendjét akarja, nem a termék leírását. A nyitólap a `/home`-on
+//! az az órarendjét akarja, nem a termék leírását. A nyitólap a `/terminal`-on
 //! él tovább, a választó lapjáról és a váltóból is elérhető.
 //*
 //! A KERESŐ UGYANAZT KAPJA, MINT AZ EMBER: egy átirányítást az `/orarend`-re,

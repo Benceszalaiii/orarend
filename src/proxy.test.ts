@@ -94,10 +94,12 @@ describe("proxy", () => {
   });
 
   test("más úton a süti nem irányít át", () => {
-    const res = proxy(
-      request("/orarend", { ua: BROWSER, cookie: `${LAST_VIEW_COOKIE}=/ma` }),
-    );
-    expect(res.headers.get("location")).toBeNull();
+    for (const path of ["/orarend", "/terminal", "/home"]) {
+      const res = proxy(
+        request(path, { ua: BROWSER, cookie: `${LAST_VIEW_COOKIE}=/ma` }),
+      );
+      expect(res.headers.get("location")).toBeNull();
+    }
   });
 
   test("felhasználói azonosító nélkül is átmegy", () => {

@@ -5,9 +5,9 @@ import {
   CalendarDays,
   DoorOpen,
   Eye,
-  House,
   Info,
   OctagonAlert,
+  PanelsTopLeft,
   RotateCw,
   ShieldCheck,
   Sun,
@@ -120,7 +120,7 @@ const ESCAPE_ROUTES = [
   { href: "/ma", label: "Mai nap", icon: Sun },
   { href: "/ugyelet", label: "Ügyelet", icon: ShieldCheck },
   { href: "/teremkereso", label: "Teremkereső", icon: DoorOpen },
-  { href: "/home", label: "Nyitólap", icon: House },
+  { href: "/terminal", label: "Terminal", icon: PanelsTopLeft },
 ] as const;
 
 const ICON_TONE: Record<AnnouncementTone, string> = {
