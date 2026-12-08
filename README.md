@@ -67,8 +67,9 @@ fekvő lapra is kinyomtatható.
   ütköző kártyák azonosság szerint csoportokba kerülnek, a diák kiválasztja a
   sajátját, és a választás osztályonként megmarad — onnantól a rács az *ő*
   órarendje, nem az osztályé.
-- **Útvonal ide.** Az óra részletlapján a terem alatt és a Ma lap nagy
-  blokkjában is útvonallink visz az iskolatérképre: `?cel=` a terem, szünetben
+- **Útvonal ide.** Az óra részletlapján a terem alatt útvonallink, a Ma lap
+  nagy blokkjában pedig egy „Útvonal a következő órához" gomb visz az
+  iskolatérképre: `?cel=` a terem, szünetben
   `?itt=` az előző óra terme, óra közben a következő óráé. A részletlapon
   `?itt=` a nap előző órájának terme (a link ki is írja: „indulás: 25"); a nap
   első óráján nincs, ott a főbejárattól tervez. A térkép onnan lépésről
