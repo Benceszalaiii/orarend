@@ -17,18 +17,19 @@ fekvő lapra is kinyomtatható.
   Teremkereső, Tantárgyak, Ütemterv, Kivetítés, Terminal —, névvel és
   gyorsbillentyűvel a buborékban. Telefonon ugyanezek az iránytű buborékában
   vannak. A testreszabóban elrejtett helyek asztalon az iránytű mögé kerülnek.
-- **Terminal** (`/terminal`). Minden osztály mai órarendje egy koppintásra,
-  alatta az órarend bemutatója (a régi nyitólap; a `/home` ide irányít).
+- **Terminal** (`/terminal`). Az iskola élő táblája, ugyanaz, mint az
+  `/orarend` első megnyitásakor: Osztályok / Tanárok fül, minden cellán, mi
+  megy most és hol; egy koppintás, és nyílik az órarend. Csak a tábla: a régi,
+  görgetős bemutató nyitólap megszűnt (a `/home` ide irányít).
 - **Gyorsválasztás.** A váltóban Diák · Tanár · Terem áll (a Ma csak Diák ·
   Tanár), és az aktív szerep viseli a kiválasztott alanyt („13C"). Rákoppintva
   görgetés nélkül, legfeljebb két koppintásból választasz: az osztályok
   évfolyam-sorokban, a tanárok betű, a termek emelet szerint. A buborék
   sarkában a „Hagyományos lista" visszahozza a böngésző saját listáját; a
   Testreszabásban visszakapcsolható, és a beállítás szinkronizálódik.
-- **Egyenesen az órarendre.** A `jedlik.info` nem a nyitólapot mutatja, hanem
-  rögtön az órarendet: aki már járt itt, oda kerül, ahol legutóbb volt (Hét,
-  Ma vagy tanári nézet), mindenki más az `/orarend`-re. A bemutatkozó
-  nyitólap a Terminal lapon van (`/terminal`).
+- **Egyenesen az órarendre.** A `jedlik.info` rögtön az órarendet mutatja:
+  aki már járt itt, oda kerül, ahol legutóbb volt (Hét, Ma vagy tanári
+  nézet), mindenki más az `/orarend`-re.
 - **Kié az órarend?** Első megnyitáskor — amíg ezen a gépen még nem
   választottál osztályt — az `/orarend` nem egy idegen osztály hetét mutatja,
   hanem egy táblát két füllel. Az **Osztályok** fülön minden osztály egy
@@ -496,7 +497,7 @@ Magyarul a pont pont, a pontos pedig az, aki időben ott van.
 ```
 src/
   app/
-    terminal/      Terminal: osztályok mai órarendje + a régi nyitólap
+    terminal/      Terminal: az élő osztály- és tanártábla
     home/          csak átirányítás a `/terminal`-ra
     orarend/       heti rács (ide visz a `/`); első megnyitáskor a választó
     ma/            a mai nap egy képernyőn

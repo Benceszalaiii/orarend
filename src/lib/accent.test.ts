@@ -1,25 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
-  accentHue,
   accentStyle,
   chromaTokenName,
   hueTokenName,
   lightnessTokenName,
 } from "./accent";
-import { PALETTE_ACCENT, PALETTE_HUE, PALETTES } from "./appearance";
+import { PALETTE_ACCENT, PALETTES } from "./appearance";
 
 describe("tokennevek", () => {
   test("a paletta nevéből", () => {
     expect(hueTokenName("ciklus")).toBe("--h-ciklus");
     expect(chromaTokenName("alkony")).toBe("--c-alkony");
     expect(lightnessTokenName("nyar")).toBe("--l-nyar");
-  });
-});
-
-describe("accentHue", () => {
-  test("alapból a ciklus paletta", () => {
-    expect(accentHue("mat")).toBe(PALETTE_HUE.ciklus("mat"));
-    expect(accentHue("mat", "prizma")).toBe(PALETTE_HUE.prizma("mat"));
   });
 });
 

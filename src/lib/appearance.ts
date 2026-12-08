@@ -388,19 +388,6 @@ export function paletteSwatchColor(
   return `oklch(${lightness} ${chroma} ${h})`;
 }
 
-/**
- * Csak a fok — a CSS-t nem használó fogyasztóknak (`accentHue`). A szorzót és
- * az eltolást ezek nem tudják hova tenni; a fénykamra a maga vásznán amúgy is
- * saját világossággal fest.
- */
-export const PALETTE_HUE: Record<Palette, (seed: string) => number> =
-  Object.fromEntries(
-    PALETTES.map((palette) => [
-      palette,
-      (seed: string) => PALETTE_ACCENT[palette](seed).h,
-    ]),
-  ) as Record<Palette, (seed: string) => number>;
-
 //! ─── A TÁROLÓ ──────────────────────────────────────────────────────────────
 //! Ugyanaz a minta, mint a `last-view.ts`-ben és az `identity.ts`-ben: ismeretlen
 //! érték = nincs érték. A tárolóba kerülhetett régi verzióból származó vagy
