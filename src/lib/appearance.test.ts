@@ -17,7 +17,6 @@ import {
   loadPalette,
   loadTheme,
   PALETTE_ACCENT,
-  PALETTE_HUE,
   PALETTE_META,
   PALETTE_STORAGE_KEY,
   PALETTES,
@@ -78,7 +77,6 @@ describe("accentSeedHash és a paletták", () => {
         expect(PALETTE_ACCENT[p](seed)).toEqual(a);
         expect(a.h).toBeGreaterThanOrEqual(0);
         expect(a.h).toBeLessThan(360);
-        expect(PALETTE_HUE[p](seed)).toBe(a.h);
       }
     }
   });

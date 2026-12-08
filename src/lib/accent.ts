@@ -1,10 +1,4 @@
-import {
-  DEFAULT_PALETTE,
-  PALETTE_ACCENT,
-  PALETTE_HUE,
-  PALETTES,
-  type Palette,
-} from "./appearance";
+import { PALETTE_ACCENT, PALETTES, type Palette } from "./appearance";
 
 //! ═══════════════════════════════════════════════════════════════════════════
 //! A TANTÁRGY SZÍNE — ÖT KÉPLET, DE A VÁLASZTÁS A CSS-É
@@ -35,19 +29,6 @@ import {
 //! //! `calendar.tsx`-ben —, ott ugyanezt a három tokent adjuk, csak rögzített
 //! //! maggal.)
 //! ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Egy tantárgy foka EGY adott palettán. A CSS-t nem használó fogyasztóknak
- * való — ma egyetlen ilyen van, a nyitólap vászonra festett fénykamrája
- * (`app/terminal/_components/light-field.tsx`), ahol nincs elem, amin egy
- * osztály választhatna.
- */
-export function accentHue(
-  seed: string,
-  palette: Palette = DEFAULT_PALETTE,
-): number {
-  return PALETTE_HUE[palette](seed);
-}
 
 //* A tokennevek a paletták nevéből jönnek, hogy a CSS oldalán ne kelljen
 //* fejben tartani a sorrendet: `--h-ciklus`, `--c-alkony`, `--l-nyar` és így

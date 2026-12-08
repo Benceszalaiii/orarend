@@ -263,19 +263,9 @@ export function FirstPick({
             //* A fej teljes magassága a koppintási felület (48 px), nem csak
             //* a felirat 20 px-e.
             className={cn("flex items-center text-[15px]", FOCUS_RING)}
-            aria-label="Jedlik Info — a nyitólap"
+            aria-label="Jedlik Info — Terminal"
           >
             <BrandLockup />
-          </Link>
-          <Link
-            href="/terminal"
-            className={cn(
-              "flex items-center text-[13px] transition-colors duration-150 hover:text-foreground",
-              TEXT_3,
-              FOCUS_RING,
-            )}
-          >
-            Mi ez az oldal?
           </Link>
         </header>
 

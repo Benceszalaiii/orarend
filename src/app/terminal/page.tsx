@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { Landing } from "./_components/landing";
+import { loadSubjectList } from "@/lib/subject-lists";
+import { TerminalBoard } from "./_components/terminal-board";
 
 const TITLE = "Terminal – Jedlik órarend | Jedlik Info";
 const DESCRIPTION =
-  "A győri Jedlik Ányos technikum órarendje: csoportbontások, duális hetek, teremkereső, ügyelet és értesítések egy helyen — ingyen, belépés nélkül.";
+  "A győri Jedlik Ányos technikum élő táblája: minden osztály és tanár, mi megy most és hol — egy koppintás, és nyílik az órarend. Ingyen, belépés nélkül.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -69,7 +70,13 @@ const JSON_LD = {
   ],
 };
 
-export default function Page() {
+//* Az osztály- és tanárlista óránként frissül a `fetch` gyorsítótárából
+//* (`subject-lists.ts`), ugyanúgy, mint az `/orarend`-en.
+export default async function Page() {
+  const [classes, teachers] = await Promise.all([
+    loadSubjectList("class"),
+    loadSubjectList("teacher"),
+  ]);
   return (
     <>
       <script
@@ -80,7 +87,7 @@ export default function Page() {
           __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c"),
         }}
       />
-      <Landing />
+      <TerminalBoard classes={classes} teachers={teachers} />
     </>
   );
 }

@@ -90,7 +90,7 @@ holiday). This site did not cause these; retry later if `retryable` is true.
 ## Pages for humans
 
 - [Weekly timetable](https://jedlik.info/orarend): the week grid (`?class=13C`). `https://jedlik.info/` redirects here (or to the visitor's last view). Without `?class=` and with no class remembered on the device, it shows a class and teacher picker instead of a default class; the picker's links are in the server HTML.
-- [Terminal](https://jedlik.info/terminal): every class's timetable for today one tap away (links to `/glance`), followed by the landing page that used to be at `/` and `/home` (`/home` now redirects here)
+- [Terminal](https://jedlik.info/terminal): the live board of every class and teacher (what each has right now, one tap to their timetable; same board as the first visit to `/orarend`); `/home` redirects here. There is no separate landing page any more
 - [Today](https://jedlik.info/ma): today's lessons and what is on now
 - [Glance](https://jedlik.info/glance?osztaly=13C): the phone view of the weekly timetable for today only, for one class, as a small standalone HTML page (no picker, no login; meant for Siri shortcuts and quick webviews). `?osztaly=` (or `?class=`) is required. It needs JavaScript to draw the lessons; for data, use `/api/orarend` instead.
 - [Teachers' timetable](https://jedlik.info/tanari) (`?teacher=AA`)
