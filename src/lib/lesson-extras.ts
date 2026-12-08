@@ -107,6 +107,90 @@ export function linkDisplayName(link: Pick<LessonLink, "url" | "label">) {
   }
 }
 
+//! ─── A LINK FAJTÁJA ─────────────────────────────────────────────────────────
+//! A RÉSZLETLAPON A LINK EGY KIS JELVÉNY, és oda nem fér ki a
+//! `classroom.google.com/c/NjQ4…`. Az iskolában használt néhány szolgáltatást
+//! a címéből felismerjük, és a NEVÜKET írjuk ki; a többinél a tartomány marad.
+//!
+//! A GOOGLE MEET NEM KÜLÖN TÁR, csak egy link, amit felismerünk. Így a tanár
+//! és a diák ugyanott menti, ahol eddig, és a Meet-link mégis a saját
+//! jelvényét kapja (videó ikon, elöl). A felismerés csak a megjelenést
+//! dönti el: a mentett cím ugyanaz marad.
+export type LinkService =
+  | "meet"
+  | "classroom"
+  | "teams"
+  | "drive"
+  | "docs"
+  | "sheets"
+  | "slides"
+  | "forms";
+
+const SERVICE_NAMES: Record<LinkService, string> = {
+  meet: "Meet",
+  classroom: "Classroom",
+  teams: "Teams",
+  drive: "Drive",
+  docs: "Dokumentum",
+  sheets: "Táblázat",
+  slides: "Bemutató",
+  forms: "Űrlap",
+};
+
+export function linkService(url: string): LinkService | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const path = parsed.pathname.toLowerCase();
+  if (host === "meet.google.com") return "meet";
+  //* A Google saját rövid címe a Meethez: `g.co/meet/abc-defg-hij`.
+  if (host === "g.co" && /^\/meet(\/|$)/.test(path)) return "meet";
+  if (host === "classroom.google.com") return "classroom";
+  if (
+    host === "teams.microsoft.com" ||
+    host === "teams.live.com" ||
+    host.endsWith(".teams.microsoft.com")
+  )
+    return "teams";
+  if (host === "drive.google.com") return "drive";
+  if (host === "docs.google.com") {
+    if (path.startsWith("/document")) return "docs";
+    if (path.startsWith("/spreadsheets")) return "sheets";
+    if (path.startsWith("/presentation")) return "slides";
+    if (path.startsWith("/forms")) return "forms";
+    return null;
+  }
+  if (host === "forms.gle") return "forms";
+  return null;
+}
+
+//* A jelvény felirata: a saját felirat, vagy a szolgáltatás neve, vagy a
+//* tartomány (útvonal nélkül — a teljes cím a `title`-ben és a szerkesztésben
+//* látszik).
+export function linkShortName(link: Pick<LessonLink, "url" | "label">) {
+  if (link.label) return link.label;
+  const service = linkService(link.url);
+  if (service) return SERVICE_NAMES[service];
+  try {
+    return new URL(link.url).hostname.replace(/^www\./, "");
+  } catch {
+    return link.url;
+  }
+}
+
+//! A MEET ELÖL. Az az egy link, ami egy adott percben számít (a hívás most
+//! indul); a többi sorrendje marad, ahogy mentették.
+export function meetFirst<T extends Pick<LessonLink, "url">>(links: T[]): T[] {
+  return [
+    ...links.filter((link) => linkService(link.url) === "meet"),
+    ...links.filter((link) => linkService(link.url) !== "meet"),
+  ];
+}
+
 //! ─── A KIVETÍTŐ CÍME ────────────────────────────────────────────────────────
 //! CSAK HELYI HÁLÓZATI CÍM. Két okból:
 //!   1. A ScreenTask a tanári gépen, a terem hálózatán fut — nyilvános cím

@@ -247,11 +247,6 @@ export function StandingLine({
 
   //! A VÁLTÓ AZ EGYETLEN HELY, AHOL MINDEN NÉZET ÁTMEGY — ezért itt jegyezzük
   //! meg, melyiket nézte utoljára a diák, hogy a `/` oda vigye vissza.
-  //*
-  //! EZ EGYBEN A NYITÓLAP KAPCSOLÓJA IS. Az első ilyen mentés írja meg azt a
-  //! sütit, amiből a `proxy.ts` megtudja, hogy ez a böngésző már TÚL VAN a
-  //! bemutatkozáson — onnantól a `/` nem a nyitólapot mutatja neki, hanem a
-  //! saját nézetét (lásd `lib/last-view.ts`).
   useEffect(() => {
     if (isViewRoute(pathname)) saveLastView(pathname);
   }, [pathname]);

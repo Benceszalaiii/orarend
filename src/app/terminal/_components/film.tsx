@@ -891,15 +891,12 @@ export function GridFilm() {
                 tone="color"
                 className="mb-7 text-lg text-[oklch(0.26_0.05_248)]"
               />
-              <h1 className="text-[clamp(2.1rem,5vw,3.9rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[oklch(0.26_0.05_248)]">
-                {/*//! A CÍM VISELI A KULCSSZÓT. A keresőnek a H1 mondja meg, miről
-                    //! szól a lap; az „Amire eddig vágytatok." semmit nem árult el
-                    //! arról, hogy ez a Jedlik órarendje. A hangnem marad. */}
+              <h2 className="text-[clamp(2.1rem,5vw,3.9rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[oklch(0.26_0.05_248)]">
                 A Jedlik órarendje, amire vágytatok.
                 <span className="mt-2 block font-script text-[clamp(2.9rem,7.4vw,5.75rem)] leading-[0.86] text-primary">
                   Már valóság
                 </span>
-              </h1>
+              </h2>
               <p className="mt-8 max-w-[34ch] text-base leading-7 text-[oklch(0.26_0.05_248/0.72)] md:text-lg">
                 {/*//! A BEKEZDÉS HOSSZA KÖTÖTT: telefonon a nyitószakasz az aljához
                     //! igazodik, és minden új sor a márkajelet a rács képébe tolja
@@ -1542,8 +1539,8 @@ export function GridFilm() {
               //! rácsra írt sötét szöveg lenne. A méret ezért a sávhoz van
               //! szabva, nem fordítva; a felső határ 320-tól 767-ig tartja a
               //! címet a szöveg sávjában. */
-          .film-intro h1 { font-size: clamp(1.75rem, 9vw, 2.35rem); }
-          .film-intro h1 span { font-size: clamp(2.4rem, 12.4vw, 3.25rem); }
+          .film-intro h2 { font-size: clamp(1.75rem, 9vw, 2.35rem); }
+          .film-intro h2 span { font-size: clamp(2.4rem, 12.4vw, 3.25rem); }
           .film-intro p {
             margin-top: 1.5rem;
             font-size: 15px;

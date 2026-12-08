@@ -1,5 +1,6 @@
 import { PillNav } from "@/components/chrome/pill-nav";
 import { SiteFooter } from "@/components/site-footer";
+import { ClassGlances } from "./class-glances";
 import Cta from "./cta";
 import { GridFilm } from "./film";
 import Latest from "./latest";
@@ -14,12 +15,6 @@ import Places from "./places";
 //! A SORREND A KAMERÁÉ. A film után jön a kobalt „Ami most már működik" sáv
 //! — a lap ütemének egyetlen világos csíkja —, és a lapot két egyenrangú
 //! ajtó zárja: a heti rács és a progresszív mód.
-//*
-//! MIÉRT KÜLÖN KOMPONENS, ÉS NEM EGYSZERŰEN A `home/page.tsx` TÖRZSE? Mert
-//! ugyanez a lap KÉT címen áll: a `/`-en (ott a nyitólap az ELSŐ látogató
-//! kezdőképernyője, lásd `app/page.tsx`) és a `/home`-on (ott az a lap, ahova
-//! a váltó „Nyitólap" hivatkozása bármikor visszavisz). Két `page.tsx`,
-//! egyetlen törzs — különben a kettő idővel elcsúszna egymástól.
 export function Landing() {
   return (
     <main className="bg-card">
@@ -35,6 +30,7 @@ export function Landing() {
         floating
         className="nav-glass fixed top-[calc(env(safe-area-inset-top)+0.75rem)] right-[calc(env(safe-area-inset-right)+0.75rem)] z-50 shadow-[0_10px_30px_-14px_oklch(0_0_0/0.8)] sm:top-4 sm:right-4"
       />
+      <ClassGlances />
       <GridFilm />
       <Latest />
       {/*//* A sáv után a lap többi fele: a helyek, valódi képekkel (lásd

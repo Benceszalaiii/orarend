@@ -19,6 +19,8 @@ describe("PLACES", () => {
     expect(placeOf("/ugyelet")?.id).toBe("duty");
     expect(placeOf("/ugyelet/x")).toBeNull();
     expect(placeOf("/")).toBeNull();
+    expect(placeOf("/terminal")?.label).toBe("Terminal");
+    expect(placeOf("/home")).toBeNull();
   });
 });
 

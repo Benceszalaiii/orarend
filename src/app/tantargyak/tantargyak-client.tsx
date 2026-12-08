@@ -175,11 +175,18 @@ export function TantargyakPage() {
         if (push) writeUrlSubject(name);
       },
       after: () => {
-        if (!narrow) return;
-        //* Telefonon a részlet a lista HELYÉRE jön — a lap tetejéről indul;
-        //* visszafelé a lista ott nyílik ki, ahonnan a diák elindult.
-        if (name) window.scrollTo({ top: 0 });
-        else if (from) {
+        //! AZ ÚJ TÁRGY A LAP TETEJÉRŐL INDUL — széles kijelzőn is. Ott a lista
+        //! ragad, a görgetéstől nem mozdul; de ha a diák lejjebb görgetett az
+        //! előző tárgyban, az új cím a fejléc mögé, a képernyőn kívülre
+        //! érkezne, és a név a semmibe úszna. Telefonon a részlet a lista
+        //! HELYÉRE jön, ott ez amúgy is így volt.
+        if (name) {
+          window.scrollTo({ top: 0 });
+          return;
+        }
+        //* Visszafelé (telefonon) a lista ott nyílik ki, ahonnan a diák
+        //* elindult.
+        if (narrow && from) {
           document
             .querySelector(`[data-subject-row="${CSS.escape(from)}"]`)
             ?.scrollIntoView({ block: "center" });
@@ -415,16 +422,22 @@ function SubjectList({
   //! mögött, láthatatlanul. Csak egyszer, az első betöltéskor: koppintásnál a
   //! sor amúgy is látszik, és egy ugró lista csak összezavarna. Telefonon a
   //! lista nem görgető doboz, ott ez semmit nem tesz.
+  //*
+  //! A DÖNTÉS A LISTA ELSŐ MEGJELENÉSEKOR SZÜLETIK, nem az első kijelöléskor.
+  //! Ha a lista kijelölés nélkül jelenik meg, nem volt link — és akkor az
+  //! első koppintás sem görgethet. (Korábban görgetett: az átúszás alatt a
+  //! régi és az elugrott új lista egymásra csúszva látszott.)
   const revealed = useRef(false);
   useEffect(() => {
     const list = listRef.current;
-    if (revealed.current || !selected || !list) return;
-    const row = list.querySelector<HTMLElement>('[aria-current="true"]');
-    if (!row) return;
+    if (revealed.current || !answer || !list) return;
     revealed.current = true;
-    if (list.scrollHeight <= list.clientHeight) return;
+    const row = selected
+      ? list.querySelector<HTMLElement>('[aria-current="true"]')
+      : null;
+    if (!row || list.scrollHeight <= list.clientHeight) return;
     list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 3);
-  }, [selected]);
+  }, [answer, selected]);
 
   //* Új keresésnél a találatok elejéről indulunk, nem a régi görgetésből.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a `query` szándékos újrafuttató jel
@@ -513,6 +526,7 @@ function SubjectList({
       ) : (
         <ul
           ref={listRef}
+          data-subject-list
           className="tt-list-scroll relative flex flex-col gap-0.5 lg:-mx-1.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-1.5 lg:pt-1"
         >
           {shown.map((subject) => {
@@ -526,15 +540,29 @@ function SubjectList({
                   aria-current={active ? "true" : undefined}
                   className="relative flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-foreground/[0.06] aria-[current=true]:hover:bg-transparent"
                 >
-                  {/*//! A KIJELÖLÉS CSÍKJA EGY ELEM, NEM EGY HÁTTÉRSZÍN: tárgyváltáskor
-                      //! átcsúszik az új sorra, és útközben átszíneződik. Mindig csak
-                      //! egy sor viseli, ezért a neve állandó lehet. */}
+                  {/*//! A KIJELÖLÉS KÉT RÉTEG: KITÖLTÉS ÉS GYŰRŰ. Tárgyváltáskor
+                      //! a gyűrű átcsúszik az új sorra, és útközben
+                      //! átszíneződik (`subj-select`, lásd `subject-morph.ts`);
+                      //! a kitöltés a helyén tűnik át, a lappal együtt.
+                      //!
+                      //! Azért nem csúszik az egész folt: az átmenet alatt
+                      //! minden nevesített csoport a lap FÖLÖTT rajzolódik, és
+                      //! a kitöltés nem áttetsző — 340 ms-ig eltakarná a sor
+                      //! nevét, amit a diák épp megkoppintott, és a végén a
+                      //! szöveg felvillanna. Az üres gyűrű nem takar semmit. */}
                   {active && (
-                    <span
-                      aria-hidden
-                      className="acc-tint absolute inset-0 rounded-lg border"
-                      style={{ viewTransitionName: "subj-select" }}
-                    />
+                    <>
+                      <span
+                        aria-hidden
+                        className="acc-tint absolute inset-0 rounded-lg"
+                      />
+                      <span
+                        aria-hidden
+                        data-morph="select"
+                        className="acc-tint absolute inset-0 rounded-lg border"
+                        style={{ backgroundColor: "transparent" }}
+                      />
+                    </>
                   )}
                   <span
                     aria-hidden
@@ -785,6 +813,7 @@ function SubjectDetail({
   return (
     <article
       data-subject-detail
+      data-morph="leave"
       aria-labelledby="subject-heading"
       style={accentStyle(subjectSeed(subject))}
     >

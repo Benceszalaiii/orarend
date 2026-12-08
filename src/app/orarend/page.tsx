@@ -5,7 +5,7 @@ import { OrarendPage } from "./orarend-client";
 //! ─── A `/` IDE VEZET (JDLK-68) ─────────────────────────────────────────────
 //! A gyökér mostantól nem nyitólap, hanem egyenes út ide (`proxy.ts`). Ezért
 //! ez a lap viseli azt a címet és leírást, amit a kereső a `jedlik.info`
-//! találatánál mutat — a nyitólap a `/home`-on él tovább.
+//! találatánál mutat — a nyitólap a `/terminal`-on él tovább.
 const TITLE = "Jedlik órarend osztályra és tanárra | Jedlik Info";
 const DESCRIPTION =
   "A győri Jedlik Ányos technikum heti órarendje: válaszd ki az osztályod vagy a neved, és a csoportbontások a saját csoportodra szűkülnek. Ingyen, belépés nélkül.";

@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { DUAL_LABEL, type DualStatus, dualBlockLesson } from "@/lib/dualis";
+import { previousRoomBefore } from "@/lib/terkep-link";
 import type {
   CalendarEvent,
   TimetableError as TimetableErrorInfo,
@@ -3766,6 +3767,16 @@ export function TimetableCalendar({
           target={focus}
           mode={mode}
           viewedShort={subjectShort}
+          //* Az útvonal az előző óra terméből indul — ugyanazon a napon, a
+          //* már feloldott (a diák saját) futamaiból, nem a nyers órákból.
+          previousRoom={
+            focus.kind === "lesson"
+              ? previousRoomBefore(
+                  resolvedDays.get(focus.run.dayOfWeek)?.runs ?? [],
+                  focus.run.startMin,
+                )
+              : null
+          }
           morph={canMorph}
           onClose={closeFocus}
           onUndoMerge={undoByIdentity}

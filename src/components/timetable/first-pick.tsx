@@ -259,7 +259,7 @@ export function FirstPick({
           )}
         >
           <Link
-            href="/home"
+            href="/terminal"
             //* A fej teljes magassága a koppintási felület (48 px), nem csak
             //* a felirat 20 px-e.
             className={cn("flex items-center text-[15px]", FOCUS_RING)}
@@ -268,7 +268,7 @@ export function FirstPick({
             <BrandLockup />
           </Link>
           <Link
-            href="/home"
+            href="/terminal"
             className={cn(
               "flex items-center text-[13px] transition-colors duration-150 hover:text-foreground",
               TEXT_3,

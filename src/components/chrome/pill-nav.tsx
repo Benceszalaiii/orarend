@@ -146,7 +146,6 @@ const VIEW_OF: Record<string, ViewId> = {
   "/tanari": "week",
   "/ma": "today",
   "/terem": "week",
-  ...Object.fromEntries(PLACES.map((p) => [p.href, "places" as const])),
 };
 
 //* Az útvonal, ahol az alanyra maga a cím válaszol. A `/ma` szándékosan nincs
@@ -964,8 +963,11 @@ export function PillNav({
   //* Sáv-alakban csak akkor marad iránytű, ha van rejtett hely — a buborék
   //* ott a rejtettek egyetlen útja.
   const overflow = !wide || inline.length < PLACES.length;
-  const activeView: NavKey | null =
-    wide && place ? place.id : (VIEW_OF[pathname] ?? null);
+  const activeView: NavKey | null = place
+    ? wide
+      ? place.id
+      : "places"
+    : (VIEW_OF[pathname] ?? null);
   const inlineKey = inline.map((p) => p.id).join(",");
   // biome-ignore lint/correctness/useExhaustiveDependencies: a kulcs a jel
   const order = useMemo<readonly NavKey[]>(
@@ -1352,6 +1354,7 @@ export function PillNav({
             >
               <Link
                 href={p.href}
+                referrerPolicy={p.id === "map" ? "no-referrer" : undefined}
                 aria-label={p.label}
                 aria-current={active ? "page" : undefined}
                 data-tip={p.label}
@@ -1453,7 +1456,7 @@ export function PillNav({
               title={
                 wide
                   ? "A többi hely (a testreszabóban elrejtettek)"
-                  : "Ügyelet, teremkereső, kivetítés, nyitólap"
+                  : "További helyek"
               }
               onClick={() => {
                 setPickOpen(false);
