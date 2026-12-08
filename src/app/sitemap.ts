@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 //! A GYÖKÉR NINCS ITT, MERT NEM LAP, HANEM ÚT (JDLK-68): a `/` mindenkit
 //! továbbküld (`proxy.ts`), és átirányító címet nem küldünk be a keresőnek.
 //! Az első helyen az `/orarend` áll — ide vezet a `/`, és itt fogadja az új
-//! látogatót az osztály- és tanárválasztó. A nyitólap a `/home`-on él, saját
-//! kanonikus címmel.
+//! látogatót az osztály- és tanárválasztó. A nyitólap a `/terminal`-on él,
+//! saját kanonikus címmel (a `/home` oda irányít, ezért nincs itt).
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
@@ -14,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
-      url: "https://jedlik.info/home",
+      url: "https://jedlik.info/terminal",
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.8,

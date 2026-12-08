@@ -196,7 +196,7 @@ export function NowBlock({
 }
 
 //* ---------------------------------------------------------------------------
-//* „ÚTVONAL IDE" — a térkép linkje (csak ha a `NEXT_PUBLIC_TERKEP_URL` be van állítva)
+//* „ÚTVONAL IDE" — a térkép linkje (üres `NEXT_PUBLIC_TERKEP_URL` mellett nincs)
 //* ---------------------------------------------------------------------------
 //! A KÖVETKEZŐ TEREM A KÉRDÉS, NEM A MOSTANI. Óra közben a diák már ott ül,
 //! ahol a hero mutatja: neki a következő óra terme kell, a mostaniból. A

@@ -3,16 +3,18 @@ import {
   CalendarRange,
   Cast,
   DoorOpen,
-  House,
   type LucideIcon,
+  Map as MapIcon,
+  PanelsTopLeft,
   ShieldCheck,
 } from "lucide-react";
 import type { MenuItemId } from "@/lib/menu-items";
+import { terkepPageLink } from "@/lib/terkep-link";
 
 //! ═══════════════════════════════════════════════════════════════════════════
 //! A HELYEK — AMI NEM NÉZET, DE MINDENHONNAN ELÉRHETŐ
 //! ═══════════════════════════════════════════════════════════════════════════
-//! Az ügyelet, a teremkereső, a kivetítés és a nyitólap NEM ugyanarra az adatra
+//! Az ügyelet, a teremkereső, a kivetítés és a Terminal NEM ugyanarra az adatra
 //! néző nézet (az a `PillNav` Hét/Ma tengelye), hanem az iskoláról és a lapról
 //! szóló lapok. Ezért EGY cellán osztoznak a váltóban, egy buborék mögött — és
 //! ugyanez a lista adja a sáv gyorsgombjait is, hogy a kettő sose térjen el.
@@ -24,7 +26,14 @@ import type { MenuItemId } from "@/lib/menu-items";
 
 export type PlaceId = Extract<
   MenuItemId,
-  "duty" | "rooms" | "roomTimetable" | "subjects" | "plan" | "screens" | "home"
+  | "duty"
+  | "rooms"
+  | "roomTimetable"
+  | "map"
+  | "subjects"
+  | "plan"
+  | "screens"
+  | "home"
 >;
 
 export type Place = {
@@ -37,8 +46,10 @@ export type Place = {
   hotkey: string;
 };
 
-//* A sorrend a buborék sorrendje: előbb az iskola lapjai, a nyitólap utoljára,
+//* A sorrend a buborék sorrendje: előbb az iskola lapjai, a Terminal utoljára,
 //* elválasztva — ahhoz nyúlnak a legritkábban.
+const mapHref = terkepPageLink();
+
 export const PLACES: readonly Place[] = [
   {
     id: "duty",
@@ -56,6 +67,18 @@ export const PLACES: readonly Place[] = [
     Icon: DoorOpen,
     hotkey: "k",
   },
+  ...(mapHref
+    ? [
+        {
+          id: "map" as const,
+          href: mapHref,
+          label: "Térkép",
+          hint: "Az iskola termei és útvonalai",
+          Icon: MapIcon,
+          hotkey: "e",
+        },
+      ]
+    : []),
   //! A TEREM HETI RÁCSA (`/terem`) MÁR NEM HELY. A váltóban a „Hét" cella
   //! harmadik szerepe lett (Diák · Tanár · Terem, lásd `pill-nav.tsx`), mert
   //! ugyanaz a rács, csak más alannyal. A `roomTimetable` jel a
@@ -88,16 +111,16 @@ export const PLACES: readonly Place[] = [
   },
   {
     id: "home",
-    href: "/home",
-    label: "Nyitólap",
-    hint: "Mit tud ez az órarend",
-    Icon: House,
+    href: "/terminal",
+    label: "Terminal",
+    hint: "Minden osztály mai órarendje",
+    Icon: PanelsTopLeft,
     hotkey: "n",
   },
 ];
 
 export function placeOf(pathname: string): Place | null {
-  return PLACES.find((p) => p.href === pathname) ?? null;
+  return PLACES.find((p) => p.href.split(/[?#]/, 1)[0] === pathname) ?? null;
 }
 
 //! ─── A REPÜLŐ IKON ────────────────────────────────────────────────────────

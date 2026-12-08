@@ -6,9 +6,11 @@
 //* A teremnév az, amit az órarend mutat; a térkép a Jedlikinfo-jelével
 //* (`jedlikRoom`) párosítja, a kivételeket a saját álnévlistája oldja fel.
 //!
-//! BEÁLLÍTÁS NÉLKÜL NINCS LINK. A térkép egyelőre belső eszköz: amíg a
-//! `NEXT_PUBLIC_TERKEP_URL` nincs megadva, ez `null`, és a felület semmit nem
-//! rajzol. Csak teremjel kerül az URL-be, semmi a felhasználóról.
+//! A beállítás helyi fejlesztéshez felülírhatja az éles térképet, üres
+//! értékkel pedig elrejti a linkeket. Csak teremjel kerül az URL-be, semmi a
+//! felhasználóról.
+
+const DEFAULT_TERKEP_URL = "https://map.jedlik.info";
 
 /**
  * Egy óra termei időrendben (`"102 · 303"`: a blokk közben teremváltás). A
@@ -21,18 +23,33 @@ export function roomParts(room: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
+//! Csak saját útvonal vagy http(s): a környezeti változóból se legyen
+//! `javascript:` vagy protokoll-relatív (`//idegen`) link.
+export function terkepPageLink(
+  base: string = process.env.NEXT_PUBLIC_TERKEP_URL ?? DEFAULT_TERKEP_URL,
+): string | null {
+  const page = base?.trim().replace(/\/+$/, "");
+  if (!page || /[\s\\]/.test(page)) return null;
+  if (/^\/[^/]/.test(page)) return page;
+  if (!/^https?:\/\/[^/]/i.test(page)) return null;
+  try {
+    new URL(page);
+    return page;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * A térkép linkje a `to` óra termébe, ha lehet a `from` óra terméből.
  * `base`: a térkép lapjának címe (pl. `https://…/terkep`, vagy `/terkep`).
  */
 export function terkepLink(
   { from, to }: { from?: string | null; to: string | null | undefined },
-  base: string | undefined = process.env.NEXT_PUBLIC_TERKEP_URL,
+  base?: string,
 ): string | null {
-  const page = base?.trim().replace(/\/+$/, "");
-  //! Csak saját útvonal vagy http(s): a környezeti változóból se legyen
-  //! `javascript:` link.
-  if (!page || !/^(https?:\/\/[^\s]+|\/[^\s/][^\s]*)$/i.test(page)) return null;
+  const page = terkepPageLink(base);
+  if (!page) return null;
   const target = roomParts(to)[0];
   if (!target) return null;
   const params = new URLSearchParams({ cel: target });
@@ -40,7 +57,10 @@ export function terkepLink(
   //* Ugyanabban a teremben marad: nincs mit tervezni, csak megmutatjuk.
   if (start && start.toLocaleLowerCase("hu") !== target.toLocaleLowerCase("hu"))
     params.set("itt", start);
-  return `${page}${page.includes("?") ? "&" : "?"}${params.toString()}`;
+  const hash = page.indexOf("#");
+  const url = hash === -1 ? page : page.slice(0, hash);
+  const fragment = hash === -1 ? "" : page.slice(hash);
+  return `${url}${url.includes("?") ? "&" : "?"}${params.toString()}${fragment}`;
 }
 
 /**

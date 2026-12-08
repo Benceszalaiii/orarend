@@ -251,14 +251,14 @@ export function FirstPick({
           )}
         >
           <Link
-            href="/home"
+            href="/terminal"
             className={cn("text-[15px]", FOCUS_RING)}
             aria-label="Jedlik Info — a nyitólap"
           >
             <BrandLockup />
           </Link>
           <Link
-            href="/home"
+            href="/terminal"
             className={cn(
               "text-[13px] transition-colors duration-150 hover:text-foreground",
               TEXT_3,

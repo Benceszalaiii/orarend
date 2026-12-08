@@ -14,9 +14,11 @@ fekvő lapra is kinyomtatható.
 
 - **Navigáció a fejlécben.** A jobb felső folyékony váltóban a Hét és a Ma
   mellett asztalon (80rem-től) a helyek is saját ikont kapnak — Ügyelet,
-  Teremkereső, Tantárgyak, Ütemterv, Kivetítés, Nyitólap —, névvel és
+  Teremkereső, Tantárgyak, Ütemterv, Kivetítés, Terminal —, névvel és
   gyorsbillentyűvel a buborékban. Telefonon ugyanezek az iránytű buborékában
   vannak. A testreszabóban elrejtett helyek asztalon az iránytű mögé kerülnek.
+- **Terminal** (`/terminal`). Minden osztály mai órarendje egy koppintásra,
+  alatta az órarend bemutatója (a régi nyitólap; a `/home` ide irányít).
 - **Gyorsválasztás.** A váltóban Diák · Tanár · Terem áll (a Ma csak Diák ·
   Tanár), és az aktív szerep viseli a kiválasztott alanyt („13C"). Rákoppintva
   görgetés nélkül, legfeljebb két koppintásból választasz: az osztályok
@@ -26,7 +28,7 @@ fekvő lapra is kinyomtatható.
 - **Egyenesen az órarendre.** A `jedlik.info` nem a nyitólapot mutatja, hanem
   rögtön az órarendet: aki már járt itt, oda kerül, ahol legutóbb volt (Hét,
   Ma vagy tanári nézet), mindenki más az `/orarend`-re. A bemutatkozó
-  nyitólap a `/home`-on van.
+  nyitólap a Terminal lapon van (`/terminal`).
 - **Kié az órarend?** Első megnyitáskor — amíg ezen a gépen még nem
   választottál osztályt — az `/orarend` nem egy idegen osztály hetét mutatja,
   hanem egy táblát két füllel. Az **Osztályok** fülön minden osztály egy
@@ -43,6 +45,11 @@ fekvő lapra is kinyomtatható.
   működik.
 - **Heti rács.** A suli listájából bármelyik osztály, regisztráció nélkül. Az
   utoljára választott osztály megmarad az eszközön.
+- **Iskolatérkép.** A heti órakártya teremjelvényéről az óra első terméhez
+  kérhetsz útvonalat. A folyékony váltó **Térkép** linkje a teljes iskolatérképet
+  nyitja meg a [map.jedlik.info](https://map.jedlik.info) címen. Telefonon az
+  iránytű menüjében találod. Helyi fejlesztéskor a cím a
+  `NEXT_PUBLIC_TERKEP_URL` változóval írható felül.
 - **Nagyítható nap.** Két ujjal csippentve (érintőpadon csippentve, egérrel
   Ctrl + görgővel, billentyűvel `+` / `−` / `0`) a rács időtengelye megnyúlik,
   mint egy térkép, és az ujjak alatti perc a helyén marad. A kártyák nagyítva
@@ -59,14 +66,12 @@ fekvő lapra is kinyomtatható.
   ütköző kártyák azonosság szerint csoportokba kerülnek, a diák kiválasztja a
   sajátját, és a választás osztályonként megmarad — onnantól a rács az *ő*
   órarendje, nem az osztályé.
-- **Útvonal ide** (beállításhoz kötve). Ha a `NEXT_PUBLIC_TERKEP_URL` meg van
-  adva, az óra részletlapján a terem alatt és a Ma lap nagy blokkjában egy
-  link visz az iskola 3D-s térképére (jedlik-map `/terkep`): `?cel=` a terem,
-  szünetben `?itt=` az előző óra terme, óra közben a következő óráé. A
-  részletlapon `?itt=` a nap előző órájának terme (a link ki is írja:
-  „indulás: 25"); a nap első óráján nincs, ott a főbejárattól tervez. A térkép
-  onnan lépésről lépésre, emeletek között is vezet. Beállítás nélkül a link
-  nem jelenik meg; az URL-be csak a terem jele kerül.
+- **Útvonal ide.** Az óra részletlapján a terem alatt és a Ma lap nagy
+  blokkjában is útvonallink visz az iskolatérképre: `?cel=` a terem, szünetben
+  `?itt=` az előző óra terme, óra közben a következő óráé. A részletlapon
+  `?itt=` a nap előző órájának terme (a link ki is írja: „indulás: 25"); a nap
+  első óráján nincs, ott a főbejárattól tervez. A térkép onnan lépésről
+  lépésre, emeletek között is vezet. Az URL-be csak a terem jele kerül.
 - **Linkek, Meet és kivetítés az óra mellett.** Az óra részletlapján egy sor
   kis jelvény: minden mentett link, a terem kivetítője és a tanár élő
   képernyőmegosztása (piros pötty) egy koppintással nyílik. A Google Meet-,
@@ -211,8 +216,9 @@ Nyisd meg: [http://localhost:3000](http://localhost:3000). A `/` átirányít az
 `/orarend` útvonalra.
 
 Opcionális, nem titkos beállítás: `NEXT_PUBLIC_TERKEP_URL` — a térkép lapjának
-címe (pl. a helyben futó jedlik-map `http://localhost:3020/terkep`). Vele jelenik
-meg az „Útvonal ide" link (lásd *Mit tud*); nélküle nincs.
+címe. Alapértelmezés: `https://map.jedlik.info`; helyben felülírható (pl. a
+futó jedlik-map `http://localhost:3020/terkep`). Üres értékkel minden
+térképlink eltűnik (lásd *Mit tud*: Iskolatérkép, Útvonal ide).
 
 ### Parancsok
 
@@ -490,7 +496,8 @@ Magyarul a pont pont, a pontos pedig az, aki időben ott van.
 ```
 src/
   app/
-    home/          nyitólap (a `/` már nem ezt mutatja, hanem továbbküld)
+    terminal/      Terminal: osztályok mai órarendje + a régi nyitólap
+    home/          csak átirányítás a `/terminal`-ra
     orarend/       heti rács (ide visz a `/`); első megnyitáskor a választó
     ma/            a mai nap egy képernyőn
     tanari/        tanári heti nézet

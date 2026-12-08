@@ -1,11 +1,25 @@
 import { describe, expect, test } from "bun:test";
-import { previousRoomBefore, roomParts, terkepLink } from "./terkep-link";
+import {
+  previousRoomBefore,
+  roomParts,
+  terkepLink,
+  terkepPageLink,
+} from "./terkep-link";
 
 const BASE = "https://terkep.example/terkep";
 
+describe("terkepPageLink", () => {
+  test("a folyékony váltó célterem nélkül nyitja meg a beállított térképet", () => {
+    expect(terkepPageLink(` ${BASE}/ `)).toBe(BASE);
+    expect(terkepPageLink("/terkep")).toBe("/terkep");
+    expect(terkepPageLink("")).toBeNull();
+    expect(terkepPageLink("/\\idegen.example/terkep")).toBeNull();
+    expect(terkepPageLink("https://?cel=214")).toBeNull();
+  });
+});
+
 describe("terkepLink", () => {
-  test("beállítás nélkül nincs link", () => {
-    expect(terkepLink({ to: "214" }, undefined)).toBeNull();
+  test("üres beállítás letiltja a linket", () => {
     expect(terkepLink({ to: "214" }, "")).toBeNull();
     expect(terkepLink({ to: "214" }, "   ")).toBeNull();
   });
@@ -48,6 +62,9 @@ describe("terkepLink", () => {
     );
     expect(terkepLink({ to: "119-2" }, `${BASE}?x=1`)).toBe(
       `${BASE}?x=1&cel=119-2`,
+    );
+    expect(terkepLink({ to: "119-2" }, `${BASE}?x=1#terem`)).toBe(
+      `${BASE}?x=1&cel=119-2#terem`,
     );
   });
 

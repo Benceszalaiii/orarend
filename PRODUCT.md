@@ -59,6 +59,9 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 
 ## Capabilities and Constraints
 
+- **Terminal** (`/terminal`) links to each class’s compact daily timetable and
+  contains the original timetable walkthrough.
+
 - **No auth, no accounts.** Deployed on Vercel. All user-facing state is
   localStorage: selected class (`orarend:class:v1`), merge preferences
   (`orarend:merge-prefs:v1`), the week grid's zoom (`orarend:zoom:v1`, a
@@ -126,7 +129,8 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 - One geometry source, `src/lib/brand-mark.ts`; every icon is regenerated from
   it with `bun run brand:icons`.
 - Existing routes: `/` (not a page: redirects to the last view, else to
-  `/orarend`, JDLK-68), `/home` (the landing page), `/orarend` (week grid,
+  `/orarend`, JDLK-68), `/terminal` (class tiles for today plus the landing
+  page; `/home` redirects here), `/orarend` (week grid,
   default; a server-rendered class/teacher picker on first visit), `/ma` (today's view),
   `/utemterv` (JDLK-56: the school year, Apple-Calendar style — twelve
   month grids that zoom into a month view with vertical scrolling that snaps

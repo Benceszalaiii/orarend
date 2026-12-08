@@ -199,8 +199,8 @@ function Row({
   );
 }
 
-//* „Útvonal ide": a térkép linkje a terem alá (csak ha a `NEXT_PUBLIC_TERKEP_URL`
-//* be van állítva). Teremváltós blokknál az első teremhez: ott kezdődik.
+//* „Útvonal ide": a térkép linkje a terem alá (üres `NEXT_PUBLIC_TERKEP_URL`
+//* mellett nincs). Teremváltós blokknál az első teremhez: ott kezdődik.
 //! AZ ELŐZŐ ÓRA TERMÉBŐL INDUL, ha a nap korábbi órájából ismert (JDLK-71).
 //! Enélkül minden útvonal a főbejárattól indulna — a nap első óráján ez igaz,
 //! a többin egy kerülő. A kiinduló termet ki is írjuk, hogy a diák lássa,

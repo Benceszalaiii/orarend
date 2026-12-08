@@ -50,6 +50,14 @@ export default function AdatvedelemPage() {
             (a beállításaid átvitele másik eszközre). Mindháromról külön szakasz
             szól lentebb.
           </p>
+          <p>
+            Ha az órakártya teremjelvényéről, az óra részletlapjáról vagy a Ma
+            lapról megnyitod az iskolatérképet (map.jedlik.info), az útvonalhoz
+            a célterem jele kerül a hivatkozásba, és ha ismert, annak a teremnek
+            a jele is, ahonnan indulsz (az előző óráé). Rólad semmi más nem
+            kerül bele. A folyékony váltó Térkép hivatkozása célterem nélkül
+            nyitja meg a térképet.
+          </p>
         </section>
 
         <section className="flex flex-col gap-2">
@@ -497,9 +505,7 @@ export default function AdatvedelemPage() {
             A heti rács nagyítása (amit két ujjal csippentve, Ctrl + görgővel
             vagy a + / − billentyűvel állítasz) szintén csak ezen az eszközön
             marad (
-            <span className="font-medium text-foreground">
-              orarend:zoom:v1
-            </span>
+            <span className="font-medium text-foreground">orarend:zoom:v1</span>
             ): egyetlen szám, az alapnézethez mért arány. Belépve sem kerül a
             fiókodba — egy másik képernyőn úgysem ugyanaz a jó méret —, és
             semmilyen szerverre nem küldjük el.

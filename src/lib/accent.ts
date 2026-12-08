@@ -39,7 +39,7 @@ import {
 /**
  * Egy tantárgy foka EGY adott palettán. A CSS-t nem használó fogyasztóknak
  * való — ma egyetlen ilyen van, a nyitólap vászonra festett fénykamrája
- * (`app/home/_components/light-field.tsx`), ahol nincs elem, amin egy
+ * (`app/terminal/_components/light-field.tsx`), ahol nincs elem, amin egy
  * osztály választhatna.
  */
 export function accentHue(

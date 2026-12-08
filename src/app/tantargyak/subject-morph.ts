@@ -15,7 +15,9 @@ import { supportsViewTransition } from "@/components/timetable/view-transition";
 //*
 //! A React NEM tud róla. Ha a nevet `style` propként adnánk, a React a
 //! következő renderben nem írná vissza (a prop nem változott), és a kézzel
-//! levett név némán eltűnne — ezért itt minden kézi, a DOM-on.
+//! levett név némán eltűnne — ezért itt minden kézi, a DOM-on. Ugyanígy a
+//! kijelölés gyűrűje (`data-morph="select"`) és a távozó részlet
+//! (`data-morph="leave"`) is.
 
 const PARTS = ["dot", "name"] as const;
 
@@ -30,12 +32,21 @@ type DocumentWithVT = Document & {
 
 const noop = () => undefined;
 
-//* Ami `display: none` alatt van (telefonon a rejtett oszlop), az nem forrás
-//* és nem cél — nincs doboza, amiből vagy amibe úszni lehetne.
+//* Ami nem látszik, az nem forrás és nem cél — nincs doboza, amiből vagy
+//* amibe úszni lehetne. Három eset:
+//* - `display: none` alatt van (telefonon a rejtett oszlop);
+//* - a lista SAJÁT görgetőjében kigördült a látható sávból: a pillanatkép
+//*   nem vágódik a görgető szélén, a név a keresőmezőn át úszna be;
+//* - az ablakon kívül van (lejjebb görgetett részlet címe).
 function shown(el: Element | null): HTMLElement | null {
-  return el instanceof HTMLElement && el.getClientRects().length > 0
-    ? el
-    : null;
+  if (!(el instanceof HTMLElement) || el.getClientRects().length === 0) {
+    return null;
+  }
+  const r = el.getBoundingClientRect();
+  const box = el.closest("[data-subject-list]")?.getBoundingClientRect();
+  const top = Math.max(0, box?.top ?? 0);
+  const bottom = Math.min(window.innerHeight, box?.bottom ?? Infinity);
+  return r.bottom > top && r.top < bottom ? el : null;
 }
 
 function rowOf(name: string): HTMLElement | null {
@@ -46,6 +57,10 @@ function rowOf(name: string): HTMLElement | null {
 
 function detail(): HTMLElement | null {
   return shown(document.querySelector("[data-subject-detail]"));
+}
+
+function ring(): HTMLElement | null {
+  return shown(document.querySelector('[data-morph="select"]'));
 }
 
 function label(scope: HTMLElement): void {
@@ -60,6 +75,13 @@ function clear(): void {
     el.style.viewTransitionName = "";
   }
 }
+
+//! A FÉLBESZAKÍTOTT ÁTMENET NEM TAKARÍTHAT A KÖVETKEZŐ UTÁN. Gyors koppintásnál
+//! a második átmenet elvágja az elsőt, és az első `finished`-je CSAK EZUTÁN
+//! teljesül — de még mielőtt a második a régi képet felvenné. Ha ilyenkor az
+//! első is lesöpörné a neveket, a második már név nélkül fényképezne, és a
+//! morf helyett sima áttűnés lenne. Ezért csak a legutóbbi takaríthat.
+let current: Transition | null = null;
 
 export function subjectMorph(options: {
   from: string | null;
@@ -79,9 +101,25 @@ export function subjectMorph(options: {
     return;
   }
 
+  //* Egy még futó átmenet célnevei a mostani DOM-on ülnek. Ha a forrás
+  //* melléjük kapná ugyanazt a nevet, a kettő ütközne, és az átmenet elhalna.
+  clear();
+
   //* Nyitáskor a koppintott sor a forrás, csukáskor a részlet címe.
   const source = to ? rowOf(to) : detail();
   if (source) label(source);
+
+  //! A KIJELÖLÉS GYŰRŰJE CSAK AKKOR ÚSZIK, HA A RÉGI HELYÉN LÁTSZOTT. Ha a
+  //! régi sor kigördült a listából, a gyűrű a keresőmező fölött úszna be —
+  //! akkor inkább az új soron jelenik meg, a lappal együtt.
+  const fromRing = ring();
+  if (fromRing) fromRing.style.viewTransitionName = "subj-select";
+
+  //! TÁRGYVÁLTÁSKOR A RÉGI RÉSZLET ELLÉP. A gyökér 220 ms-os áttűnésében a
+  //! régi cím a helyén maradna, és az új név pont rá érkezne: két cím
+  //! egymáson. Saját csoportként gyorsan elhalványul (lásd `subj-leave`).
+  const leaving = from && to ? detail() : null;
+  if (leaving) leaving.style.viewTransitionName = "subj-leave";
 
   const transition = doc.startViewTransition?.(() => {
     flushSync(commit);
@@ -91,14 +129,21 @@ export function subjectMorph(options: {
     //* nőne ki, ami rosszabb, mint a sima áttűnés.
     const target = to ? detail() : from ? rowOf(from) : null;
     if (source && target) label(target);
+    const toRing = fromRing ? ring() : null;
+    if (toRing) toRing.style.viewTransitionName = "subj-select";
   });
   if (!transition) {
     clear();
     return;
   }
+  current = transition;
   //* A félbeszakítás nem hiba: gyors koppintásnál a következő átmenet elvágja
   //* a futót (lásd a `view-transition.ts` hármas ígéretét).
   transition.ready?.catch(noop);
   transition.updateCallbackDone?.catch(noop);
-  transition.finished.catch(noop).finally(clear);
+  transition.finished.catch(noop).finally(() => {
+    if (current !== transition) return;
+    current = null;
+    clear();
+  });
 }

@@ -62,8 +62,8 @@ const PRECACHE = [
 const ASSET_PATTERN = /\/_next\/static\/[A-Za-z0-9._\-/]+/g;
 
 //! ÁTIRÁNYÍTOTT VÁLASZT A CACHE API NEM VESZ ÁT. A `Cache.put` `TypeError`-t
-//! dob, ha a válasz `redirected` — és a `/` MOST MÁR ÁTIRÁNYÍT annak, aki járt
-//! már valamelyik nézetben (lásd `src/proxy.ts`). Enélkül a nyitócím némán
+//! dob, ha a válasz `redirected` — a `/` pedig az órarend egyik nézetére
+//! irányít (lásd `src/proxy.ts`). Enélkül a nyitócím némán
 //! kimaradt volna a vázból: hálózat nélkül az „nincs kapcsolat" lap jött volna
 //! a saját órarendje helyett.
 //*
@@ -251,8 +251,7 @@ async function noteBuild(build, sourceUrl) {
 //! mutathatja a mentett, belépett állapotot. A `/valtozasok` a kiszolgálón
 //! számol dátumot, ezért az sem.
 const FAST_START = new Set([
-  "/",
-  "/home",
+  "/terminal",
   "/ma",
   "/orarend",
   "/tanari",
@@ -264,10 +263,8 @@ const FAST_START = new Set([
   "/adatvedelem",
 ]);
 
-//! KIVEZETETT LAPOK. A `/miert` megszűnt, de a FAST_START miatt a régi
-//! példánya a mentett vázban ülhet — és hálózat nélkül onnan jönne vissza.
-//! Aktiváláskor kitöröljük, így a lap tényleg elérhetetlen.
-const RETIRED = ["/miert"];
+//* Az átirányított vagy kivezetett címeken ne maradjon a régi HTML-váz.
+const RETIRED = ["/home", "/miert"];
 
 //* A friss HTML hivatkozta, még nem mentett kód- és stíluslapok. Egy új build
 //* után így a KÖVETKEZŐ indítás is teljesen helyből fut, és hálózat nélkül sem

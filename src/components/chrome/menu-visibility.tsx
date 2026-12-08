@@ -25,8 +25,13 @@ import {
   type MenuItemGroup,
 } from "@/lib/menu-items";
 import { saveQuickPick, useQuickPick } from "@/lib/quick-pick";
+import { terkepPageLink } from "@/lib/terkep-link";
 import type { HiddenMenu } from "@/lib/use-hidden-menu";
 import { cn } from "@/lib/utils";
+
+const visibleMenuItems = MENU_ITEMS.filter(
+  (item) => item.id !== "map" || terkepPageLink(),
+);
 
 //! ═══════════════════════════════════════════════════════════════════════════
 //! A TESTRESZABÓ — EGY HELY, AHOL A LAP LELTÁRA LÁTSZIK
@@ -116,8 +121,9 @@ export function MenuVisibilityMenu({
                 {MENU_GROUP_TITLE[group]}
               </h3>
               <div className="flex flex-col gap-0.5">
-                {MENU_ITEMS.filter((item) => item.group === group).map(
-                  (item) => {
+                {visibleMenuItems
+                  .filter((item) => item.group === group)
+                  .map((item) => {
                     const shown = menu.shows(item.id);
                     return (
                       <button
@@ -180,8 +186,7 @@ export function MenuVisibilityMenu({
                         </span>
                       </button>
                     );
-                  },
-                )}
+                  })}
               </div>
             </section>
           ))}
