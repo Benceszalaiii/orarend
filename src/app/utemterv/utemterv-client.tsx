@@ -40,6 +40,13 @@ import {
   shortDate,
 } from "./_components/format";
 import { defaultDayOf, MonthView, shiftMonth } from "./_components/month-view";
+import {
+  GoogleCalendarView,
+  readSource,
+  SOURCE_PARAM,
+  SourceToggle,
+  type UtemtervSource,
+} from "./_components/source-toggle";
 import { YearMonth } from "./_components/year-month";
 import { YearRibbon } from "./_components/year-ribbon";
 
@@ -166,6 +173,18 @@ export function UtemtervPage() {
   const [attempt, setAttempt] = useState(0);
   const [ringNames, setRingNames] = useState<Map<number, string>>(new Map());
   const [selected, setSelected] = useState(today);
+  const [source, setSourceState] = useState<UtemtervSource>(readSource);
+  const setSource = useCallback((next: UtemtervSource) => {
+    setSourceState(next);
+    try {
+      const url = new URL(window.location.href);
+      if (next === "google") url.searchParams.set(SOURCE_PARAM, "google");
+      else url.searchParams.delete(SOURCE_PARAM);
+      window.history.replaceState(window.history.state, "", url);
+    } catch {
+      /* a cím frissítése kényelmi funkció */
+    }
+  }, []);
   //* A hónap, amibe a visszakicsinyítés érkezik — ennek a kis hónapnak kell
   //* a `yr-month` név az új pillanatképben.
   const [zoomTo, setZoomTo] = useState<string | null>(null);
@@ -459,6 +478,7 @@ export function UtemtervPage() {
   );
 
   const monthView = view.kind === "month" && year ? view : null;
+  const google = source === "google";
 
   return (
     <main
@@ -475,7 +495,22 @@ export function UtemtervPage() {
         <div className={cn("mx-auto w-full", SITE_BAR_MAX)}>{line}</div>
       </div>
 
-      {!year ? (
+      {google ? (
+        <div
+          className={cn(
+            "relative z-10 mx-auto flex w-full grow flex-col gap-4 px-4 pt-5 pb-6 sm:px-6 lg:min-h-0 lg:px-8 lg:pt-4 lg:pb-5",
+            SITE_BAR_MAX,
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-[1.375rem] font-bold tracking-tight">
+              Az iskola naptára
+            </h1>
+            <SourceToggle value={source} onChange={setSource} />
+          </div>
+          <GoogleCalendarView />
+        </div>
+      ) : !year ? (
         <div className="relative z-10 flex grow items-start justify-center px-4 pt-16">
           {error ? (
             <div className="w-full max-w-lg">
@@ -575,6 +610,8 @@ export function UtemtervPage() {
               onStep={(d) => setStartYear((y) => y + d)}
               onRetry={() => setAttempt((n) => n + 1)}
               error={error}
+              source={source}
+              onSource={setSource}
             />
 
             <div
@@ -648,6 +685,8 @@ function Summary({
   onStep,
   onRetry,
   error,
+  source,
+  onSource,
 }: {
   year: SchoolYear;
   startYear: number;
@@ -660,6 +699,8 @@ function Summary({
   onStep: (d: -1 | 1) => void;
   onRetry: () => void;
   error: TimetableError | null;
+  source: UtemtervSource;
+  onSource: (next: UtemtervSource) => void;
 }) {
   const now = yearNow(year, today);
   const isCurrent = year.startYear === currentYear;
@@ -789,41 +830,44 @@ function Summary({
         )}
       </div>
 
-      <nav
-        aria-label="Tanév"
-        className="flex shrink-0 items-center gap-1 self-start rounded-full bg-foreground/[0.05] p-1"
-      >
-        <button
-          type="button"
-          onClick={() => onStep(-1)}
-          disabled={!canBack}
-          aria-label="Előző tanév"
-          className="touch-target flex size-8 items-center justify-center rounded-full text-muted-strong transition-colors hover:bg-foreground/10 disabled:opacity-30 disabled:hover:bg-transparent"
+      <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:flex-col sm:items-end">
+        <SourceToggle value={source} onChange={onSource} />
+        <nav
+          aria-label="Tanév"
+          className="flex shrink-0 items-center gap-1 rounded-full bg-foreground/[0.05] p-1"
         >
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>
-        <span
-          aria-live="polite"
-          className="flex min-w-[5.5rem] items-center justify-center gap-1.5 px-1 text-[14px] font-semibold tabular-nums"
-        >
-          {pending && stale && (
-            <RotateCw
-              className="size-3 animate-spin text-muted-foreground"
-              aria-hidden
-            />
-          )}
-          {schoolYearLabel(startYear)}
-        </span>
-        <button
-          type="button"
-          onClick={() => onStep(1)}
-          disabled={!canForward}
-          aria-label="Következő tanév"
-          className="touch-target flex size-8 items-center justify-center rounded-full text-muted-strong transition-colors hover:bg-foreground/10 disabled:opacity-30 disabled:hover:bg-transparent"
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </button>
-      </nav>
+          <button
+            type="button"
+            onClick={() => onStep(-1)}
+            disabled={!canBack}
+            aria-label="Előző tanév"
+            className="touch-target flex size-8 items-center justify-center rounded-full text-muted-strong transition-colors hover:bg-foreground/10 disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ChevronLeft className="size-4" aria-hidden />
+          </button>
+          <span
+            aria-live="polite"
+            className="flex min-w-[5.5rem] items-center justify-center gap-1.5 px-1 text-[14px] font-semibold tabular-nums"
+          >
+            {pending && stale && (
+              <RotateCw
+                className="size-3 animate-spin text-muted-foreground"
+                aria-hidden
+              />
+            )}
+            {schoolYearLabel(startYear)}
+          </span>
+          <button
+            type="button"
+            onClick={() => onStep(1)}
+            disabled={!canForward}
+            aria-label="Következő tanév"
+            className="touch-target flex size-8 items-center justify-center rounded-full text-muted-strong transition-colors hover:bg-foreground/10 disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <ChevronRight className="size-4" aria-hidden />
+          </button>
+        </nav>
+      </div>
     </div>
   );
 }

@@ -14,7 +14,7 @@ export default function AdatvedelemPage() {
         Adatvédelmi tájékoztató
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Utolsó frissítés: 2026. december 7.
+        Utolsó frissítés: 2026. december 9.
       </p>
 
       <div className="mt-8 flex flex-col gap-8 text-sm leading-relaxed text-muted-strong">
@@ -57,6 +57,17 @@ export default function AdatvedelemPage() {
             a jele is, ahonnan indulsz (az előző óráé). Rólad semmi más nem
             kerül bele. A folyékony váltó Térkép hivatkozása célterem nélkül
             nyitja meg a térképet.
+          </p>
+          <p>
+            Az Ütemterv lapon a{" "}
+            <span className="font-medium text-foreground">Google Naptár</span>{" "}
+            kapcsolóval az iskola nyilvános Google Naptára (jedlik@jedlik.eu)
+            jelenik meg, beágyazva. Ez csak akkor töltődik be, ha átváltasz rá:
+            ilyenkor a böngésződ közvetlenül a Google (Google Ireland Limited)
+            szerveréhez fordul, így a Google megkapja az IP-címedet és a
+            böngésződ adatait, és a saját szabályai szerint sütiket is
+            használhat. Mi ebből semmit nem látunk és nem tárolunk; a választás
+            csak a lap címében áll (<code>?forras=google</code>).
           </p>
         </section>
 
