@@ -1,0 +1,814 @@
+/* ─── JEDLIK WRAPPED ──────────────────────────────────────────────────────
+   Minden szabály a `.wr-root` alatt él, hogy az app többi lapjára ne
+   szivárogjon. A méretek a story-keret szélességéhez kötöttek (`cqw`), így
+   ugyanaz a dia telefonon és asztali keretben is ugyanúgy áll. */
+
+.wr-root {
+  /* Tény: Allo (kerekség-tengellyel). Elbeszélés: könyvbetű, főleg dőltben. */
+  --wr-display: var(--font-wr-display), system-ui, sans-serif;
+  --wr-text: var(--font-wr-text), Georgia, serif;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #0f1022;
+  color: #f4f2ea;
+  font-family: var(--wr-display);
+  font-kerning: normal;
+  font-variant-numeric: lining-nums;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wr-root ::selection {
+  background: #c8f031;
+  color: #132007;
+}
+
+.wr-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #f4f2ea;
+  --logo-ink: #f4f2ea;
+}
+
+/* ─── A SZÍNPAD ÉS A KERET ───────────────────────────────────────────── */
+
+.wr-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 3vw, 40px);
+  background: var(--stage);
+  transition: background-color 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* A folyékony háttér: egy vászon a teljes színpad mögött (`liquid.ts`). Fél
+   felbontáson rajzol; a böngésző nyújtja fel, a tinta lágy, így nem látszik. */
+.wr-liquid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Szemcse a tinta fölött: ettől lesz anyag, nem képernyő-színátmenet. Egy
+   statikus zajcsempe, nem animált; a mozgást a tinta adja. */
+.wr-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Tintával a diák sima színe (lásd `liquid` a komponensekben) és körös nyitása visszalép: a váltást a tinta
+   viszi, a régi szöveg csak elhalványul, az új beúszik. */
+.wr-liquid .wr-layer-opening {
+  animation: wr-hold 700ms linear both;
+}
+.wr-liquid .wr-layer[inert] {
+  animation: wr-leave 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes wr-hold {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes wr-leave {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+.wr-frame {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Telefonon a keret maga a képernyő; asztalon egy álló story a színpad
+   közepén, valódi árnyékkal, nem fénykoszorúval. */
+@media (min-width: 768px) and (min-height: 560px) {
+  .wr-frame {
+    height: min(calc(100dvh - 48px), 940px);
+    width: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: 28px;
+    box-shadow:
+      0 30px 80px -20px rgb(0 0 0 / 0.55),
+      0 12px 24px -12px rgb(0 0 0 / 0.4);
+  }
+}
+
+.wr-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Az aláírás: az új szín az érintés pontjából nyílik ki. */
+.wr-layer-opening {
+  animation: wr-open 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes wr-open {
+  from {
+    clip-path: circle(0% at var(--ox) var(--oy));
+  }
+  to {
+    clip-path: circle(150% at var(--ox) var(--oy));
+  }
+}
+
+.wr-content {
+  position: absolute;
+  inset: 0;
+  padding: calc(env(safe-area-inset-top) + 88px) 7cqw
+    calc(env(safe-area-inset-bottom) + 9cqw);
+}
+
+/* ─── FEJLÉC: haladás, jel, vezérlők ─────────────────────────────────── */
+
+.wr-chrome {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  padding: calc(env(safe-area-inset-top) + 12px) 14px 0;
+  pointer-events: none;
+  transition: color 500ms ease;
+}
+.wr-chrome > * {
+  pointer-events: auto;
+}
+
+.wr-progress {
+  display: flex;
+  gap: 4px;
+}
+.wr-seg {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+.wr-seg-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.wr-seg-done {
+  transform: scaleX(1);
+}
+.wr-seg-run {
+  animation: wr-fill var(--dur) linear forwards;
+}
+@keyframes wr-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.wr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.wr-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  font-variation-settings: "ROND" 40;
+  letter-spacing: 0.005em;
+  --logo-ink: currentColor;
+}
+.wr-brand-mark {
+  height: 20px;
+  width: auto;
+}
+.wr-sample {
+  margin-left: 4px;
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  font-family: var(--wr-text);
+  font-style: italic;
+  font-size: 13px;
+  font-weight: 400;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.wr-bar-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+.wr-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: inherit;
+  transition: background-color 160ms ease;
+}
+.wr-icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.wr-icon-btn:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.wr-root :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Asztali lapozó nyilak a keret két oldalán. */
+.wr-side {
+  display: none;
+  position: relative;
+  z-index: 2;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  color: #f4f2ea;
+  background: rgb(10 10 24 / 0.38);
+  backdrop-filter: blur(10px);
+  transition:
+    background-color 160ms ease,
+    opacity 200ms ease;
+}
+.wr-side:hover:not(:disabled) {
+  background: rgb(10 10 24 / 0.6);
+}
+.wr-side:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.wr-side svg {
+  width: 26px;
+  height: 26px;
+}
+@media (min-width: 768px) and (min-height: 560px) and (pointer: fine) {
+  .wr-side {
+    display: grid;
+  }
+}
+
+/* ─── TIPOGRÁFIA ─────────────────────────────────────────────────────── */
+
+.wr-display {
+  font-family: var(--wr-display);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  font-variation-settings: "ROND" 40;
+  text-wrap: balance;
+}
+
+.wr-slide {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.wr-lead {
+  /* A mesélő hangja: könyvbetű dőltje, nem félkövér groteszk. */
+  font-family: var(--wr-text);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(21px, 7.2cqw, 34px);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.wr-aside {
+  margin-top: 5cqw;
+  max-width: 30ch;
+  font-family: var(--wr-text);
+  font-size: clamp(17px, 4.6cqw, 21px);
+  font-weight: 400;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.wr-aside-lg {
+  font-size: clamp(18px, 5.1cqw, 23px);
+  line-height: 1.36;
+}
+
+.wr-number {
+  /* A kerekséget a felpörgés írja (`useCountUp`): a szám szögletesen
+     indul (ROND 0), és kereken érkezik. */
+  font-size: 27cqw;
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums lining-nums;
+  margin: 2.5cqw 0 2cqw -0.05em;
+  white-space: nowrap;
+}
+
+.wr-title {
+  font-size: 18.5cqw;
+  line-height: 0.88;
+  font-variation-settings: "ROND" 40;
+  margin-left: -0.04em;
+}
+
+.wr-intro-mark {
+  height: 15cqw;
+  width: auto;
+  --logo-ink: currentColor;
+}
+
+.wr-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 5cqw 0 6cqw;
+  font-size: clamp(17px, 5.4cqw, 26px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wr-dot {
+  width: 0.38em;
+  height: 0.38em;
+  border-radius: 50%;
+  background: #e61b20;
+}
+
+.wr-name {
+  /* A méretet a leghosszabb szó szabja meg (`fitName`), hogy egy szó soha ne
+     törjön kötőjellel két sorba. */
+  font-size: var(--fit, 15cqw);
+  font-variation-settings: "ROND" 40;
+  margin: 2.5cqw 0 0 -0.03em;
+}
+
+.wr-room {
+  font-size: 31cqw;
+  font-variation-settings: "ROND" 40;
+  font-variant-numeric: tabular-nums;
+  margin: 2cqw 0 0 -0.05em;
+}
+
+.wr-persona {
+  font-size: var(--fit, 15cqw);
+  font-variation-settings: "ROND" 40;
+  margin: 2.5cqw 0 0 -0.03em;
+}
+
+/* ─── TOP 5 ──────────────────────────────────────────────────────────── */
+
+.wr-rank {
+  margin-top: 6cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 4.2cqw;
+}
+.wr-rank-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 11cqw 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 3cqw;
+  align-items: baseline;
+}
+.wr-rank-n {
+  grid-row: span 2;
+  font-size: 11cqw;
+  font-weight: 700;
+  line-height: 0.8;
+  font-variation-settings: "ROND" 100;
+  /* A dia kiemelőszíne: a diák színe sorsolt, ezért nem lehet rögzített. */
+  color: var(--accent, #c8f031);
+}
+.wr-rank-name {
+  font-size: clamp(17px, 5.6cqw, 25px);
+  font-weight: 700;
+  font-variation-settings: "ROND" 40;
+  line-height: 1.1;
+}
+.wr-rank-count {
+  font-family: var(--wr-text);
+  font-style: italic;
+  font-size: clamp(14px, 4cqw, 18px);
+  opacity: 0.72;
+}
+/* A darabszám mellett a valódi idő — ugyanabban a sorban, hogy egy olvasat legyen. */
+.wr-rank-time {
+  white-space: nowrap;
+}
+.wr-rank-bar {
+  grid-column: 2;
+  height: 3px;
+  margin-top: 1.6cqw;
+  border-radius: 3px;
+  background: var(--accent, #c8f031);
+  width: calc(var(--w) * 100%);
+  transform-origin: left;
+  animation: wr-grow 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--d, 0ms) + 200ms);
+}
+@keyframes wr-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ─── A LEGHOSSZABB NAP ──────────────────────────────────────────────── */
+
+.wr-longest {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 5cqw;
+}
+.wr-longest-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.wr-day-rail {
+  position: relative;
+  width: 11cqw;
+  flex: none;
+  padding: 6cqw 0;
+}
+.wr-day-rail-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4cqw;
+}
+.wr-day-cell {
+  flex: 1;
+  border-radius: 1.6cqw;
+  background: currentColor;
+  opacity: 0.92;
+  animation: wr-cell 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(500ms + var(--i) * 90ms);
+}
+@keyframes wr-cell {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+.wr-day-time {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: clamp(12px, 3.6cqw, 16px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wr-day-time-end {
+  top: auto;
+  bottom: 0;
+}
+
+/* ─── A HÉT NAPJAI ───────────────────────────────────────────────────── */
+
+.wr-week {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3cqw;
+  height: 34cqh;
+  max-height: 260px;
+}
+.wr-week-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 2cqw;
+}
+.wr-week-avg {
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(13px, 3.8cqw, 17px);
+  line-height: 1;
+}
+.wr-week-bar {
+  display: block;
+  /* A szám és a napnév helyét kihagyjuk, hogy a legmagasabb oszlop is elférjen. */
+  height: calc(var(--h) * (100% - 2 * clamp(13px, 3.8cqw, 17px) - 6cqw));
+  border-radius: 3cqw 3cqw 1cqw 1cqw;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+}
+.wr-week-bar-top {
+  background: currentColor;
+}
+.wr-week-day {
+  text-align: center;
+  font-weight: 700;
+  font-variation-settings: "ROND" 40;
+  font-size: clamp(13px, 3.8cqw, 17px);
+}
+
+/* ─── ZÁRÁS ──────────────────────────────────────────────────────────── */
+
+.wr-finale {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5cqw;
+  padding: calc(env(safe-area-inset-top) + 84px) 6cqw
+    calc(env(safe-area-inset-bottom) + 6cqw);
+  pointer-events: none;
+}
+.wr-finale > * {
+  pointer-events: auto;
+}
+
+/* A kártya maga a megosztható kép (a készüléken rajzolt PNG), story-arányban.
+   Amíg rajzolódik, a háttér alapszíne áll a helyén, így nem ugrik a lap. */
+.wr-preview {
+  position: relative;
+  align-self: center;
+  margin: 0;
+  height: min(56cqh, calc(88cqw * 16 / 9));
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 3.4cqw;
+  background: var(--bg, #0f1022);
+  box-shadow:
+    0 0 0 1px rgb(244 242 234 / 0.16),
+    0 30px 60px -24px rgb(0 0 0 / 0.75);
+}
+.wr-preview-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: wr-preview-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes wr-preview-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+/* A zárás hátterének választója: hat színpötty a kártya alatt. A rádiógomb
+   valódi (billentyűvel, képernyőolvasóval is választható), csak láthatatlan;
+   a pötty maga a címke. */
+.wr-backdrops {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.wr-backdrops-label {
+  padding: 0;
+  margin-bottom: 2cqw;
+  font-family: var(--wr-text);
+  font-style: italic;
+  font-size: 15px;
+  color: rgb(244 242 234 / 0.72);
+}
+.wr-backdrops-label span {
+  color: #f4f2ea;
+}
+.wr-backdrops-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+.wr-swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.wr-swatch::before {
+  content: "";
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--sw);
+  box-shadow:
+    inset 0 0 0 1px rgb(244 242 234 / 0.22),
+    0 6px 14px -6px rgb(0 0 0 / 0.7);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wr-swatch:hover::before {
+  transform: scale(1.08);
+}
+/* A kiválasztott pötty köré egy lime gyűrű: ugyanaz a lime, mint a kártyáé. */
+/* A kiválasztott pötty gyűrűje a háttér saját kiemelőszíne: ugyanaz, amiben a
+   nagy szám áll a képen. */
+.wr-swatch:has(input:checked)::before {
+  box-shadow:
+    0 0 0 3px rgb(15 16 34 / 0.9),
+    0 0 0 5px var(--ring, #c8f031);
+}
+.wr-swatch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.wr-swatch:has(input:focus-visible) {
+  outline: 2px solid #f4f2ea;
+  outline-offset: 2px;
+}
+
+.wr-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5cqw;
+}
+.wr-actions-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 3cqw;
+  margin-top: 1cqw;
+}
+
+.wr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 16px;
+  font-variation-settings: "ROND" 40;
+  color: #f4f2ea;
+  background: rgb(244 242 234 / 0.1);
+  transition:
+    background-color 160ms ease,
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wr-btn:hover {
+  background: rgb(244 242 234 / 0.18);
+}
+.wr-btn:active {
+  transform: scale(0.97);
+}
+.wr-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.wr-btn svg {
+  width: 19px;
+  height: 19px;
+}
+.wr-btn-primary {
+  background: #f4f2ea;
+  color: #0f1022;
+}
+.wr-btn-primary:hover {
+  background: #ffffff;
+}
+
+.wr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-family: var(--wr-text);
+  font-style: italic;
+  font-size: 16px;
+  color: rgb(244 242 234 / 0.86);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(244 242 234 / 0.4);
+  text-underline-offset: 4px;
+}
+.wr-link:hover {
+  color: #f4f2ea;
+  text-decoration-color: currentColor;
+}
+.wr-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+.wr-status {
+  min-height: 1.3em;
+  font-family: var(--wr-text);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgb(244 242 234 / 0.76);
+  text-wrap: pretty;
+}
+
+/* ─── A KAPU ─────────────────────────────────────────────────────────── */
+
+.wr-gate-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: calc(env(safe-area-inset-top) + 24px);
+}
+.wr-gate-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.wr-gate-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--wr-text);
+  font-style: italic;
+  font-size: 15px;
+  color: #c8f031;
+}
+.wr-gate-count .wr-display {
+  font-size: 22cqw;
+  font-style: normal;
+  font-variation-settings: "ROND" 40;
+  line-height: 0.8;
+}
+.wr-gate-title {
+  font-size: 13.5cqw;
+  font-variation-settings: "ROND" 40;
+  margin-left: -0.03em;
+}
+.wr-gate-action {
+  margin-top: 7cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.wr-gate-foot {
+  font-family: var(--wr-text);
+  font-style: italic;
+  font-size: 15px;
+  color: rgb(244 242 234 / 0.72);
+}
+
+/* ─── BEÚSZÁS ─────────────────────────────────────────────────────────
+   Látható alapállapotból indul: ha az animáció nem fut, a szöveg ott van. */
+
+.wr-rise {
+  animation: wr-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes wr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+    filter: blur(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-rise,
+  .wr-rank-bar,
+  .wr-day-cell {
+    animation: none;
+  }
+  /* A nyitás egy képkocka alatt lezajlik, hogy a vége-esemény még jöjjön. */
+  .wr-layer-opening {
+    animation-duration: 1ms;
+  }
+  .wr-stage {
+    transition: none;
+  }
+}
+
+.wr-longest .wr-name {
+  font-size: 11.5cqw;
+  font-variation-settings: "ROND" 40;
+}

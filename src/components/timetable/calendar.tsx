@@ -45,6 +45,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { WrappedLink } from "@/components/wrapped/wrapped-link";
 import { DUAL_LABEL, type DualStatus, dualBlockLesson } from "@/lib/dualis";
 import { previousRoomBefore } from "@/lib/terkep-link";
 import type {
@@ -857,6 +858,7 @@ export function TimetableCalendar({
   heading,
   trailing,
   dualStatusForDay,
+  dualTimeForDay,
   dualSetup,
   notifySetup,
   calendarSetup,
@@ -901,6 +903,13 @@ export function TimetableCalendar({
     weekLetter: string;
     subjectShort: string;
   }) => DualStatus | undefined;
+  //* A duális blokk kezdete és vége ugyanazzal a kérdéssel — `undefined`
+  //* esetén az alapértelmezett munkanap (lásd `dualBlockLesson`).
+  dualTimeForDay?: (day: {
+    dayOfWeek: number;
+    weekLetter: string;
+    subjectShort: string;
+  }) => { start: number; end: number } | undefined;
   //! A BEÁLLÍTÓ IS A SÁVBAN LAKIK, DE NEM A RÁCS TALÁLJA KI. Ugyanaz a határ,
   //! mint a `dualStatusForDay`-nél: a rács csak azt tudja, MELYIK osztály
   //! MELYIK hetét nézik éppen — a beosztás tárolása és a párbeszéd a lapé.
@@ -1306,7 +1315,8 @@ export function TimetableCalendar({
   //! ─── A DUÁLIS NAP HELYÉN EGY BLOKK ÁLL ───────────────────────────────────
   //! Azon a napon a munkahelyen vagy: az osztály órarendje NEM a te napod. A
   //! rács ezért nem tesz úgy, mintha lenne órád — a nap óráit egyetlen
-  //! 8:00–15:00 kártya váltja fel, óra-bontás nélkül.
+  //! munkanap-kártya váltja fel (a diák beállított idejével, ennek híján
+  //! 8:00–15:00), óra-bontás nélkül.
   //!
   //! CSAK OTT, AHOL VAN MIT FELVÁLTANI. Egy adat nélküli hétre (szünet,
   //! forráshiba) nem találunk ki duális napokat: a hét üressége a hír, nem a
@@ -1318,9 +1328,26 @@ export function TimetableCalendar({
     const dualDows = new Set(dualDays.map((d) => d.dayOfWeek));
     return [
       ...view.lessons.filter((l) => !dualDows.has(l.dayOfWeek)),
-      ...dualDays.map(dualBlockLesson),
+      ...dualDays.map((d) =>
+        dualBlockLesson(
+          d,
+          dualTimeForDay?.({
+            dayOfWeek: d.dayOfWeek,
+            weekLetter: abWeek ?? "",
+            subjectShort,
+          }),
+        ),
+      ),
     ];
-  }, [view.lessons, days, savedDualOf, dualStatusForDay]);
+  }, [
+    view.lessons,
+    days,
+    savedDualOf,
+    dualStatusForDay,
+    dualTimeForDay,
+    abWeek,
+    subjectShort,
+  ]);
   //* Szűretlenül a forrás órái állnak a rácson, a duális napokon is.
   const lessons = glancing ? view.lessons : scheduledLessons;
 
@@ -2992,6 +3019,10 @@ export function TimetableCalendar({
                         {showCalendar &&
                           calendarSetup?.({ subjectShort, prefs })}
                         {showLegend && <LegendMenu />}
+                        {/*//* A Wrapped osztály-nézetben jön: a diák tanéve
+                            //* (lásd `/wrapped`). Beágyazva nem, ott a link
+                            //* a keretben nyílna meg. */}
+                        {mode === "class" && !ephemeral && <WrappedLink />}
                         {trailing}
                       </SheetSection>
                     </>

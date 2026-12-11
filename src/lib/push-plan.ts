@@ -9,7 +9,7 @@
 //! időpontra végigjátszható anélkül, hogy meg kellene várni.
 
 import { minLabel } from "@/components/timetable/shared";
-import { dualStatusFor } from "./dual-schedule";
+import { dualStatusFor, dualTimeFor } from "./dual-schedule";
 import { dualBlockLesson } from "./dualis";
 import type { DualScheduleEntry } from "./prefs-shared";
 import { LEAD_MINUTES, LEAD_WINDOW_MINUTES } from "./push-shared";
@@ -144,7 +144,16 @@ function personalDay(
       view.weekLetter,
     ) === "dual"
   ) {
-    return [dualBlockLesson(dayLessons[0])];
+    return [
+      dualBlockLesson(
+        dayLessons[0],
+        dualTimeFor(
+          view.dual ?? null,
+          view.weekLetter,
+          dayLessons[0].dayOfWeek,
+        ),
+      ),
+    ];
   }
   return resolveDay(dayLessons, [...(view.merge ?? [])]).lessons;
 }

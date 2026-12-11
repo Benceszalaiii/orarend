@@ -47,16 +47,25 @@ export const DUAL_DAY_END_MIN = 15 * 60;
 //! A DUÁLIS NAP EGYETLEN BLOKK. Azon a napon nincs órarend — a munkahelyen
 //! vagy —, tehát a rács sem tesz úgy, mintha lenne: egy 8:00–15:00 kártya áll
 //! a nap helyén, óra-bontás nélkül.
-export function dualBlockLesson(day: {
-  dayOfWeek: number;
-  dateKey: string;
-}): TimetableLesson {
+//*
+//! A HATÁROK A DIÁKÉI, HA MEGADTA (`dualTimeFor` a `dual-schedule.ts`-ben);
+//! ennek híján a fenti alapértelmezés.
+export function dualBlockLesson(
+  day: {
+    dayOfWeek: number;
+    dateKey: string;
+  },
+  time: { start: number; end: number } = {
+    start: DUAL_DAY_START_MIN,
+    end: DUAL_DAY_END_MIN,
+  },
+): TimetableLesson {
   return {
     key: `dual-${day.dateKey}`,
     dateKey: day.dateKey,
     dayOfWeek: day.dayOfWeek,
-    startMin: DUAL_DAY_START_MIN,
-    endMin: DUAL_DAY_END_MIN,
+    startMin: time.start,
+    endMin: time.end,
     subject: "Duális képzés",
     subjectShort: "Duális",
     teacher: "",

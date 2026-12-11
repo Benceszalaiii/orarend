@@ -238,7 +238,10 @@ function StudentDayPanel({
 
         <div className="mt-6 lg:max-w-2xl">
           {dualDay ? (
-            <DualHero nowSec={clock && isToday ? clock.sec : null} />
+            <DualHero
+              nowSec={clock && isToday ? clock.sec : null}
+              time={day?.dualTime ?? undefined}
+            />
           ) : error && !day ? (
             <ErrorPanel
               error={error}

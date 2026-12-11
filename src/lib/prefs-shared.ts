@@ -1,4 +1,9 @@
 import { isPalette, isTheme, type Palette, type Theme } from "./appearance";
+import {
+  type DualDayKey,
+  type DualTime,
+  sanitizeDualTimes,
+} from "./dual-schedule";
 import { type Identity, isIdentity } from "./identity";
 import {
   CLASS_MAX_LENGTH,
@@ -91,6 +96,8 @@ export type MergePrefEntry = {
 export type DualScheduleEntry = {
   A: number[];
   B: number[];
+  /** A duális napok kezdete és vége (perc éjféltől), `"A1"` … `"B5"` kulcson. */
+  times?: Partial<Record<DualDayKey, DualTime>>;
 };
 
 export const EMPTY_PREFS: SyncedPrefs = {
@@ -199,7 +206,10 @@ export function sanitizeDual(value: unknown): DualScheduleEntry | null {
           ),
         ].sort((a, b) => a - b)
       : [];
-  return { A: days(value.A), B: days(value.B) };
+  const times = sanitizeDualTimes(value.times);
+  return times
+    ? { A: days(value.A), B: days(value.B), times }
+    : { A: days(value.A), B: days(value.B) };
 }
 
 /**

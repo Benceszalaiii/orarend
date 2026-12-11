@@ -44,8 +44,37 @@ fekvő lapra is kinyomtatható.
   alakul, így látszik, hol lehet később váltani. A listák a szerveren
   készülnek (óránként frissülnek), ezért JavaScript nélkül és a keresőnek is
   működik.
+- **Jedlik Wrapped** (`/wrapped`, az `/orarend` menüjében a lime
+  „Wrapped" felirat a ji jellel, az Infó mellett). A tanév story-formában, ahogy a
+  zenei évösszefoglalók: hány órán ültél, a kedvenc tantárgyad, akit a
+  legtöbbet láttál, a második otthonod (terem), a leghosszabb napod és a
+  tanéved típusa, minden dia egy folyékony, szemcsés tintamező (WebGL; a
+  diák színe minden lejátszáskor véletlenszerű, két egymás utáni sosem
+  egyezik), és
+  koppintáskor az új dia színe onnan folyik szét, ahol megérintetted (WebGL
+  nélkül sima színmező). Koppintás előre/vissza, nyomva tartás szünet, asztalon
+  nyilak és szóköz. A végén egy megosztható 1080×1920-as kép, ami a
+  készüléken készül, hat választható háttérrel (Éjszaka, Óceán, Naplemente,
+  Erdő, Szilva, Grafit; mindegyiknek saját tintamintája és kiemelőszíne
+  van). A zárás kártyája maga ez a kép: amit látsz, azt osztod meg. **Csak eldöntött órarenddel nyílik:** amíg az osztályod
+  aktuális hetén akár egy csoportbontás eldöntetlen, a lap zárva marad, és az
+  órarendhez küld. A számok a **saját órarendedből** jönnek: a tanév
+  osztályonként előre összeszámolt adatára a böngésző teszi rá a te
+  csoportbontás-döntéseidet és duális napjaidat (lásd *Honnan jönnek az
+  adatok*), és csak a már lezajlott napokat számolja. A duális nap órát nem
+  ad, de a munkanapod ideje beleszámít a tanév óráiba. Az alkalmi programok
+  (szülői értekezlet, táncpróba, kirándulás, színház- és múzeumlátogatás…)
+  nem tanórák, ezek sehol nem számítanak. Ahol óraszám áll, ott
+  mindig két szám: a **tanórák** darabszáma és a **valódi idő** (óra, perc),
+  mert egy tanóra 45, 40 vagy rövidített napon 25 perc — nem egy óra.
 - **Heti rács.** A suli listájából bármelyik osztály, regisztráció nélkül. Az
   utoljára választott osztály megmarad az eszközön.
+- **Duális beosztás.** Duális osztályban egy A/B hét × hétfő–péntek rácson
+  jelölöd be, mely napokon vagy a munkahelyen, és minden ilyen naphoz megadhatod,
+  **mikortól meddig** tart a munkanapod (beállítás nélkül 8:00–15:00; egy
+  gombbal mindegyik napra átmásolható). Ezt az időt mutatja a heti rács duális
+  kártyája, a `/ma` munkanap-sávja, a naptár-feliratkozás és az értesítés, és a
+  Wrapped is beszámítja a tanév idejébe.
 - **Iskolatérkép.** A heti órakártya teremjelvényéről az óra első terméhez
   kérhetsz útvonalat. A folyékony váltó **Térkép** linkje a teljes iskolatérképet
   nyitja meg a [map.jedlik.info](https://map.jedlik.info) címen. Telefonon az
@@ -248,6 +277,17 @@ nélkül — a kaput a `src/proxy.ts` tartja, lásd `SECURITY.md`:
 | `GET timetable/classrooms` | A teremlista — lásd `lib/free-rooms-source.ts` |
 | `POST timetable/cards` | Egy hét óráinak kártyái |
 | `GET hallmanagement/` | A folyosóügyeleti beosztás — lásd `lib/hall-duty.ts` |
+
+A **Wrapped** (`/wrapped`) nem kérdezi le a tanév minden hetét a
+böngészőből. Az osztályonként mindenkire érvényes részt (a tanév összes hete,
+A/B szűrés, tanítás nélküli napok, a napok saját — rövidített — csengetése)
+egy előre elkészített statikus fájl hozza: `/class-data/<osztály>/wrapped.json`
+(az útvonal a `lib/wrapped-year.ts` `WRAPPED_DATA_BASE` állandója). A fájlokat
+egy helyi szkript állítja elő a Jedlikinfóból, és nincsenek a repóban. A
+böngészőben csak a diáktól függő rész fut (`computeWrapped`): a
+csoportbontás-döntések és a duális napok alkalmazása, ugyanazzal a feloldással
+(`resolveDay`), mint a `/ma` heti összesítése. Ha egy osztálynak nincs fájlja,
+a lap ezt mondja, nem mintát mutat.
 
 A `timetable/substitutions` 404-et ad — az API-ban nincs helyettesítés-feed,
 ezért az app sem mutat ilyet.
@@ -579,3 +619,8 @@ megjeleníti őket.
 A projekt licence [MIT, névfeltüntetési kikötéssel](LICENSE): szabadon
 használható, módosítható és terjeszthető, amíg a terjesztett változat láthatóan
 feltünteti **[Szalai Bencét](https://benceszalai.hu)** eredeti szerzőként.
+
+A `/wrapped` lap display-betűje, az **Allo** (Josh Puckett, Inter-alapú) nem
+ennek a licencnek a része: a `public/fonts/AlloDisplay-latin.woff2` egy
+karcsúsított példány (latin és közép-európai betűk, rögzített optikai méret),
+és a [SIL Open Font License 1.1](public/fonts/Allo-OFL.txt) alatt terjesztjük.

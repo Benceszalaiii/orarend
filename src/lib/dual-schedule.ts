@@ -15,7 +15,11 @@
 //! Jedlikinfo hét-jelöléséből olvassuk ki. Így egy szünet miatti eltolódás
 //! nem rontja el a beosztást — pont úgy, ahogy a `dualis.ts` is csinálja.
 
-import type { DualStatus } from "./dualis";
+import {
+  DUAL_DAY_END_MIN,
+  DUAL_DAY_START_MIN,
+  type DualStatus,
+} from "./dualis";
 import { notifyPrefsChanged } from "./prefs-events";
 
 export const DUAL_SCHEDULE_STORAGE_KEY = "orarend:dual-schedule:v1";
@@ -26,7 +30,94 @@ export type DualSchedule = {
   A: number[];
   /** A B héten duálison töltött napok. */
   B: number[];
+  //! MIKORTÓL MEDDIG — NAPONKÉNT, ÉS NEM KÖTELEZŐ. A kulcs a hét jele és a nap
+  //! sorszáma (`"A1"` … `"B5"`), az érték perc éjféltől. Ami nincs megadva, az
+  //! a `DUAL_DEFAULT_TIME` szerint számít. A régi (idő nélküli) mentések így
+  //! változatlanul érvényesek maradnak.
+  times?: Partial<Record<DualDayKey, DualTime>>;
 };
+
+export type DualDayKey = `${DualWeekLetter}${number}`;
+
+/** Egy duális nap kezdete és vége, perc éjféltől. */
+export type DualTime = { start: number; end: number };
+
+//! AZ ALAPÉRTELMEZETT MUNKANAP — UGYANAZ, AMIT A RÁCS ÉS A `/ma` EDDIG IS
+//! RAJZOLT (`dualis.ts`). Ha a diák nem adta meg, ez számít; a felületen ki is
+//! írjuk, hogy ne egy rejtett szám döntsön.
+export const DUAL_DEFAULT_TIME: DualTime = {
+  start: DUAL_DAY_START_MIN,
+  end: DUAL_DAY_END_MIN,
+};
+
+export function dualDayKey(
+  weekLetter: DualWeekLetter,
+  dayOfWeek: number,
+): DualDayKey {
+  return `${weekLetter}${dayOfWeek}`;
+}
+
+/** Egy duális nap ideje: a diák beállítása, vagy az alapértelmezés. */
+export function dualTimeFor(
+  schedule: DualSchedule | null,
+  weekLetter: string,
+  dayOfWeek: number,
+): DualTime {
+  if (!schedule || (weekLetter !== "A" && weekLetter !== "B")) {
+    return DUAL_DEFAULT_TIME;
+  }
+  return (
+    schedule.times?.[dualDayKey(weekLetter, dayOfWeek)] ?? DUAL_DEFAULT_TIME
+  );
+}
+
+export function setDualTime(
+  schedule: DualSchedule,
+  weekLetter: DualWeekLetter,
+  dayOfWeek: number,
+  time: DualTime,
+): DualSchedule {
+  return {
+    ...schedule,
+    times: { ...schedule.times, [dualDayKey(weekLetter, dayOfWeek)]: time },
+  };
+}
+
+//* Ugyanaz az idő MINDEN bejelölt duális napra — a gyakori eset egy koppintás.
+export function setAllDualTimes(
+  schedule: DualSchedule,
+  time: DualTime,
+): DualSchedule {
+  const times: Partial<Record<DualDayKey, DualTime>> = { ...schedule.times };
+  for (const letter of DUAL_WEEK_LETTERS) {
+    for (const dow of schedule[letter]) times[dualDayKey(letter, dow)] = time;
+  }
+  return { ...schedule, times };
+}
+
+//! A TÁROLT IDŐ IDEGEN ADAT (készülékről, szinkronból). Csak a hétköznapi
+//! kulcsok, egész percek a napon belül, és a vég a kezdet után.
+export function sanitizeDualTimes(
+  value: unknown,
+): Partial<Record<DualDayKey, DualTime>> | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const out: Partial<Record<DualDayKey, DualTime>> = {};
+  for (const [key, raw] of Object.entries(value as object)) {
+    if (!/^[AB][1-5]$/.test(key) || !raw || typeof raw !== "object") continue;
+    const { start, end } = raw as { start?: unknown; end?: unknown };
+    if (
+      !Number.isInteger(start) ||
+      !Number.isInteger(end) ||
+      (start as number) < 0 ||
+      (end as number) > 24 * 60 ||
+      (end as number) <= (start as number)
+    ) {
+      continue;
+    }
+    out[key as DualDayKey] = { start: start as number, end: end as number };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 export type DualWeekLetter = "A" | "B";
 
@@ -131,7 +222,10 @@ function sanitize(value: unknown): DualSchedule | null {
           ),
         ].sort((a, b) => a - b)
       : [];
-  return { A: days(raw.A), B: days(raw.B) };
+  const times = sanitizeDualTimes((raw as { times?: unknown }).times);
+  return times
+    ? { A: days(raw.A), B: days(raw.B), times }
+    : { A: days(raw.A), B: days(raw.B) };
 }
 
 //! A SZINKRONNAK AZ EGÉSZ TÁROLÓ KELL, NEM EGY OSZTÁLY. A `loadDualSchedule`

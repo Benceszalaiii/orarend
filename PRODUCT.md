@@ -45,7 +45,10 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
 2. **Dual-cycle translation.** `src/lib/dualis.ts` derives workplace-vs-school
    days from the API's own A/B week letter (B week Wed–Fri + A week Mon–Tue)
    rather than counting from a hardcoded start date, so a holiday shifting the
-   cycle does not desynchronize the app.
+   cycle does not desynchronize the app. Each dual day can carry the student's own
+   start and end time (default 08:00–15:00, `DUAL_DEFAULT_TIME`); the grid's
+   dual card, `/ma`, the calendar feed, push reminders and the Wrapped's
+   year-time all read it from the same place (`dualTimeFor`).
 
 ## Operating Context
 
@@ -137,6 +140,14 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
   to a full month; breaks as continuous bands in season colours with animated weather (leaves, snow, sun), school
   days per week, every day's events; no hover-driven changes;
   client-rendered only),
+  `/wrapped` (JDLK-8: Jedlik Wrapped, the school year as a story of
+  full-bleed liquid-ink slides (a WebGL shader; each slide's four-colour ink
+  bleeds outward from the tap point, flat colour where WebGL is missing), ending in a share image rendered on the device; **locked until the
+  current week has no undecided group split**, by the same count `/ma`
+  warns about; the numbers are the student's own: a per-class static year
+  file (precomputed once, served from `/class-data/<class>/wrapped.json`) is
+  resolved in the browser with the student's group-split decisions and dual
+  days, counting only days that have happened; no sample data on the real path),
   `/adatvedelem` (privacy), `/statisztika` (operator-only usage report,
   password-gated, noindex), `/embed` (the week grid for other sites' iframes,
   chrome-less, noindex), `/docs` (how to embed it; deliberately unlinked

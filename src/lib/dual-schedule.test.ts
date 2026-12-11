@@ -6,8 +6,10 @@ import {
 } from "@/test/browser";
 import {
   CLASSIC_DUAL_SCHEDULE,
+  DUAL_DEFAULT_TIME,
   DUAL_SCHEDULE_STORAGE_KEY,
   dualStatusFor,
+  dualTimeFor,
   EMPTY_DUAL_SCHEDULE,
   forgetDualSchedule,
   hasAnyDualDay,
@@ -15,6 +17,8 @@ import {
   loadAllDualSchedules,
   loadDualSchedule,
   saveDualSchedule,
+  setAllDualTimes,
+  setDualTime,
   toggleDualDay,
 } from "./dual-schedule";
 
@@ -63,6 +67,36 @@ describe("toggleDualDay", () => {
     const before = { A: [1], B: [2] };
     toggleDualDay(before, "A", 3);
     expect(before).toEqual({ A: [1], B: [2] });
+  });
+});
+
+describe("duális idők", () => {
+  test("beállítás nélkül az alapértelmezett munkanap", () => {
+    expect(dualTimeFor(null, "A", 1)).toEqual(DUAL_DEFAULT_TIME);
+    expect(dualTimeFor(CLASSIC_DUAL_SCHEDULE, "B", 3)).toEqual(
+      DUAL_DEFAULT_TIME,
+    );
+    expect(dualTimeFor(CLASSIC_DUAL_SCHEDULE, "", 3)).toEqual(
+      DUAL_DEFAULT_TIME,
+    );
+  });
+
+  test("egy nap ideje, a többit nem érinti", () => {
+    const next = setDualTime(CLASSIC_DUAL_SCHEDULE, "B", 3, {
+      start: 420,
+      end: 900,
+    });
+    expect(dualTimeFor(next, "B", 3)).toEqual({ start: 420, end: 900 });
+    expect(dualTimeFor(next, "B", 4)).toEqual(DUAL_DEFAULT_TIME);
+    expect(CLASSIC_DUAL_SCHEDULE.times).toBeUndefined();
+  });
+
+  test("mindegyikre: csak a bejelölt napok kapják meg", () => {
+    const next = setAllDualTimes({ A: [1], B: [5] }, { start: 450, end: 930 });
+    expect(next.times).toEqual({
+      A1: { start: 450, end: 930 },
+      B5: { start: 450, end: 930 },
+    });
   });
 });
 

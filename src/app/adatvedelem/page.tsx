@@ -14,7 +14,7 @@ export default function AdatvedelemPage() {
         Adatvédelmi tájékoztató
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Utolsó frissítés: 2026. december 7.
+        Utolsó frissítés: 2026. december 11.
       </p>
 
       <div className="mt-8 flex flex-col gap-8 text-sm leading-relaxed text-muted-strong">
@@ -463,7 +463,9 @@ export default function AdatvedelemPage() {
             kiválasztott tanár, illetve terem), a beállítások (pl. összevont
             csoportbontások, duális beosztás) és az utoljára megnyitott nézet a
             böngésző saját, helyi tárolójában (localStorage) mentődnek,
-            kizárólag a te eszközödön. Bejelentkezés nélkül ezek a beállítások
+            kizárólag a te eszközödön. A duális beosztás a napokon kívül — ha
+            megadod — a munkanapod kezdetét és végét is tartalmazza; ezt
+            pontosan úgy kezeljük, mint a beosztás többi részét. Bejelentkezés nélkül ezek a beállítások
             nem kerülnek elküldésre semmilyen szerverre — három kivétellel: a
             fentebb leírt osztályszintű statisztika magát az osztály nevét (és
             semmi mást) továbbítja, a{" "}
