@@ -23,10 +23,11 @@ import { type DualSchedule, dualStatusFor, dualTimeFor } from "./dual-schedule";
 import type { TimetableLesson, TimetablePeriod } from "./timetable";
 import { type MergePreference, resolveDay } from "./timetable-merge";
 
-//! A STATIKUS FÁJLOK HELYE — EGY HELYEN. A fájlokat a
-//! `scripts/wrapped-static.ts` írja a `class-data/` alá; ahonnan kiszolgáljuk,
-//! annak az útvonala ide kerül.
-export const WRAPPED_DATA_BASE = "/class-data";
+//! A STATIKUS FÁJLOK HELYE — EGY HELYEN. A `scripts/wrapped-static.ts`
+//! osztályonként egy fájlt ír a `public/wrapped-data/<OSZTÁLY>.json` alá, és
+//! ezek a repóban vannak: az éles lap is innen olvas. Frissítés = a szkript
+//! újrafuttatása és a fájlok commitolása.
+export const WRAPPED_DATA_BASE = "/wrapped-data";
 
 export type WrappedYearDay = {
   /** `YYYY-MM-DD`. */
@@ -57,7 +58,7 @@ export async function fetchWrappedYear(
   signal?: AbortSignal,
 ): Promise<WrappedYear | null> {
   const res = await fetch(
-    `${WRAPPED_DATA_BASE}/${encodeURIComponent(classShort)}/wrapped.json`,
+    `${WRAPPED_DATA_BASE}/${encodeURIComponent(classShort)}.json`,
     { signal },
   );
   if (res.status === 404) return null;

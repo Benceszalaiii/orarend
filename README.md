@@ -286,9 +286,11 @@ nélkül — a kaput a `src/proxy.ts` tartja, lásd `SECURITY.md`:
 A **Wrapped** (`/wrapped`) nem kérdezi le a tanév minden hetét a
 böngészőből. Az osztályonként mindenkire érvényes részt (a tanév összes hete,
 A/B szűrés, tanítás nélküli napok, a napok saját — rövidített — csengetése)
-egy előre elkészített statikus fájl hozza: `/class-data/<osztály>/wrapped.json`
-(az útvonal a `lib/wrapped-year.ts` `WRAPPED_DATA_BASE` állandója). A fájlokat
-egy helyi szkript állítja elő a Jedlikinfóból, és nincsenek a repóban. A
+egy előre elkészített statikus fájl hozza: `/wrapped-data/<osztály>.json`
+(`public/wrapped-data/`, az útvonal a `lib/wrapped-year.ts` `WRAPPED_DATA_BASE`
+állandója). A fájlokat egy helyi szkript állítja elő a Jedlikinfóból, és a
+repóban vannak; frissítéskor a szkriptet újra kell futtatni, és a fájlokat
+commitolni. A
 böngészőben csak a diáktól függő rész fut (`computeWrapped`): a
 csoportbontás-döntések és a duális napok alkalmazása, ugyanazzal a feloldással
 (`resolveDay`), mint a `/ma` heti összesítése. Ha egy osztálynak nincs fájlja,

@@ -145,7 +145,7 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
   bleeds outward from the tap point, flat colour where WebGL is missing), ending in a share image rendered on the device; **locked until the
   current week has no undecided group split**, by the same count `/ma`
   warns about; the numbers are the student's own: a per-class static year
-  file (precomputed once, served from `/class-data/<class>/wrapped.json`) is
+  file (precomputed once, served from `/wrapped-data/<class>.json`, committed under `public/wrapped-data/`) is
   resolved in the browser with the student's group-split decisions and dual
   days, counting only days that have happened; no sample data on the real path),
   `/adatvedelem` (privacy), `/statisztika` (operator-only usage report,
