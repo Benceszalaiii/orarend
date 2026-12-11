@@ -114,7 +114,9 @@ fekvő lapra is kinyomtatható.
   lapozni. Telefonon a függőleges és vízszintes húzás is működik.
   Billentyűzettel a nyilak, a PageUp/PageDown és az Esc is használhatók.
   A forrás a Jedlikinfo `timetable/calendarplan` végpontja, havonként egy kérés a
-  böngészőből (a lap csak kliensoldalon rajzolódik). A link megosztható
+  böngészőből (a lap csak kliensoldalon rajzolódik). Egy kapcsolóval
+  (`?forras=google`) helyette az iskola hivatalos, nyilvános Google Naptára
+  (jedlik@jedlik.eu) jelenik meg beágyazva — ez csak átváltáskor töltődik be. A link megosztható
   (`?tanev=2027`, `?honap=2026-12`), a böngésző Vissza gombja a hónapból az
   évbe visz.
 - **Kivetítés** (`/kivetites/<terem>`). A tanári gépen futó ScreenTask képe

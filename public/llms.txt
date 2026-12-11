@@ -98,7 +98,7 @@ holiday). This site did not cause these; retry later if `retryable` is true.
 - [Free rooms](https://jedlik.info/teremkereso)
 - [Subjects](https://jedlik.info/tantargyak): who teaches a subject, and to which classes (`?tantargy=Fizika`)
 - [Hall duty](https://jedlik.info/ugyelet)
-- [School year plan](https://jedlik.info/utemterv): the whole school year (Sept–Aug) as twelve month grids — which days have lessons, the A/B week, how many school days each week has, every day's school events, and all breaks and long weekends with their length (`?tanev=2027` for another school year, `?honap=2026-12` to open one month in the Apple-Calendar-style month view with each day's events written in). Rendered client-side only; the data comes from the Jedlikinfo `timetable/calendarplan` endpoint.
+- [School year plan](https://jedlik.info/utemterv): the whole school year (Sept–Aug) as twelve month grids — which days have lessons, the A/B week, how many school days each week has, every day's school events, and all breaks and long weekends with their length (`?tanev=2027` for another school year, `?honap=2026-12` to open one month in the Apple-Calendar-style month view with each day's events written in). Rendered client-side only; the data comes from the Jedlikinfo `timetable/calendarplan` endpoint. A source toggle (`?forras=google`) swaps the view for the school's official public Google Calendar (jedlik@jedlik.eu), embedded as Google renders it.
 
 ## Embedding the timetable
 
