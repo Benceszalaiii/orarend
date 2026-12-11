@@ -24,12 +24,10 @@ import {
 import { JiMark } from "@/components/brand/ji-mark";
 import { cn } from "@/lib/utils";
 import { totalsLabel, type WrappedData } from "./data";
+import { FIELDS, type Field } from "./fields";
 import { LiquidStage } from "./liquid-stage";
-import { renderShareImage } from "./share";
 import {
   buildSlides,
-  FIELDS,
-  type Field,
   SHARE_BACKDROPS,
   type SlideSpec,
   shuffledFields,
@@ -50,7 +48,7 @@ const HOLD_MS = 200;
 
 type Origin = { x: number; y: number };
 
-export function WrappedStories({
+export default function WrappedStories({
   data,
   startAt = 0,
 }: {
@@ -433,9 +431,12 @@ function Finale({
   useEffect(() => {
     let alive = true;
     let made: string | null = null;
-    renderShareImage(data, fonts(), chosen)
+    import("./share")
+      .then(({ renderShareImage }) => {
+        if (alive) return renderShareImage(data, fonts(), chosen);
+      })
       .then((blob) => {
-        if (!alive) return;
+        if (!alive || !blob) return;
         made = URL.createObjectURL(blob);
         setPreview({ id: chosen.id, url: made, blob });
       })
@@ -453,6 +454,7 @@ function Finale({
 
   const makeImage = useCallback(async () => {
     if (preview?.id === chosen.id) return preview.blob;
+    const { renderShareImage } = await import("./share");
     return renderShareImage(data, fonts(), chosen);
   }, [preview, chosen, data, fonts]);
 

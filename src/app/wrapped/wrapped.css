@@ -821,6 +821,19 @@
   animation: wr-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: var(--d, 0ms);
 }
+
+/* A nyitókép és a kapu szövege már a megérkezés első kockáján olvasható. */
+.wr-intro .wr-rise,
+.wr-gate-content .wr-rise {
+  animation: wr-arrive 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes wr-arrive {
+  from {
+    transform: translateY(0.18em);
+  }
+}
+
 @keyframes wr-rise {
   from {
     opacity: 0;
@@ -831,6 +844,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wr-rise,
+  .wr-intro .wr-rise,
+  .wr-gate-content .wr-rise,
   .wr-rank-bar,
   .wr-day-cell {
     animation: none;

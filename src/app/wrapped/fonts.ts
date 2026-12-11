@@ -30,6 +30,7 @@ export const wrappedDisplay = localFont({
 export const wrappedText = Brygada_1918({
   subsets: ["latin", "latin-ext"],
   style: ["normal", "italic"],
+  preload: false,
   display: "swap",
   variable: "--font-wr-text",
 });

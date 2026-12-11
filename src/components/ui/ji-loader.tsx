@@ -445,10 +445,13 @@ function handOff(root: HTMLElement) {
 export function JiLoader({
   className,
   label = "Betöltés",
+  animateHandoff = true,
 }: {
   className?: string;
   /** A képernyőolvasó felirata; a hely nevével pontosabb („Tantárgyak betöltése"). */
   label?: string;
+  /** A betöltő eltűnésekor repüljön-e a piros pont a „most” jelzőre. */
+  animateHandoff?: boolean;
 }) {
   const rootRef = useRef<HTMLOutputElement>(null);
   const maskId = `ji-pen-${useId().replace(/[^\w-]/g, "")}`;
@@ -508,9 +511,9 @@ export function JiLoader({
       alive--;
       lastGoneAt = performance.now();
       remounting.add(root);
-      if (!reduce) handOff(root);
+      if (!reduce && animateHandoff) handOff(root);
     };
-  }, []);
+  }, [animateHandoff]);
 
   return (
     //* `<output>`: a „státusz" szerep natív eleme — a képernyőolvasó a

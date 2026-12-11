@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { todayKey } from "@/components/timetable/shared";
 import { loadDualSchedule } from "@/lib/dual-schedule";
 import { onPrefsChanged } from "@/lib/prefs-events";
@@ -29,9 +29,12 @@ export function useWrappedGate(): { gate: WrappedGate; retry: () => void } {
   const [view, setView] = useState<{ cls: string; view: TimetableView } | null>(
     null,
   );
+  const pending = useRef<{
+    key: string;
+    request: Promise<TimetableView>;
+  } | null>(null);
 
   useEffect(() => {
-    void epoch;
     let cancelled = false;
     const cls = loadCachedClass();
     if (!cls) {
@@ -43,13 +46,23 @@ export function useWrappedGate(): { gate: WrappedGate; retry: () => void } {
     const local = loadCachedWeek(storeKey, weekStart);
     if (local) setView({ cls, view: local.view });
 
-    (async () => {
-      try {
-        const fresh = await buildTimetableView({
+    //* A hatás újraindítása ugyanazt a kérést használja, az Újra gomb újat indít.
+    const key = `${storeKey}|${weekStart}|${epoch}`;
+    if (pending.current?.key !== key) {
+      pending.current = {
+        key,
+        request: buildTimetableView({
           kind: "class",
           userClass: cls,
           weekStart,
-        });
+        }),
+      };
+    }
+    const { request } = pending.current;
+
+    (async () => {
+      try {
+        const fresh = await request;
         if (cancelled) return;
         if (fresh.ok) {
           saveCachedWeek(storeKey, weekStart, fresh);

@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { dateToKey } from "@/components/timetable/shared";
 import { loadDualSchedule } from "@/lib/dual-schedule";
 import { onPrefsChanged } from "@/lib/prefs-events";
@@ -68,38 +74,36 @@ export function useWrappedYear(classShort: string | null): {
 
   //* A tanárok magyar sorrendű neve (lásd `computeWrapped`). Ha a lista nem
   //* jön meg, a fájlban tárolt név marad — a Wrapped attól még működik.
+  const hasYear = file?.status === "ok" && file.cls === classShort;
   const [teacherNames, setTeacherNames] = useState<Map<string, string>>();
   useEffect(() => {
+    if (!hasYear) return;
     let alive = true;
     fetchTimetableTeachers()
       .then(({ subjects }) => {
-        if (alive && subjects.length) setTeacherNames(teacherNameMap(subjects));
+        if (alive && subjects.length) {
+          startTransition(() => setTeacherNames(teacherNameMap(subjects)));
+        }
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, []);
+  }, [hasYear]);
 
-  const [result, setResult] = useState<WrappedResult | null>(null);
-  useEffect(() => {
+  const result = useMemo(() => {
     void prefsEpoch;
-    if (file?.status !== "ok") {
-      setResult(null);
-      return;
-    }
+    if (file?.status !== "ok" || file.cls !== classShort) return null;
     //! CSAK AMI MÁR MEGTÖRTÉNT. A fájl a félév végéig tart; a még el nem jött
     //! napok órái nem „leült" órák.
-    setResult(
-      computeWrapped(
-        file.year,
-        loadLocalPreferences(file.cls),
-        loadDualSchedule(file.cls),
-        dateToKey(new Date()),
-        teacherNames,
-      ),
+    return computeWrapped(
+      file.year,
+      loadLocalPreferences(file.cls),
+      loadDualSchedule(file.cls),
+      dateToKey(new Date()),
+      teacherNames,
     );
-  }, [file, prefsEpoch, teacherNames]);
+  }, [classShort, file, prefsEpoch, teacherNames]);
 
   const retry = useCallback(() => setEpoch((n) => n + 1), []);
 

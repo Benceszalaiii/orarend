@@ -2,13 +2,20 @@
 
 import { ArrowRight, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { JiMark } from "@/components/brand/ji-mark";
 import { JiLoader } from "@/components/ui/ji-loader";
 import { SAMPLE_WRAPPED, type WrappedData } from "@/components/wrapped/data";
+import { FIELDS } from "@/components/wrapped/fields";
 import { LiquidStage } from "@/components/wrapped/liquid-stage";
-import { FIELDS } from "@/components/wrapped/slides";
-import { WrappedStories } from "@/components/wrapped/stories";
 import { useWrappedGate } from "@/components/wrapped/use-wrapped-gate";
 import { useWrappedYear } from "@/components/wrapped/use-wrapped-year";
 import { cn } from "@/lib/utils";
@@ -20,6 +27,9 @@ import "./wrapped.css";
 //* ---------------------------------------------------------------------------
 //! A `demo` CSAK FEJLESZTÉS KÖZBEN létezik (`?demo` a címben, lásd `page.tsx`):
 //! a lap tervezéséhez kell, hogy a zárt kapu mögé is be lehessen nézni.
+
+const loadStories = () => import("@/components/wrapped/stories");
+const WrappedStories = lazy(loadStories);
 
 export function WrappedClient({ demo }: { demo: number | null }) {
   const { gate, retry } = useWrappedGate();
@@ -33,6 +43,11 @@ export function WrappedClient({ demo }: { demo: number | null }) {
       : null;
   const { year, retry: retryYear } = useWrappedYear(yearClass);
 
+  //* A lejátszó és az adatfájl párhuzamosan érkezhet a nyitott kapuhoz.
+  useEffect(() => {
+    if (yearClass) void loadStories().catch(() => {});
+  }, [yearClass]);
+
   //! A MINTA CSAK A TERVEZŐI NÉZETÉ. Éles úton a lap a diák saját tanévét
   //! mutatja, vagy semmit — minta számot valódinak láttatni hazugság lenne
   //! (lásd `data.ts`).
@@ -44,7 +59,9 @@ export function WrappedClient({ demo }: { demo: number | null }) {
       className={cn("wr-root", wrappedDisplay.variable, wrappedText.variable)}
     >
       {data && (demo !== null || gate.state === "open") ? (
-        <WrappedStories data={data} startAt={demo ?? 0} />
+        <Suspense fallback={<WrappedLoading />}>
+          <WrappedStories data={data} startAt={demo ?? 0} />
+        </Suspense>
       ) : gate.state === "open" && year.state === "missing" ? (
         <Gate
           title={
@@ -82,9 +99,7 @@ export function WrappedClient({ demo }: { demo: number | null }) {
           }
         />
       ) : gate.state === "loading" || gate.state === "open" ? (
-        <div className="wr-loading">
-          <JiLoader label="A Wrapped betöltése" />
-        </div>
+        <WrappedLoading />
       ) : gate.state === "locked" ? (
         <Gate
           title={
@@ -156,6 +171,14 @@ export function WrappedClient({ demo }: { demo: number | null }) {
         />
       )}
     </main>
+  );
+}
+
+function WrappedLoading() {
+  return (
+    <div className="wr-loading">
+      <JiLoader label="A Wrapped betöltése" animateHandoff={false} />
+    </div>
   );
 }
 

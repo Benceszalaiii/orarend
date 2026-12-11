@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { FIELDS, shuffledFields } from "./slides";
+import { FIELDS } from "./fields";
+import { shuffledFields } from "./slides";
 
 describe("shuffledFields", () => {
   test("két egymás utáni dia sosem kapja ugyanazt a színt", () => {

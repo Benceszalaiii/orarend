@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { createLiquid, isLightInk, type Liquid, seedFor } from "./liquid";
 
 //* A felbontás a CSS-képpontok ennyiszerese (eszközképpont-aránnyal együtt,
@@ -38,6 +38,16 @@ export function LiquidStage({
   onFail?: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [canStart, setCanStart] = useState(false);
+
+  //* A böngésző előbb kirajzolhatja a diát; a shader fordítása vár egy képkockát.
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setCanStart(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   const s = useRef({
     prev: palette,
     next: palette,
@@ -86,7 +96,7 @@ export function LiquidStage({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canStart || !canvas) return;
     const { onReady, onFail } = live.current;
     const renderer = createLiquid(canvas);
     if (!renderer) {
@@ -152,12 +162,9 @@ export function LiquidStage({
 
     const start = () => {
       cancelAnimationFrame(raf);
-      if (reduce.matches) {
-        paint(performance.now());
-        return;
-      }
       last = performance.now();
-      raf = requestAnimationFrame(loop);
+      paint(last);
+      if (!reduce.matches) raf = requestAnimationFrame(loop);
     };
 
     const ro = new ResizeObserver(() => {
@@ -185,7 +192,9 @@ export function LiquidStage({
       st.redraw = () => {};
       renderer.dispose();
     };
-  }, []);
+  }, [canStart]);
 
-  return <canvas ref={canvasRef} aria-hidden className="wr-liquid-canvas" />;
+  return canStart ? (
+    <canvas ref={canvasRef} aria-hidden className="wr-liquid-canvas" />
+  ) : null;
 }
