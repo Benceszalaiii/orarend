@@ -9,8 +9,8 @@ import { loadLocalPreferences } from "@/lib/timetable-merge";
 import {
   computeWrapped,
   fetchWrappedYear,
-  type WrappedResult,
   teacherNameMap,
+  type WrappedResult,
   type WrappedYear,
 } from "@/lib/wrapped-year";
 

@@ -76,9 +76,13 @@ export function WrappedStories({
     return [...list, finaleSlide(data, SHARE_BACKDROPS[backdrop].field)];
   }, [base, fields, data, backdrop]);
 
-  const [index, setIndex] = useState(() =>
+  const [rawIndex, setIndex] = useState(() =>
     Math.min(startAt, slides.length - 1),
   );
+  //! A DIÁK SZÁMA VÁLTOZHAT. Az üres diák (0 lyukasóra, 0. óra nélkül)
+  //! kimaradnak, így ha az adat cserélődik (a minta helyére megjön a tanév), a
+  //! lista rövidebb lehet a mostani sorszámnál — a sorszám a végére szorul.
+  const index = Math.min(rawIndex, slides.length - 1);
   const [prev, setPrev] = useState<number | null>(null);
   const [origin, setOrigin] = useState<Origin>({ x: 50, y: 50 });
   const [paused, setPaused] = useState(false);
@@ -375,7 +379,7 @@ function finaleSlide(data: WrappedData, field: Field): SlideSpec {
     id: "finale",
     field,
     durationMs: null,
-    label: `Összefoglaló: ${totalsLabel(data)}, kedvenc tantárgy ${data.topSubjects[0]?.name}, típus: ${data.persona.title}. Megoszthatod vagy elmentheted képként.`,
+    label: `Összefoglaló: ${totalsLabel(data)}, a tanév tantárgya ${data.topSubjects[0]?.name}, típus: ${data.persona.title}. Megoszthatod vagy elmentheted képként.`,
     render: () => null,
   };
 }
@@ -470,27 +474,63 @@ function Finale({
     }
   }, [makeImage, fileName]);
 
-  const share = useCallback(async () => {
-    setState("working");
+  //* Közös rész: a kész kép fájlként, és a megosztó ablak bezárása nem hiba.
+  const send = useCallback(
+    async (build: (file: File) => ShareData) => {
+      setState("working");
+      try {
+        const blob = await makeImage();
+        const file = new File([blob], fileName, { type: "image/png" });
+        await navigator.share(build(file));
+        setState("done");
+      } catch (err) {
+        setState(
+          err instanceof DOMException && err.name === "AbortError"
+            ? "idle"
+            : "error",
+        );
+      }
+    },
+    [makeImage, fileName],
+  );
+
+  //* Általános megosztás (üzenet, e-mail): a kép mellé egy mondat is megy.
+  const share = useCallback(
+    () =>
+      send((file) => {
+        const text = `Az én tanévem: ${totalsLabel(data)}. jedlik.info/wrapped`;
+        return navigator.canShare?.({ files: [file], text })
+          ? { files: [file], text }
+          : { title: "Jedlik Wrapped", text };
+      }),
+    [send, data],
+  );
+
+  //! INSTAGRAM STORY: CSAK A KÉP, SZÖVEG NÉLKÜL. Ha kép ÉS szöveg is megy,
+  //! iOS-en az Instagram ki sem kerül a megosztó ablakba, vagy a szöveget
+  //! viszi; Androidon a „Történet" cél a szöveget eldobja.
+  //*
+  //! KÖZVETLENÜL NEM NYITHATÓ. Az Instagram „Share to Stories" felülete natív
+  //! appoknak szól (URL-séma + az app saját vágólap-típusa), weblapról nem
+  //! hívható; a Graph API pedig szerverre töltené a képet. A gomb ezért a
+  //! rendszer megosztó ablakát nyitja, csak a képpel — ott egy koppintás az
+  //! Instagram, aztán a Történet.
+  const shareToInstagram = useCallback(
+    () => send((file) => ({ files: [file] })),
+    [send],
+  );
+
+  //* Képet tud-e megosztani a készülék (telefon) — ekkor ér valamit a
+  //* tipp, hogy az Instagram a megosztó ablakban van.
+  const [canShareImage, setCanShareImage] = useState(false);
+  useEffect(() => {
     try {
-      const blob = await makeImage();
-      const file = new File([blob], fileName, { type: "image/png" });
-      const payload: ShareData = {
-        title: "Jedlik Wrapped",
-        text: `Az én tanévem: ${totalsLabel(data)}. jedlik.info/wrapped`,
-      };
-      if (navigator.canShare?.({ files: [file] })) payload.files = [file];
-      await navigator.share(payload);
-      setState("done");
-    } catch (err) {
-      //* A megosztó ablak bezárása nem hiba, csak meggondolta magát.
-      setState(
-        err instanceof DOMException && err.name === "AbortError"
-          ? "idle"
-          : "error",
-      );
+      const probe = new File([new Blob()], "x.png", { type: "image/png" });
+      setCanShareImage(!!navigator.canShare?.({ files: [probe] }));
+    } catch {
+      setCanShareImage(false);
     }
-  }, [makeImage, fileName, data]);
+  }, []);
 
   return (
     <div ref={rootRef} className="wr-finale">
@@ -503,7 +543,7 @@ function Finale({
           <img
             key={preview.id}
             src={preview.url}
-            alt={`A megosztható kép előnézete, ${chosen.name} háttérrel: ${totalsLabel(data)}, kedvenc tantárgy ${data.topSubjects[0]?.name ?? "nincs"}, típus: ${data.persona.title}.`}
+            alt={`A megosztható kép előnézete, ${chosen.name} háttérrel: ${totalsLabel(data)}, a tanév tantárgya ${data.topSubjects[0]?.name ?? "nincs"}, típus: ${data.persona.title}.`}
             className="wr-preview-img"
             width={1080}
             height={1920}
@@ -573,15 +613,29 @@ function Finale({
         style={{ "--d": "380ms" } as CSSProperties}
       >
         {canShare ? (
-          <button
-            type="button"
-            className="wr-btn wr-btn-primary"
-            onClick={share}
-            disabled={state === "working"}
-          >
-            <Share2 aria-hidden />
-            {state === "working" ? "Készül a kép…" : "Megosztás"}
-          </button>
+          <div className="wr-share-row">
+            <button
+              type="button"
+              className="wr-btn wr-btn-primary"
+              onClick={share}
+              disabled={state === "working"}
+            >
+              <Share2 aria-hidden />
+              {state === "working" ? "Készül a kép…" : "Megosztás"}
+            </button>
+            {canShareImage && (
+              <button
+                type="button"
+                className="wr-btn wr-btn-ig"
+                onClick={shareToInstagram}
+                disabled={state === "working"}
+                aria-label="Instagram story"
+                title="Instagram story"
+              >
+                <InstagramGlyph />
+              </button>
+            )}
+          </div>
         ) : null}
         <button
           type="button"
@@ -610,5 +664,25 @@ function Finale({
         </output>
       </div>
     </div>
+  );
+}
+
+//* Az Instagram jele (lekerekített négyzet, lencse, vaku). A lucide nem
+//* hoz márkajeleket, ezért itt rajzoljuk, a gomb szövegszínével.
+function InstagramGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
+      <circle cx="12" cy="12" r="4.25" />
+      <circle cx="17.4" cy="6.6" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
   );
 }

@@ -3,11 +3,12 @@ import type { NextConfig } from "next";
 const JEDLIK_API = "https://jedlikinfo.jedlik.eu/api/api";
 
 const nextConfig: NextConfig = {
-  //* FEJLESZTÉS TELEFONRÓL, TAILSCALE-EN. A dev szerver alapból csak a
+  //* FEJLESZTÉS TELEFONRÓL, TAILSCALE-EN VAGY A HELYI HÁLÓN (`bence-2.local`,
+  //* a port nem számít). A dev szerver alapból csak a
   //* `localhost`-nak adja ki a saját JS-darabjait; más gépnévről a lap HTML-je
   //* betölt, a szkriptek nem, és az órarend örökre „töltődik". Csak `next dev`
   //* alatt számít, élesben hatástalan.
-  allowedDevOrigins: ["*.tail3f6430.ts.net"],
+  allowedDevOrigins: ["*.tail3f6430.ts.net", "bence-2.local"],
   //! A SERVICE WORKER SOHA NE RAGADJON BE. Ha a böngésző saját gyorsítótára
   //! tartja meg a `sw.js`-t, a régi verzió akár napokig kiszolgálhat régi vázat
   //! — a frissítés ilyenkor nem ér el a felhasználóig.

@@ -698,6 +698,42 @@
   background: #ffffff;
 }
 
+/* Megosztás + Instagram egy sorban: a fő gomb kitölt, az Instagram kör. */
+.wr-share-row {
+  display: flex;
+  gap: 2.5cqw;
+}
+.wr-share-row > .wr-btn-primary {
+  flex: 1;
+}
+.wr-btn-ig {
+  flex: none;
+  width: 52px;
+  padding: 0;
+  color: #fff;
+  background: radial-gradient(
+    circle at 30% 107%,
+    #fdf497 0%,
+    #fd5949 45%,
+    #d6249f 60%,
+    #285aeb 90%
+  );
+}
+.wr-btn-ig:hover {
+  background: radial-gradient(
+    circle at 30% 107%,
+    #fdf497 0%,
+    #fd5949 45%,
+    #d6249f 60%,
+    #285aeb 90%
+  );
+  filter: brightness(1.08);
+}
+.wr-btn-ig svg {
+  width: 24px;
+  height: 24px;
+}
+
 .wr-link {
   display: inline-flex;
   align-items: center;

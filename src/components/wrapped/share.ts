@@ -14,6 +14,11 @@ import type { Backdrop } from "./slides";
 //! mutatja előnézetként: amit a diák lát, azt osztja meg. Ezért nincs külön
 //! „kártya" és „kép" — egyetlen elrendezés van, és az itt él.
 //*
+//! AZ INSTAGRAM STORY BIZTONSÁGOS SÁVJA. A story fölött fent a haladássáv és a
+//! profil (~250 px), lent a válaszmező (~250 px) ül; ami oda kerül, azt
+//! eltakarják. Ezért a fejléc 300 px alatt kezdődik, és a lábléc is 1670 px
+//! fölött véget ér — a háttér kitölti a teljes képet, a szöveg nem.
+//*
 //! PLAKÁT, NEM ŰRLAP. A régi kép egymás alá rakott címke–érték párokból állt,
 //! mint egy kitöltött adatlap. Itt egy szám a főszereplő (a háttér saját
 //! kiemelőszínében), egy mondat mondja ki, mit jelent, és a négy kedvenc egy
@@ -25,6 +30,8 @@ const M = 84;
 const INK = "#f4f2ea";
 const MUTED = "rgb(244 242 234 / 0.66)";
 const RULE = "rgb(244 242 234 / 0.24)";
+//* A lábléc alapvonala: a story válaszmezője fölött.
+const FOOT = 1664;
 
 type Fonts = { display: string; body: string };
 
@@ -69,7 +76,7 @@ export async function renderShareCanvas(
 
   //* ─── Fejléc: a jel és a „Wrapped", jobbra a tanév és az osztály ───────
   const markH = 72;
-  const top = 132;
+  const top = 320;
   const markScale = markH / MARK.height;
   ctx.save();
   ctx.translate(M, top - MARK.baseline * markScale);
@@ -98,7 +105,9 @@ export async function renderShareCanvas(
   ctx.font = `italic 400 58px ${fonts.body}`;
   ctx.fillText("Ebben a tanévben", M, 600);
 
-  const big = huNumber(data.totals.lessons);
+  //! AZ IDŐ A FŐSZEREPLŐ, MINT AZ ELSŐ DIÁN: „782 órát töltöttem az
+  //! iskolában". Duálisnál a munkahelyi idő is benne van.
+  const big = huNumber(Math.round(data.totals.minutes / 60));
   ctx.fillStyle = field.accent;
   const bigSize = fit(ctx, big, `800 {}px ${fonts.display}`, 340, W - 2 * M);
   ctx.font = `800 ${bigSize}px ${fonts.display}`;
@@ -106,36 +115,38 @@ export async function renderShareCanvas(
 
   ctx.fillStyle = INK;
   ctx.font = `italic 400 58px ${fonts.body}`;
-  ctx.fillText("tanórán ültem bent,", M, 990);
-  //* A darabszám mellett a valódi idő is: a „tanóra" nem 60 perc.
+  const where = data.dual?.days
+    ? "órát töltöttem iskolában és munkahelyen."
+    : "órát töltöttem az iskolában.";
+  ctx.font = `italic 400 ${fit(ctx, where, `italic 400 {}px ${fonts.body}`, 58, W - 2 * M, 40)}px ${fonts.body}`;
+  ctx.fillText(where, M, 990);
+  //* Alatta a tanóraszám, és duálisnál a bontás.
   ctx.fillStyle = MUTED;
-  ctx.font = `italic 400 44px ${fonts.body}`;
-  //* A tanóra mellé az ISKOLAI idő; a duális munkanap külön szól.
-  const dualPart = data.dual?.minutes
-    ? ` + ${timeLabel(data.dual.minutes)} a munkahelyen`
-    : "";
-  const timeLine = `azaz ${timeLabel(schoolMinutesOf(data))}${dualPart}.`;
+  const timeLine = data.dual?.minutes
+    ? `${huNumber(data.totals.lessons)} tanóra (${timeLabel(schoolMinutesOf(data))}) + ${timeLabel(data.dual.minutes)} a munkahelyen.`
+    : `${huNumber(data.totals.lessons)} tanóra, ${data.totals.schoolDays} tanítási nap.`;
   ctx.font = `italic 400 ${fit(ctx, timeLine, `italic 400 {}px ${fonts.body}`, 44, W - 2 * M, 30)}px ${fonts.body}`;
   ctx.fillText(timeLine, M, 1056);
 
   //* ─── A négy kedvenc, 2 × 2 ────────────────────────────────────────────
-  const gridTop = 1110;
+  const gridTop = 1100;
   const gap = 48;
   const colW = (W - 2 * M - gap) / 2;
-  const rowH = 290;
+  const rowH = 240;
   ctx.fillStyle = RULE;
   ctx.fillRect(M, gridTop, W - 2 * M, 2);
   ctx.fillRect(M, gridTop + 2 * rowH + 20, W - 2 * M, 2);
 
   const cells: [string, string][] = [
-    ["Kedvenc tantárgy", data.topSubjects[0]?.name ?? "—"],
+    //* Nem „kedvenc": a legtöbb tanóra nem azt jelenti, hogy szerette.
+    ["A tanévem tantárgya", data.topSubjects[0]?.name ?? "—"],
     ["Akit a legtöbbet láttam", data.topTeacher.name],
     ["Második otthonom", data.topRoom.name],
     ["A típusom", data.persona.title],
   ];
   cells.forEach(([label, value], i) => {
     const x = M + (i % 2) * (colW + gap);
-    const y = gridTop + 80 + Math.floor(i / 2) * rowH;
+    const y = gridTop + 76 + Math.floor(i / 2) * rowH;
     ctx.fillStyle = MUTED;
     ctx.font = `italic 400 ${fit(ctx, label, `italic 400 {}px ${fonts.body}`, 36, colW, 28)}px ${fonts.body}`;
     ctx.fillText(label, x, y);
@@ -146,11 +157,11 @@ export async function renderShareCanvas(
   //* ─── Lábléc ───────────────────────────────────────────────────────────
   ctx.font = `italic 400 36px ${fonts.body}`;
   ctx.fillStyle = MUTED;
-  ctx.fillText("jedlik.info/wrapped", M, H - 100);
+  ctx.fillText("jedlik.info/wrapped", M, FOOT);
   if (data.sample) {
     const tag = "Minta adatok";
     ctx.fillStyle = field.accent;
-    ctx.fillText(tag, W - M - ctx.measureText(tag).width, H - 100);
+    ctx.fillText(tag, W - M - ctx.measureText(tag).width, FOOT);
   }
 
   return canvas;

@@ -1,7 +1,7 @@
 "use client";
 
-import { Briefcase, Check, CopyCheck, GraduationCap } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { Briefcase, Check, GraduationCap, Minus, Plus } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DAY_NAMES, DAY_SHORT } from "@/components/timetable/shared";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +20,6 @@ import {
   DUAL_WEEKDAYS,
   type DualSchedule,
   type DualTime,
-  type DualWeekLetter,
   dualTimeFor,
   EMPTY_DUAL_SCHEDULE,
   hasAnyDualDay,
@@ -353,7 +352,10 @@ export function DualSetupDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      {/*//! A PÁRBESZÉD A KÉPERNYŐN BELÜL GÖRGET. A rács, az idők és a kivonat
+          //! együtt magasabbak egy telefon képernyőjénél; korlát nélkül az alja
+          //! (a „Kész" gomb) kilógott, és nem lehetett elérni. */}
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Mikor vagy duálison?</DialogTitle>
           <DialogDescription className="text-pretty">
@@ -499,24 +501,47 @@ function sameSchedule(a: DualSchedule, b: DualSchedule): boolean {
 //! mondja). Idő csak bejelölt naphoz van — egy iskolai napnak nincs mit
 //! megadni.
 
+//* „8:00" — a felületen óra vezető nulla nélkül, ahogy a rács is írja.
 function clockValue(min: number): string {
-  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-}
-
-function parseClock(value: string): number | null {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value);
-  if (!match) return null;
-  const min = Number(match[1]) * 60 + Number(match[2]);
-  return min >= 0 && min <= 24 * 60 ? min : null;
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
 }
 
 function durationLabel(time: DualTime): string {
   const min = time.end - time.start;
   const h = Math.floor(min / 60);
   const m = min % 60;
+  if (h === 0) return `${m} perc`;
   return m === 0 ? `${h} óra` : `${h} óra ${m} perc`;
 }
 
+//! NEGYEDÓRÁS LÉPÉS, ÉSSZERŰ KERETEK KÖZÖTT. Egy munkanap nem kezdődik hajnali
+//! négy előtt és nem tart éjjel tíz után; a vég legalább fél órával a kezdés
+//! után van. A gomb így soha nem tud érvénytelen időt beállítani — nincs mit
+//! hibaként kiírni.
+const STEP = 15;
+const EARLIEST = 4 * 60;
+const LATEST = 22 * 60;
+const MIN_SPAN = 30;
+
+//* Gyakori műszakok egy koppintásra — az alapértelmezett munkanap az első.
+const PRESETS: DualTime[] = [
+  DUAL_DEFAULT_TIME,
+  { start: 6 * 60, end: 14 * 60 },
+  { start: 7 * 60, end: 15 * 60 },
+  { start: 7 * 60 + 30, end: 16 * 60 },
+  { start: 8 * 60, end: 16 * 60 },
+].filter(
+  (p, i, all) =>
+    all.findIndex((q) => q.start === p.start && q.end === p.end) === i,
+);
+
+const sameTime = (a: DualTime, b: DualTime) =>
+  a.start === b.start && a.end === b.end;
+
+//! EGY IDŐ MINDEN NAPRA — EZ A GYAKORI ESET. A legtöbb duális diák minden
+//! munkanapján ugyanakkor kezd és végez, ezért a lista nem nyolc sor
+//! időmezővel indul, hanem egyetlen beállítással, ami minden bejelölt napra
+//! vonatkozik. Aki napról napra mást dolgozik, a kapcsolóval napokra bontja.
 export function DualTimeList({
   schedule,
   onChange,
@@ -525,12 +550,27 @@ export function DualTimeList({
   onChange: (next: DualSchedule) => void;
 }) {
   const days = DUAL_WEEK_LETTERS.flatMap((letter) =>
-    schedule[letter].map((dow) => ({ letter, dow })),
+    schedule[letter].map((dow) => ({
+      letter,
+      dow,
+      time: dualTimeFor(schedule, letter, dow),
+    })),
   );
+  const uniform = days.every((d) => sameTime(d.time, days[0].time));
+  const [perDay, setPerDay] = useState(!uniform);
+  //* Ha valahonnan (másik lap, régi beállítás) eltérő napok jönnek, a lista
+  //* magától kinyílik: eltérő időket egyetlen sor nem tud megmutatni.
+  useEffect(() => {
+    if (!uniform) setPerDay(true);
+  }, [uniform]);
+  const switchId = useId();
+
   if (days.length === 0) return null;
+  const shared = days[0].time;
+  const split = perDay && days.length > 1;
 
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="min-w-0 space-y-3">
       <legend className="mb-1 text-sm font-medium text-foreground">
         Mikortól meddig vagy bent?
       </legend>
@@ -539,136 +579,260 @@ export function DualTimeList({
         {clockValue(DUAL_DEFAULT_TIME.end)}. A Wrapped ebből számolja, mennyi
         időt töltöttél a munkahelyen.
       </p>
-      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-        {days.map(({ letter, dow }, index) => (
-          <DualTimeRow
-            key={`${letter}${dow}`}
-            letter={letter}
-            dow={dow}
-            time={dualTimeFor(schedule, letter, dow)}
-            custom={Boolean(schedule.times?.[`${letter}${dow}`])}
-            //* Az első sor viszi a „mindegyikre" gombot: a gyakori eset egy
-            //* idő az összes napra — beállítod az elsőt, és átmásolod.
-            showApplyAll={index === 0 && days.length > 1}
-            onCommit={(time) =>
-              onChange(setDualTime(schedule, letter, dow, time))
-            }
-            onApplyAll={(time) => onChange(setAllDualTimes(schedule, time))}
+
+      {!split && (
+        <div className="space-y-3 rounded-xl border border-border bg-card p-3">
+          <div className="grid grid-cols-3 gap-1.5">
+            {PRESETS.map((p) => {
+              const on = sameTime(p, shared);
+              return (
+                <button
+                  key={`${p.start}-${p.end}`}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onChange(setAllDualTimes(schedule, p))}
+                  className={cn(
+                    "touch-target min-w-0 rounded-lg border px-1 text-xs whitespace-nowrap tabular-nums transition-colors",
+                    on
+                      ? "border-primary/40 bg-primary/12 font-medium text-primary"
+                      : "border-border text-muted-strong hover:bg-muted",
+                  )}
+                >
+                  {clockValue(p.start)}–{clockValue(p.end)}
+                </button>
+              );
+            })}
+          </div>
+          <TimeRange
+            time={shared}
+            label="Minden duális nap"
+            onChange={(t) => onChange(setAllDualTimes(schedule, t))}
           />
-        ))}
-      </ul>
+        </div>
+      )}
+
+      {split && (
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          {days.map(({ letter, dow, time }) => (
+            <li key={`${letter}${dow}`} className="px-3 py-3">
+              <TimeRange
+                time={time}
+                label={`${letter} hét, ${DAY_NAMES[dow - 1].toLowerCase()}`}
+                title={`${letter} hét · ${DAY_NAMES[dow - 1]}`}
+                onChange={(t) =>
+                  onChange(setDualTime(schedule, letter, dow, t))
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {days.length > 1 && (
+        <label
+          htmlFor={switchId}
+          className="flex cursor-pointer items-center justify-between gap-3 text-sm"
+        >
+          <span className="min-w-0">
+            <span className="block text-foreground">Naponta eltérő</span>
+            <span className="block text-xs text-muted-foreground">
+              {split
+                ? "Kikapcsolva az első nap ideje lesz mindegyiké."
+                : "Ha nem minden nap ugyanakkor kezdesz és végzel."}
+            </span>
+          </span>
+          <input
+            id={switchId}
+            type="checkbox"
+            role="switch"
+            aria-checked={split}
+            checked={split}
+            onChange={(e) => {
+              setPerDay(e.target.checked);
+              //* Vissza egy időre: ami eltérő volt, az az első napéhoz igazodik.
+              if (!e.target.checked && !uniform) {
+                onChange(setAllDualTimes(schedule, shared));
+              }
+            }}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden
+            className="relative h-6 w-10 shrink-0 rounded-full bg-muted ring-1 ring-border transition-colors peer-checked:bg-primary peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-background after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+          />
+        </label>
+      )}
     </fieldset>
   );
 }
 
-function DualTimeRow({
-  letter,
-  dow,
+//* Kezdés és vég egymás mellett, alattuk (vagy a címsorban) az időtartam.
+//* Két egyforma oszlop, ami a legkeskenyebb telefonon is kifér: a léptető
+//* gombjai nem nőnek, csak az idő közöttük.
+function TimeRange({
   time,
-  custom,
-  showApplyAll,
-  onCommit,
-  onApplyAll,
+  label,
+  title,
+  onChange,
 }: {
-  letter: DualWeekLetter;
-  dow: number;
   time: DualTime;
-  custom: boolean;
-  showApplyAll: boolean;
-  onCommit: (time: DualTime) => void;
-  onApplyAll: (time: DualTime) => void;
+  /** Felolvasott név („A hét, csütörtök" vagy „Minden duális nap"). */
+  label: string;
+  /** Látható sorcím; nélküle csak az időtartam áll felül. */
+  title?: string;
+  onChange: (time: DualTime) => void;
 }) {
-  //! A MEZŐ SAJÁT PISZKOZATA. Gépelés közben a „08:" még nem idő — ha minden
-  //! billentyűre írnánk, a tároló félkész értékeket kapna. Csak az érvényes,
-  //! a kezdetnél későbbi vég kerül be; addig a mező hibát jelez.
-  const [start, setStart] = useState(clockValue(time.start));
-  const [end, setEnd] = useState(clockValue(time.end));
-  useEffect(() => {
-    setStart(clockValue(time.start));
-    setEnd(clockValue(time.end));
-  }, [time.start, time.end]);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between gap-2">
+        {title && (
+          <span className="truncate text-sm font-medium text-foreground">
+            {title}
+          </span>
+        )}
+        <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
+          {durationLabel(time)}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <TimeStepper
+          caption="Kezdés"
+          label={`${label}: kezdés`}
+          value={time.start}
+          min={EARLIEST}
+          max={time.end - MIN_SPAN}
+          onChange={(start) => onChange({ ...time, start })}
+        />
+        <TimeStepper
+          caption="Vége"
+          label={`${label}: vége`}
+          value={time.end}
+          min={time.start + MIN_SPAN}
+          max={LATEST}
+          onChange={(end) => onChange({ ...time, end })}
+        />
+      </div>
+    </div>
+  );
+}
 
-  const id = useId();
-  const startMin = parseClock(start);
-  const endMin = parseClock(end);
-  const valid = startMin !== null && endMin !== null && endMin > startMin;
-
-  const commit = (nextStart: string, nextEnd: string) => {
-    const s = parseClock(nextStart);
-    const e = parseClock(nextEnd);
-    if (s === null || e === null || e <= s) return;
-    if (s === time.start && e === time.end && custom) return;
-    onCommit({ start: s, end: e });
+//! LÉPTETŐ, NEM IDŐMEZŐ. A böngésző `type="time"` mezője telefonon széles,
+//! platformonként más, és gépelés közben félkész értéket ad. Itt két nagy gomb
+//! negyedórát lép; nyomva tartva gyorsan pörög. Billentyűzetről a nyilak
+//! (fel/le, PageUp/PageDown egy órát) ugyanezt teszik — `role="spinbutton"`.
+function TimeStepper({
+  caption,
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  caption: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  //* A régi, 5 perces értékek is szabályosan lépnek: felfelé a következő
+  //* negyedórára, lefelé az előzőre.
+  const stepped = (dir: 1 | -1, by = STEP) => {
+    const base =
+      dir > 0
+        ? Math.floor(value / STEP) * STEP + by
+        : Math.ceil(value / STEP) * STEP - by;
+    return Math.min(max, Math.max(min, base));
   };
 
-  const dayName = DAY_NAMES[dow - 1].toLowerCase();
-  const inputClass =
-    "h-9 w-[6.5rem] rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+  //* Nyomva tartás: a legfrissebb értékből lépünk tovább, ezért ref-ben.
+  const latest = useRef({ value, stepped, onChange });
+  latest.current = { value, stepped, onChange };
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const press = (dir: 1 | -1) => {
+    const tick = (delay: number) => {
+      const { value: v, stepped: s, onChange: set } = latest.current;
+      const next = s(dir);
+      if (next === v) return stop();
+      set(next);
+      timer.current = setTimeout(() => tick(Math.max(60, delay * 0.8)), delay);
+    };
+    stop();
+    tick(400);
+  };
+
+  const button = (dir: 1 | -1) => {
+    const disabled = stepped(dir) === value;
+    return (
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden
+        disabled={disabled}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          press(dir);
+        }}
+        onPointerUp={stop}
+        onPointerLeave={stop}
+        onPointerCancel={stop}
+        onContextMenu={(e) => e.preventDefault()}
+        className="flex size-10 shrink-0 touch-none items-center justify-center rounded-lg text-muted-strong transition-colors select-none hover:bg-muted active:bg-muted disabled:opacity-30"
+      >
+        {dir > 0 ? <Plus className="size-4" /> : <Minus className="size-4" />}
+      </button>
+    );
+  };
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-      <span className="flex w-24 shrink-0 flex-col leading-tight">
-        <span className="text-sm font-medium text-foreground">
-          {letter} hét · {DAY_SHORT[dow - 1]}
-        </span>
-        <span className="text-[11px] text-muted-foreground">
-          {valid
-            ? `${durationLabel({ start: startMin, end: endMin })}${custom ? "" : " · alap"}`
-            : "érvénytelen"}
-        </span>
-      </span>
-      <span className="flex items-center gap-1.5">
-        <label htmlFor={`${id}-start`} className="sr-only">
-          {letter} hét, {dayName}: kezdés
-        </label>
-        <input
-          id={`${id}-start`}
-          type="time"
-          step={300}
-          value={start}
-          aria-invalid={!valid || undefined}
-          onChange={(e) => {
-            setStart(e.target.value);
-            commit(e.target.value, end);
+    <div className="min-w-0">
+      <div className="mb-1 text-[11px] text-muted-foreground">{caption}</div>
+      <div className="flex items-center rounded-lg border border-input bg-background">
+        {button(-1)}
+        <div
+          role="spinbutton"
+          tabIndex={0}
+          aria-label={label}
+          aria-valuenow={value}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuetext={clockValue(value)}
+          onKeyDown={(e) => {
+            const next =
+              e.key === "ArrowUp" || e.key === "ArrowRight"
+                ? stepped(1)
+                : e.key === "ArrowDown" || e.key === "ArrowLeft"
+                  ? stepped(-1)
+                  : e.key === "PageUp"
+                    ? stepped(1, 60)
+                    : e.key === "PageDown"
+                      ? stepped(-1, 60)
+                      : e.key === "Home"
+                        ? min
+                        : e.key === "End"
+                          ? max
+                          : null;
+            if (next === null) return;
+            e.preventDefault();
+            if (next !== value) onChange(next);
           }}
-          className={inputClass}
-        />
-        <span className="text-muted-foreground" aria-hidden>
-          –
-        </span>
-        <label htmlFor={`${id}-end`} className="sr-only">
-          {letter} hét, {dayName}: vége
-        </label>
-        <input
-          id={`${id}-end`}
-          type="time"
-          step={300}
-          value={end}
-          aria-invalid={!valid || undefined}
-          aria-describedby={!valid ? `${id}-err` : undefined}
-          onChange={(e) => {
-            setEnd(e.target.value);
-            commit(start, e.target.value);
-          }}
-          className={inputClass}
-        />
-      </span>
-      {showApplyAll && valid && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="touch-target ml-auto text-muted-foreground"
-          onClick={() => onApplyAll({ start: startMin, end: endMin })}
+          className="min-w-0 flex-1 rounded-md py-2 text-center text-base font-medium tabular-nums text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <CopyCheck aria-hidden />
-          Mindegyikre
-        </Button>
-      )}
-      {!valid && (
-        <p id={`${id}-err`} className="w-full text-xs text-destructive">
-          A vége legyen a kezdés után.
-        </p>
-      )}
-    </li>
+          {clockValue(value)}
+        </div>
+        {button(1)}
+      </div>
+    </div>
   );
 }

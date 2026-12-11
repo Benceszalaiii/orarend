@@ -56,7 +56,11 @@ fekvő lapra is kinyomtatható.
   nyilak és szóköz. A végén egy megosztható 1080×1920-as kép, ami a
   készüléken készül, hat választható háttérrel (Éjszaka, Óceán, Naplemente,
   Erdő, Szilva, Grafit; mindegyiknek saját tintamintája és kiemelőszíne
-  van). A zárás kártyája maga ez a kép: amit látsz, azt osztod meg. **Csak eldöntött órarenddel nyílik:** amíg az osztályod
+  van). A kép Instagram storyra készül: a szöveg kimarad a story fenti és
+  lenti, a felület által eltakart sávjából. A Megosztás mellett egy Instagram
+  gomb csak a képet adja át (szöveg nélkül), így a telefon megosztó ablakában
+  az Instagram „Történet" célja is megjelenik; az Instagram közvetlenül
+  weblapról nem nyitható meg storyval. A zárás kártyája maga ez a kép: amit látsz, azt osztod meg. **Csak eldöntött órarenddel nyílik:** amíg az osztályod
   aktuális hetén akár egy csoportbontás eldöntetlen, a lap zárva marad, és az
   órarendhez küld. A számok a **saját órarendedből** jönnek: a tanév
   osztályonként előre összeszámolt adatára a böngésző teszi rá a te
@@ -70,9 +74,10 @@ fekvő lapra is kinyomtatható.
 - **Heti rács.** A suli listájából bármelyik osztály, regisztráció nélkül. Az
   utoljára választott osztály megmarad az eszközön.
 - **Duális beosztás.** Duális osztályban egy A/B hét × hétfő–péntek rácson
-  jelölöd be, mely napokon vagy a munkahelyen, és minden ilyen naphoz megadhatod,
-  **mikortól meddig** tart a munkanapod (beállítás nélkül 8:00–15:00; egy
-  gombbal mindegyik napra átmásolható). Ezt az időt mutatja a heti rács duális
+  jelölöd be, mely napokon vagy a munkahelyen, és megadhatod, **mikortól
+  meddig** tart a munkanapod (beállítás nélkül 8:00–15:00): egy idő minden
+  duális napra, gyakori műszakok egy koppintásra, negyedórás −/+ léptetővel;
+  a „Naponta eltérő" kapcsolóval napokra bontva. Ezt az időt mutatja a heti rács duális
   kártyája, a `/ma` munkanap-sávja, a naptár-feliratkozás és az értesítés, és a
   Wrapped is beszámítja a tanév idejébe.
 - **Iskolatérkép.** A heti órakártya teremjelvényéről az óra első terméhez
