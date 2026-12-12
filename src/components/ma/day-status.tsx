@@ -169,18 +169,19 @@ export function DayPlanRow({
 //! „valamennyi". A vezető élét a márkapiros vonalzó zárja: a lapon a piros
 //! egyedül az élő „most" szerepe, és a munkanapban ez az.
 
-const DUAL_START_SEC = DUAL_DAY_START_MIN * 60;
-const DUAL_END_SEC = DUAL_DAY_END_MIN * 60;
 //! AZ UTOLSÓ NEGYED ÓRA. Nem új doboz jelzi, hanem a nagy szám HANGJA vált
 //! pirosra — ugyanaz a szerep, amit a lapon a „Most" jelvény visel.
 const DUAL_FINAL_STRETCH_SEC = 15 * 60;
 
-//* Az osztás a két végpont KÖZÖTT áll: a 8:00-t és a 15:00-t a feliratok
-//* tartják, egy vonal ott csak ismételné őket.
-const DUAL_TICK_MINS = Array.from(
-  { length: Math.ceil((DUAL_DAY_END_MIN - DUAL_DAY_START_MIN) / 60) - 1 },
-  (_, i) => DUAL_DAY_START_MIN + (i + 1) * 60,
-).filter((m) => m > DUAL_DAY_START_MIN && m < DUAL_DAY_END_MIN);
+//* Az osztás a két végpont KÖZÖTT áll, egész órákon: a kezdetet és a véget a
+//* feliratok tartják, egy vonal ott csak ismételné őket.
+function dualTicks(startMin: number, endMin: number): number[] {
+  const out: number[] = [];
+  for (let m = Math.floor(startMin / 60) * 60 + 60; m < endMin; m += 60) {
+    if (m > startMin) out.push(m);
+  }
+  return out;
+}
 
 //* Rövid alak: a sáv alatt egy sorban áll a két végponttal, ahol a
 //* `durationLabel` teljes szavai („3 óra 20 perc") kitolnák a telefon sorát.
@@ -195,28 +196,36 @@ export function DualHero({
   //* mit visszaszámolni. Másodperc, nem perc: az utolsó tíz percben a
   //* `countdownLabel` m:ss-re vált, ahogy az iskolai nap hero blokkjában is.
   nowSec,
+  //! A DIÁK SAJÁT MUNKANAPJA (lásd `dualTimeFor`), ennek híján 8:00–15:00.
+  time = { start: DUAL_DAY_START_MIN, end: DUAL_DAY_END_MIN },
   className,
 }: {
   nowSec: number | null;
+  time?: { start: number; end: number };
   className?: string;
 }) {
-  const span = DUAL_END_SEC - DUAL_START_SEC;
+  const startMin = time.start;
+  const endMin = time.end;
+  const startSec = startMin * 60;
+  const endSec = endMin * 60;
+  const ticks = dualTicks(startMin, endMin);
+  const span = endSec - startSec;
   const phase =
     nowSec === null
       ? "other"
-      : nowSec < DUAL_START_SEC
+      : nowSec < startSec
         ? "before"
-        : nowSec >= DUAL_END_SEC
+        : nowSec >= endSec
           ? "after"
           : "live";
   const elapsedSec =
-    nowSec === null ? 0 : Math.min(Math.max(nowSec - DUAL_START_SEC, 0), span);
-  const remainingSec = nowSec === null ? span : DUAL_END_SEC - nowSec;
+    nowSec === null ? 0 : Math.min(Math.max(nowSec - startSec, 0), span);
+  const remainingSec = nowSec === null ? span : endSec - nowSec;
   //* A vonalzó és a kitöltés ugyanarra a hányadra ül: egy szám, két elem.
   const fraction = phase === "other" ? 0 : elapsedSec / span;
   const counting = phase === "live" || phase === "before";
   const countdown = countdownLabel(
-    phase === "before" ? DUAL_START_SEC - (nowSec ?? 0) : remainingSec,
+    phase === "before" ? startSec - (nowSec ?? 0) : remainingSec,
   );
   const finalStretch =
     phase === "live" && remainingSec <= DUAL_FINAL_STRETCH_SEC;
@@ -258,12 +267,11 @@ export function DualHero({
       {/*//! EGY MONDAT A KÉPERNYŐOLVASÓNAK. A nagy szám és a sáv ugyanazt a két
           //! adatot vágja szét látvánnyá; felolvasva ez egy mondat. */}
       <p className="sr-only">
-        Duális nap: a munkanapod{" "}
-        {rangeLabel(DUAL_DAY_START_MIN, DUAL_DAY_END_MIN)} között tart.
+        Duális nap: a munkanapod {rangeLabel(startMin, endMin)} között tart.
         {phase === "live" &&
           ` Eddig ${durationLabel(Math.round(elapsedSec / 60))} telt el, ${durationLabel(Math.round(remainingSec / 60))} van hátra.`}
         {phase === "before" &&
-          ` ${durationLabel(Math.round((DUAL_START_SEC - (nowSec ?? 0)) / 60))} múlva kezdődik.`}
+          ` ${durationLabel(Math.round((startSec - (nowSec ?? 0)) / 60))} múlva kezdődik.`}
         {phase === "after" && " A munkanapod véget ért."}
       </p>
 
@@ -278,9 +286,7 @@ export function DualHero({
             finalStretch && "text-brand",
           )}
         >
-          {counting
-            ? bigValue
-            : rangeLabel(DUAL_DAY_START_MIN, DUAL_DAY_END_MIN)}
+          {counting ? bigValue : rangeLabel(startMin, endMin)}
           {counting && bigTail && (
             <span className="text-2xl font-semibold opacity-70 sm:text-3xl">
               {bigTail}
@@ -317,7 +323,7 @@ export function DualHero({
               className="size-4 shrink-0 text-hero-foreground/45"
               aria-hidden
             />
-            {rangeLabel(DUAL_DAY_START_MIN, DUAL_DAY_END_MIN)}
+            {rangeLabel(startMin, endMin)}
           </span>
         )}
       </div>
@@ -352,12 +358,12 @@ export function DualHero({
                 //! a kék — pont ott, ahol a leolvasás számít: a sáv
                 //! MÉRHETŐSÉGE azon múlik, hogy a bevésés a betelt szakaszon is
                 //! látszik. */}
-            {DUAL_TICK_MINS.map((m) => (
+            {ticks.map((m) => (
               <span
                 key={m}
                 className="absolute inset-y-0 w-px bg-background/45"
                 style={{
-                  left: `${((m - DUAL_DAY_START_MIN) / (DUAL_DAY_END_MIN - DUAL_DAY_START_MIN)) * 100}%`,
+                  left: `${((m - startMin) / (endMin - startMin)) * 100}%`,
                 }}
               />
             ))}
@@ -377,13 +383,13 @@ export function DualHero({
           )}
         </div>
         <div className="mt-1.5 flex justify-between gap-2 text-[11px] font-medium tabular-nums text-hero-foreground/50">
-          <span>{minLabel(DUAL_DAY_START_MIN)}</span>
+          <span>{minLabel(startMin)}</span>
           {phase === "live" && (
             <span className="min-w-0 truncate font-bold text-hero-foreground/80">
               {gapLabel(elapsedSec / 60)} telt el
             </span>
           )}
-          <span>{minLabel(DUAL_DAY_END_MIN)}</span>
+          <span>{minLabel(endMin)}</span>
         </div>
       </div>
     </section>

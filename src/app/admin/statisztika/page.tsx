@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { loadAccountStats } from "@/lib/admin-stats";
 import { requireAdmin } from "@/lib/announcement-store";
-import { rankUsage, readUsage, usageStoreReady } from "@/lib/usage-store";
+import {
+  rankUsage,
+  readUsage,
+  readWrappedUsage,
+  usageStoreReady,
+} from "@/lib/usage-store";
 import { AccessDenied } from "../_components/access-denied";
 import { StatsDashboard } from "./dashboard";
 
@@ -33,8 +38,9 @@ export default async function AdminStatisztikaPage({
   //! A KÉT FORRÁS EGYMÁSTÓL FÜGGETLENÜL HIÁNYOZHAT. A névtelen számláló a
   //! Redisben él, a fiókok a Postgresben — ha az egyik nincs beállítva vagy
   //! épp elhasal, a másik fele a lapnak attól még mondjon valamit.
-  const [daily, accounts] = await Promise.all([
-    usageStoreReady() ? readUsage(days) : Promise.resolve(null),
+  const [daily, wrapped, accounts] = await Promise.all([
+    usageStoreReady() ? readUsage(days).catch(() => null) : null,
+    readWrappedUsage(days).catch(() => null),
     process.env.DB_URL
       ? loadAccountStats(days).catch((error: unknown) => {
           console.error("[orarend] admin statisztika:", error);
@@ -47,6 +53,7 @@ export default async function AdminStatisztikaPage({
     <StatsDashboard
       days={days}
       usage={daily ? { daily, ranked: rankUsage(daily) } : null}
+      wrapped={wrapped}
       accounts={accounts}
     />
   );

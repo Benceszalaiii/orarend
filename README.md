@@ -44,8 +44,49 @@ fekvő lapra is kinyomtatható.
   alakul, így látszik, hol lehet később váltani. A listák a szerveren
   készülnek (óránként frissülnek), ezért JavaScript nélkül és a keresőnek is
   működik.
+- **Órarend testreszabása** (`/testreszabas`). Az órarend menüjéből és
+  a Wrappedből nyitható meg, az első látogatáskor kimarad. Az osztályod
+  kiválasztása után külön beállíthatod a duális napokat és a megjelenést.
+  A közös csoportjelű órákról egyszerre is dönthetsz. A mentett választásaid
+  megmaradnak, egyenként módosíthatod őket. A nyelvi csoport és a matematika
+  független a szakmai bontástól. A változtatások azonnal mentődnek. A Kész
+  gomb oda visz vissza, ahonnan érkeztél.
+- **Jedlik Wrapped** (`/wrapped`, az `/orarend` menüjében a lime
+  „Wrapped" felirat a ji jellel, az Infó mellett). A tanév story-formában, ahogy a
+  zenei évösszefoglalók: hány órán ültél, a kedvenc tantárgyad, akit a
+  legtöbbet láttál, a második otthonod (terem), a leghosszabb napod és a
+  tanéved típusa, minden dia egy folyékony, szemcsés tintamező (WebGL; a
+  diák színe minden lejátszáskor véletlenszerű, két egymás utáni sosem
+  egyezik), és
+  koppintáskor az új dia színe onnan folyik szét, ahol megérintetted (WebGL
+  nélkül sima színmező). Koppintás előre/vissza, nyomva tartás szünet, asztalon
+  nyilak és szóköz. A végén egy megosztható 1080×1920-as kép, ami a
+  készüléken készül, hat választható háttérrel (Éjszaka, Óceán, Naplemente,
+  Erdő, Szilva, Grafit; mindegyiknek saját tintamintája és kiemelőszíne
+  van). A kép Instagram storyra készül: a szöveg kimarad a story fenti és
+  lenti, a felület által eltakart sávjából. A Megosztás mellett egy Instagram
+  gomb csak a képet adja át (szöveg nélkül), így a telefon megosztó ablakában
+  az Instagram „Történet" célja is megjelenik; az Instagram közvetlenül
+  weblapról nem nyitható meg storyval. A zárás kártyája maga ez a kép: amit látsz, azt osztod meg. **Csak eldöntött órarenddel nyílik:** amíg az osztályod
+  aktuális hetén akár egy csoportbontás eldöntetlen, a lap a
+  testreszabáshoz irányít. A számok a **saját órarendedből** jönnek: a tanév
+  osztályonként előre összeszámolt adatára a böngésző teszi rá a te
+  csoportbontás-döntéseidet és duális napjaidat (lásd *Honnan jönnek az
+  adatok*), és csak a már lezajlott napokat számolja. A duális nap órát nem
+  ad, de a munkanapod ideje beleszámít a tanév óráiba. Az alkalmi programok
+  (szülői értekezlet, táncpróba, kirándulás, színház- és múzeumlátogatás…)
+  nem tanórák, ezek sehol nem számítanak. Ahol óraszám áll, ott
+  mindig két szám: a **tanórák** darabszáma és a **valódi idő** (óra, perc),
+  mert egy tanóra 45, 40 vagy rövidített napon 25 perc — nem egy óra.
 - **Heti rács.** A suli listájából bármelyik osztály, regisztráció nélkül. Az
   utoljára választott osztály megmarad az eszközön.
+- **Duális beosztás.** Duális osztályban egy A/B hét × hétfő–péntek rácson
+  jelölöd be, mely napokon vagy a munkahelyen, és megadhatod, **mikortól
+  meddig** tart a munkanapod (beállítás nélkül 8:00–15:00): egy idő minden
+  duális napra, gyakori műszakok egy koppintásra, negyedórás −/+ léptetővel;
+  a „Naponta eltérő" kapcsolóval napokra bontva. Ezt az időt mutatja a heti rács duális
+  kártyája, a `/ma` munkanap-sávja, a naptár-feliratkozás és az értesítés, és a
+  Wrapped is beszámítja a tanév idejébe.
 - **Iskolatérkép.** A heti órakártya teremjelvényéről az óra első terméhez
   kérhetsz útvonalat. A folyékony váltó **Térkép** linkje a teljes iskolatérképet
   nyitja meg a [map.jedlik.info](https://map.jedlik.info) címen. Telefonon az
@@ -251,6 +292,19 @@ nélkül — a kaput a `src/proxy.ts` tartja, lásd `SECURITY.md`:
 | `POST timetable/cards` | Egy hét óráinak kártyái |
 | `GET hallmanagement/` | A folyosóügyeleti beosztás — lásd `lib/hall-duty.ts` |
 
+A **Wrapped** (`/wrapped`) nem kérdezi le a tanév minden hetét a
+böngészőből. Az osztályonként mindenkire érvényes részt (a tanév összes hete,
+A/B szűrés, tanítás nélküli napok, a napok saját — rövidített — csengetése)
+egy előre elkészített statikus fájl hozza: `/wrapped-data/<osztály>.json`
+(`public/wrapped-data/`, az útvonal a `lib/wrapped-year.ts` `WRAPPED_DATA_BASE`
+állandója). A fájlokat egy helyi szkript állítja elő a Jedlikinfóból, és a
+repóban vannak; frissítéskor a szkriptet újra kell futtatni, és a fájlokat
+commitolni. A
+böngészőben csak a diáktól függő rész fut (`computeWrapped`): a
+csoportbontás-döntések és a duális napok alkalmazása, ugyanazzal a feloldással
+(`resolveDay`), mint a `/ma` heti összesítése. Ha egy osztálynak nincs fájlja,
+a lap ezt mondja, nem mintát mutat.
+
 A `timetable/substitutions` 404-et ad — az API-ban nincs helyettesítés-feed,
 ezért az app sem mutat ilyet.
 
@@ -270,11 +324,22 @@ Minden állapot a `localStorage`-ban van:
 | `orarend:class:v1` | Az utoljára választott osztály |
 | `orarend:merge-prefs:v1` | A csoportbontás-választások, osztályonként |
 | `orarend:usage:v1` | Mely osztályokat jelezte ma ez az eszköz (helyi, sosem küldjük el) |
+| `orarend:wrapped-usage:visit:v1`, `orarend:wrapped-usage:story:v1` | A Wrapped oldal és a történet első megnyitásának tanéve |
+| `orarend:wrapped-seen:v1` | Melyik tanévben láttad a történetet a menüjelzés óta |
 | `orarend:calendar:v1` | A kiadott naptár-linkek (jegy + lenyomat), alanyonként |
 
 ## Használati statisztika
 
-Egyetlen kérdésre válaszol: **melyik osztály órarendjét nézik a legtöbben.**
+A **Wrapped** rész az `/admin/statisztika#wrapped` oldalon külön mutatja,
+hány böngésző nyitotta meg az oldalt és hányban töltődött be a történet.
+A két szám tanévenként egyszer számolja ugyanazt a böngészőt, vendégként is.
+Az időszakválasztó az aktuális tanéven belüli oldal- és történetmegnyitásokra és a
+napi grafikonra hat, az ismételt megnyitásokkal együtt. Az első alkalmat
+a böngésző jelzi, így a több eszköz vagy a helyi adatok törlése növelheti
+a becslést. A méréshez azonosítót nem küldünk. A demó és a fejlesztői
+szerver nem növeli a számlálókat.
+
+**Osztályonkénti használat**
 
 A kliens osztályonként naponta egyszer küld egy jelzést a `/api/hasznalat`
 végpontra, amiben egyetlen adat van — az osztály neve. Eszközazonosító, IP,
@@ -286,10 +351,11 @@ A számokat az üzemeltetői pult **`/admin/statisztika`** lapja mutatja meg
 (`isAdmin` joggal, `noindex`): osztályonkénti rangsor sávokkal, napi görbe és
 7 / 30 / 90 / 365 napos időszak. A régi `/statisztika` cím ide irányít át.
 
-Gépi kiolvasásra ugyanez elérhető végponton is:
+Gépi kiolvasásra az osztályok összesítése érhető el.
 
 | Végpont | Mire kell |
 | --- | --- |
+| `POST /api/hasznalat/wrapped` | Névtelen Wrapped-jelzés (`event` értéke `visit` vagy `story`, `first` logikai érték) |
 | `POST /api/hasznalat` | Egy osztály jelzése (`{"class":"13C"}`) → `204` |
 | `GET /api/hasznalat?days=30` | Az összesítés kiolvasása — `x-stats-key` fejléc kell hozzá |
 
@@ -581,3 +647,8 @@ megjeleníti őket.
 A projekt licence [MIT, névfeltüntetési kikötéssel](LICENSE): szabadon
 használható, módosítható és terjeszthető, amíg a terjesztett változat láthatóan
 feltünteti **[Szalai Bencét](https://benceszalai.hu)** eredeti szerzőként.
+
+A `/wrapped` lap display-betűje, az **Allo** (Josh Puckett, Inter-alapú) nem
+ennek a licencnek a része: a `public/fonts/AlloDisplay-latin.woff2` egy
+karcsúsított példány (latin és közép-európai betűk, rögzített optikai méret),
+és a [SIL Open Font License 1.1](public/fonts/Allo-OFL.txt) alatt terjesztjük.

@@ -5,7 +5,7 @@
 //! A lenti `SEEN_KEY` HELYI jelölő: kizárólag azért van, hogy ugyanaz az eszköz
 //! naponta egyszer számítson bele egy osztályba. EZT A KULCSOT SOHA NEM KÜLDJÜK
 //! EL — ha elküldenénk, pont az az azonosító keletkezne, aminek nem szabad.
-import { usageDayKey } from "./usage-day";
+import { usageDayKey, usageSchoolYear } from "./usage-day";
 
 const SEEN_KEY = "orarend:usage:v1";
 
@@ -51,4 +51,37 @@ export function reportClassUse(short: string | null | undefined): void {
     body: JSON.stringify({ class: short }),
     keepalive: true,
   }).catch(() => {});
+}
+
+// A látogatás és a ténylegesen betöltött történet két külön mérőszám.
+// A vendég és a bejelentkezett diák ugyanazt a névtelen jelzést küldi.
+export function reportWrappedOpen(event: "visit" | "story"): void {
+  if (typeof window === "undefined") return;
+  const key = `orarend:wrapped-usage:${event}:v1`;
+  const year = usageSchoolYear();
+  try {
+    const first = window.localStorage.getItem(key) !== year;
+    if (first) window.localStorage.setItem(key, year);
+    void fetch("/api/hasznalat/wrapped", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      body: JSON.stringify({ event, first }),
+      keepalive: true,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error();
+      })
+      .catch(() => {
+        // Sikertelen első küldés után a következő megnyitás még számíthat.
+        try {
+          if (first && window.localStorage.getItem(key) === year) {
+            window.localStorage.removeItem(key);
+          }
+        } catch {}
+      });
+  } catch {
+    // Helyi jelölő nélkül minden újratöltés új látogatónak tűnne.
+  }
 }

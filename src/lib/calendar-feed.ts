@@ -20,8 +20,8 @@
 //! ═══════════════════════════════════════════════════════════════════════════
 
 import { minLabel, rangeLabel } from "@/components/timetable/shared";
-import { type DualSchedule, dualStatusFor } from "./dual-schedule";
-import { DUAL_DAY_END_MIN, DUAL_DAY_START_MIN } from "./dualis";
+import { type DualSchedule, dualStatusFor, dualTimeFor } from "./dual-schedule";
+import { DUAL_DAY_START_MIN } from "./dualis";
 import type { IcsEvent } from "./ics";
 import {
   type PersonSubjectKind,
@@ -173,6 +173,11 @@ export function feedEvents(input: FeedInput): IcsEvent[] {
         dayLessons.length > 0 &&
         dualStatusFor(dual, day.dayOfWeek, weekLetter) === "dual"
       ) {
+        //* A munkanap a diák beállított ideje, ennek híján 8:00–15:00. Az
+        //* esemény azonosítója a nap ELEJÉHEZ (nem a beállított kezdéshez)
+        //* kötött, hogy egy időmódosítás ugyanazt az eseményt frissítse a
+        //* naptárban, ne egy újat tegyen mellé.
+        const time = dualTimeFor(dual, weekLetter, day.dayOfWeek);
         events.push({
           uid: eventUid({
             kind,
@@ -182,10 +187,10 @@ export function feedEvents(input: FeedInput): IcsEvent[] {
             identity: "dual",
           }),
           dateKey: day.dateKey,
-          startMin: DUAL_DAY_START_MIN,
-          endMin: DUAL_DAY_END_MIN,
+          startMin: time.start,
+          endMin: time.end,
           summary: "Duális képzés",
-          description: `${minLabel(DUAL_DAY_START_MIN)}–${minLabel(DUAL_DAY_END_MIN)} · a munkahelyen`,
+          description: `${minLabel(time.start)}–${minLabel(time.end)} · a munkahelyen`,
         });
         continue;
       }

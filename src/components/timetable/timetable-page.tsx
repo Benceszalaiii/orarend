@@ -11,6 +11,7 @@ import { useSession } from "@/lib/auth-client";
 import {
   type DualSchedule,
   dualStatusFor,
+  dualTimeFor,
   hasAnyDualDay,
   loadDualSchedule,
   saveDualSchedule,
@@ -149,6 +150,22 @@ export function TimetablePage({
       //! minden napra kiírt „Iskola" nem információ, csak zaj.
       if (!schedule || !hasAnyDualDay(schedule)) return undefined;
       return dualStatusFor(schedule, dayOfWeek, weekLetter);
+    },
+    [readSchedule],
+  );
+
+  const dualTimeForDay = useCallback(
+    ({
+      dayOfWeek,
+      weekLetter,
+      subjectShort,
+    }: {
+      dayOfWeek: number;
+      weekLetter: string;
+      subjectShort: string;
+    }) => {
+      if (!subjectShort) return undefined;
+      return dualTimeFor(readSchedule(subjectShort), weekLetter, dayOfWeek);
     },
     [readSchedule],
   );
@@ -407,6 +424,7 @@ export function TimetablePage({
           subjectsError={subjectsError}
           variant="fullscreen"
           dualStatusForDay={personMode ? dualStatusForDay : undefined}
+          dualTimeForDay={personMode ? dualTimeForDay : undefined}
           dualSetup={personMode ? dualSetup : undefined}
           notifySetup={notifyAllowed ? notifySetup : undefined}
           //* Ugyanaz a feltétel, mint a harangnál: az osztályos lapon nincs

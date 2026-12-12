@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, Share, SquarePlus, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,16 +84,19 @@ export function IosInstallSteps() {
 }
 
 export function AddToHomeScreen() {
+  const pathname = usePathname();
+  useEffect(() => {
+    startInstallCapture();
+  }, []);
+  return pathname === "/wrapped" || pathname === "/testreszabas" ? null : (
+    <InstallOffer />
+  );
+}
+
+function InstallOffer() {
   const [variant, setVariant] = useState<Variant | null>(null);
 
   useEffect(() => {
-    //! AZ ELKAPÁS FÜGGETLEN A KÁRTYÁTÓL. A `beforeinstallprompt` a lap
-    //! betöltése után pár száz ezredmásodperccel érkezik, és csak EGYSZER —
-    //! akkor is el kell kapni, ha ez a kártya épp nem szólal meg (mert már
-    //! szóltunk egyszer), különben a lábléc gombjának nem maradna mit
-    //! elindítania.
-    startInstallCapture();
-
     let timer: number | undefined;
     const cleanups: Array<() => void> = [];
     let revealed = false;

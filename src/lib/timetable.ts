@@ -827,8 +827,8 @@ function samePeriods(a: TimetablePeriod[], b: TimetablePeriod[]): boolean {
 async function withSchoolCalendar(
   days: TimetableDay[],
   weekPeriods: TimetablePeriod[],
+  plan: Map<string, SchoolDayPlan>,
 ): Promise<TimetableDay[]> {
-  const plan = await loadSchoolPlan(days.map((d) => d.dateKey));
   if (plan.size === 0) return days;
 
   //* A hét „szokásos" rendje a legtöbb napon érvényes rend — a rács vonalzója ezt
@@ -932,6 +932,12 @@ export async function getTimetableWeek(options: {
     return { ...empty, error: resolveError ?? timetableUnreachable() };
   }
 
+  //* A naptár hónapjai már a hét kezdetéből megvannak, a kártyákra nem várnak.
+  const weekEnd = addDays(weekStart, 6);
+  const loadPlan = (dates: string[]) =>
+    loadSchoolPlan(dates).catch(() => new Map<string, SchoolDayPlan>());
+  const planForWeek = loadPlan([weekStart, weekEnd]);
+
   let data: RawCardsResponse;
   try {
     const res = await fetch(`${API_BASE}/timetable/cards`, {
@@ -1004,7 +1010,12 @@ export async function getTimetableWeek(options: {
   //! A NAP KÖRÜLMÉNYEI KÜLÖN KÉRÉSBŐL JÖNNEK, ÉS EL IS MARADHATNAK. A hét
   //! ettől nem lesz kevésbé kész: a `withSchoolCalendar` a napokat adja vissza,
   //! nem hibát, és amit nem tudott meg, arról nem állít semmit.
-  const days = await withSchoolCalendar(rawDays, periods);
+  const plan = await (rawDays.every(
+    (day) => day.dateKey >= weekStart && day.dateKey <= weekEnd,
+  )
+    ? planForWeek
+    : loadPlan(rawDays.map((day) => day.dateKey)));
+  const days = await withSchoolCalendar(rawDays, periods, plan);
 
   const dayWeekOf = new Map(days.map((d) => [d.dayOfWeek, d.week] as const));
 

@@ -57,6 +57,29 @@ describe("sanitizeDual", () => {
     });
   });
 
+  test("a duális idők: csak érvényes kulcs, egész perc, vég a kezdet után", () => {
+    expect(
+      sanitizeDual({
+        A: [1],
+        B: [],
+        times: {
+          A1: { start: 480, end: 960 },
+          B3: { start: 600, end: 540 },
+          C1: { start: 480, end: 960 },
+          A6: { start: 480, end: 960 },
+          A2: { start: 480.5, end: 960 },
+          B5: { start: -10, end: 960 },
+          B4: { start: 480, end: 1500 },
+        },
+      }),
+    ).toEqual({ A: [1], B: [], times: { A1: { start: 480, end: 960 } } });
+    //* Ha egy idő sem érvényes, a mező el is marad — a régi alak változatlan.
+    expect(sanitizeDual({ A: [1], B: [], times: { A1: "x" } })).toEqual({
+      A: [1],
+      B: [],
+    });
+  });
+
   test("hiányzó hét üres, nem rekord: null", () => {
     expect(sanitizeDual({})).toEqual({ A: [], B: [] });
     expect(sanitizeDual([1, 2])).toBeNull();
@@ -146,4 +169,16 @@ describe("hasAnyPrefs", () => {
       hasAnyPrefs({ ...EMPTY_PREFS, dual: { "12A": { A: [], B: [] } } }),
     ).toBe(true);
   });
+});
+
+test("a rendhagyó osztályjelekhez tartozó beállítások is átmennek a szinkronon", () => {
+  for (const cls of ["09NY", "13.LE", "14.ME", "Nagyinet", "Nyolcadikosok"]) {
+    const prefs = {
+      class: cls,
+      merge: { [cls]: [{ clusterKey: "a+b", chosen: "a" }] },
+      dual: { [cls]: { A: [1], B: [] } },
+    };
+    expect(sanitizePrefs(prefs)).toMatchObject(prefs);
+  }
+  expect(sanitizePrefs({ class: "13.biztosan-nem-osztály" }).class).toBeNull();
 });

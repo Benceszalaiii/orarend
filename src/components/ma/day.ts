@@ -1,7 +1,12 @@
 import type { AgendaItem } from "@/components/timetable/now";
 import { sortAgenda } from "@/components/timetable/now";
 import { addDaysKey } from "@/components/timetable/shared";
-import { type DualSchedule, dualStatusFor } from "@/lib/dual-schedule";
+import {
+  type DualSchedule,
+  type DualTime,
+  dualStatusFor,
+  dualTimeFor,
+} from "@/lib/dual-schedule";
 import type { DualStatus } from "@/lib/dualis";
 import { periodsOfDay, type TimetableView } from "@/lib/timetable";
 import {
@@ -47,6 +52,8 @@ export type DayModel = {
   dayOfWeek: number;
   /** A diák saját duális beosztása szerint: munkahely, iskola, vagy nem eldönthető. */
   dual: DualStatus;
+  /** A munkanap kezdete és vége a diák beállítása szerint — csak duális napon. */
+  dualTime: DualTime | null;
   /** Órák és lyukasórák időrendben, az első óra kezdetétől az utolsó végéig. */
   segments: DaySegment[];
   /** Ugyanez a „most" számításához illő alakban. */
@@ -183,12 +190,17 @@ export function buildDayModel(
   const items = sortAgenda(
     ordered.map((run) => agendaItem(run, day.dateKey, day.name)),
   );
+  const dual = dualStatusFor(dualSchedule, day.dayOfWeek, weekLetterOf(view));
 
   return {
     dateKey: day.dateKey,
     dayName: day.name,
     dayOfWeek: day.dayOfWeek,
-    dual: dualStatusFor(dualSchedule, day.dayOfWeek, weekLetterOf(view)),
+    dual,
+    dualTime:
+      dual === "dual"
+        ? dualTimeFor(dualSchedule, weekLetterOf(view), day.dayOfWeek)
+        : null,
     segments,
     items,
     moved: ordered.filter((r) => r.lesson.moved),

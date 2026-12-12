@@ -5,7 +5,7 @@ import {
   stubFetch,
   uninstallBrowser,
 } from "@/test/browser";
-import { reportClassUse } from "./usage";
+import { reportClassUse, reportWrappedOpen } from "./usage";
 import { usageDayKey } from "./usage-day";
 
 let b: FakeBrowser;
@@ -73,6 +73,47 @@ describe("szerveren", () => {
   test("semmi", () => {
     uninstallBrowser();
     reportClassUse("12A");
+    expect(stub.calls).toHaveLength(0);
+  });
+});
+
+describe("reportWrappedOpen", () => {
+  test("a látogatás és a történet első megnyitása külön számít, azonosító nélkül", () => {
+    reportWrappedOpen("visit");
+    reportWrappedOpen("visit");
+    reportWrappedOpen("story");
+    reportWrappedOpen("story");
+    expect(
+      stub.calls.map(({ init }) => JSON.parse(init?.body as string)),
+    ).toEqual([
+      { event: "visit", first: true },
+      { event: "visit", first: false },
+      { event: "story", first: true },
+      { event: "story", first: false },
+    ]);
+    for (const { url, init } of stub.calls) {
+      expect(url).toBe("/api/hasznalat/wrapped");
+      expect(init).toMatchObject({
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        keepalive: true,
+      });
+    }
+  });
+
+  test("hiba után újra megpróbálja az első jelzést", async () => {
+    stub.restore();
+    stub = stubFetch(() => new Response(null, { status: 503 }));
+    reportWrappedOpen("story");
+    await Bun.sleep(0);
+    reportWrappedOpen("story");
+    expect(JSON.parse(stub.calls[1].init?.body as string).first).toBe(true);
+    await Bun.sleep(0);
+  });
+
+  test("tárhely nélkül nem számol ismételten új látogatót", () => {
+    b.localStorage.broken = true;
+    reportWrappedOpen("story");
     expect(stub.calls).toHaveLength(0);
   });
 });

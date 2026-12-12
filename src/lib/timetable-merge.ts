@@ -529,6 +529,11 @@ function buildRuns(
       if (chain.length === 0) return;
       const hidden = dedupeOptions(hiddenByCluster.get(identity) ?? []);
       const clusterKey = keyOfCluster.get(identity);
+      //! A DUÁLIS BLOKK EGY MUNKANAP, NEM ÓRÁK SORA. A csengetési rendre
+      //! illesztve egy 7:00–15:30 munkanap „10 egymást követő óra" lenne,
+      //! a csengetések közé eső percek pedig „szünetek" — egyik sem igaz a
+      //! munkahelyen. Ezért egy blokk, szünet nélkül (lásd `dualBlockLesson`).
+      const isDual = chain[0].kind === "dual";
       runs.push({
         key: `run-${chain[0].dayOfWeek}-${identity}-${chain[0].startMin}`,
         identity,
@@ -540,18 +545,22 @@ function buildRuns(
           endMin: l.endMin,
           room: l.room,
         })),
-        breaks: breaksWithin(
-          chain[0].startMin,
-          chain[chain.length - 1].endMin,
-          chain,
-          periods,
-        ),
-        lessonCount: countPeriods(
-          chain[0].startMin,
-          chain[chain.length - 1].endMin,
-          chain.length,
-          periods,
-        ),
+        breaks: isDual
+          ? []
+          : breaksWithin(
+              chain[0].startMin,
+              chain[chain.length - 1].endMin,
+              chain,
+              periods,
+            ),
+        lessonCount: isDual
+          ? 1
+          : countPeriods(
+              chain[0].startMin,
+              chain[chain.length - 1].endMin,
+              chain.length,
+              periods,
+            ),
         lesson: chain[0],
         rooms: [...new Set(chain.map((l) => l.room).filter(Boolean))],
         hidden,

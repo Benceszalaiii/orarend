@@ -586,6 +586,42 @@ describe("getTimetableWeek", () => {
     expect(week.error?.kind).toBe("payload");
   });
 
+  test("a hónapforduló naptára a kártyaválasz előtt indul", async () => {
+    const planRequests: string[] = [];
+    let plansAtCards = 0;
+    jedlik((url) => {
+      if (url.includes("calendarplan?year=2032")) {
+        planRequests.push(
+          new URL(url, "http://localhost").searchParams.get("month") ?? "",
+        );
+        return json([
+          { date: "2032-05-31", teachingDay: true, events: "Május" },
+          { date: "2032-06-01", teachingDay: true, events: "Június" },
+        ]);
+      }
+      if (url.endsWith("timetable/cards")) {
+        plansAtCards = planRequests.length;
+        return json({
+          ...WEEK,
+          days: [
+            { date: "2032.05.31", week: "A", dayOfWeek: 1 },
+            { date: "2032.06.01", week: "A", dayOfWeek: 2 },
+          ],
+          cards: [],
+        });
+      }
+      return undefined;
+    });
+
+    const week = await getTimetableWeek({
+      class: "12A",
+      weekStart: "2032-05-31",
+    });
+    expect(planRequests).toEqual(["5", "6"]);
+    expect(plansAtCards).toBe(2);
+    expect(week.days.map((day) => day.notes)).toEqual([["Május"], ["Június"]]);
+  });
+
   test("a tanév rendje: tanítási nap, bejegyzés és eltérő csengetés", async () => {
     jedlik((url) => {
       if (url.includes("calendarplan?year=2032&month=2")) {

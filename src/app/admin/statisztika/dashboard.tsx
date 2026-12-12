@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { AccountStats } from "@/lib/admin-stats";
-import type { UsageDay, UsageRank } from "@/lib/usage-store";
+import type { UsageDay, UsageRank, WrappedUsage } from "@/lib/usage-store";
 import { DistributionChart, TrendChart } from "./charts";
 
 //! MIÉRT EGYETLEN SZÍN
@@ -42,11 +42,17 @@ export function StatsDashboard({
   days,
   usage,
   accounts,
+  wrapped,
 }: {
   days: number;
+  wrapped: WrappedUsage;
   usage: { ranked: UsageRank[]; daily: UsageDay[] } | null;
   accounts: AccountStats | null;
 }) {
+  const wrappedPeriod =
+    !wrapped || wrapped.daily.length === 1
+      ? "Ma, ismétlésekkel"
+      : `Az utolsó ${wrapped.daily.length} napban, ismétlésekkel`;
   return (
     <main className="mt-6">
       <h2 className="text-lg font-semibold tracking-tight text-foreground">
@@ -79,6 +85,47 @@ export function StatsDashboard({
         })}
       </nav>
 
+      <Section
+        title="Wrapped"
+        id="wrapped"
+        description="A vendégeket és a bejelentkezett diákokat együtt számoljuk. Egy böngésző tanévenként egyszer számít látogatónak, és egyszer nézőnek, ha a történet is betöltött. Több eszköz vagy törölt böngészőadatok miatt ez becslés."
+      >
+        {wrapped ? (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <StatTile
+                label="Látogatók"
+                value={nf(wrapped.visitors)}
+                hint={`A Wrapped oldalán · ${wrapped.year}`}
+              />
+              <StatTile
+                label="Nézők"
+                value={nf(wrapped.viewers)}
+                hint={`Betöltött történet · ${wrapped.year}`}
+              />
+              <StatTile
+                label="Oldalmegnyitások"
+                value={nf(wrapped.visits)}
+                hint={wrappedPeriod}
+              />
+              <StatTile
+                label="Történetmegnyitások"
+                value={nf(wrapped.opens)}
+                hint={wrappedPeriod}
+              />
+            </div>
+            {wrapped.daily.length > 1 && wrapped.opens > 0 && (
+              <Card className="mt-3" title="Napi történetmegnyitások">
+                <TrendChart data={wrapped.daily} unit="megnyitás" />
+              </Card>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            A Wrapped számlálója most nem érhető el.
+          </p>
+        )}
+      </Section>
       <UsageSection days={days} usage={usage} />
       <AccountsSection days={days} accounts={accounts} />
       <PreferencesSection accounts={accounts} />

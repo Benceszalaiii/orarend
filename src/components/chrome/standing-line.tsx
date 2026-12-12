@@ -164,8 +164,12 @@ export function StandingLine({
   sheet,
   surface = "bar",
   className,
+  attention,
 }: {
   line?: LineContent;
+  /** Telefonon egy pötty a Menü gombon: a lapban valami kész és vár (pl. a
+   *  Wrapped, lásd `use-wrapped-nudge.ts`). A szöveg a gomb nevében is áll. */
+  attention?: string;
   /** Amit a sorra koppintva kinyíló lap tartalmaz. Enélkül a sor nem gomb. */
   sheet?: React.ReactNode;
   surface?: "bar" | "floating";
@@ -360,7 +364,7 @@ export function StandingLine({
             type="button"
             aria-expanded={open}
             aria-controls={sheetId}
-            aria-label="Menü"
+            aria-label={attention ? `Menü — ${attention}` : "Menü"}
             title="Menü: hét, beállítások, megjelenés, fiók"
             onClick={() => setOpen((v) => !v)}
             className={cn(
@@ -372,6 +376,12 @@ export function StandingLine({
             <span aria-hidden className="max-sm:hidden">
               Menü
             </span>
+            {attention && !open && (
+              <span
+                aria-hidden
+                className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#4f7d00] ring-2 ring-background dark:bg-[#c8f031] motion-safe:animate-pulse"
+              />
+            )}
           </button>
         )}
 

@@ -1,4 +1,9 @@
 import { isPalette, isTheme, type Palette, type Theme } from "./appearance";
+import {
+  type DualDayKey,
+  type DualTime,
+  sanitizeDualTimes,
+} from "./dual-schedule";
 import { type Identity, isIdentity } from "./identity";
 import {
   CLASS_MAX_LENGTH,
@@ -91,6 +96,8 @@ export type MergePrefEntry = {
 export type DualScheduleEntry = {
   A: number[];
   B: number[];
+  /** A duális napok kezdete és vége (perc éjféltől), `"A1"` … `"B5"` kulcson. */
+  times?: Partial<Record<DualDayKey, DualTime>>;
 };
 
 export const EMPTY_PREFS: SyncedPrefs = {
@@ -131,14 +138,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-//! AZ OSZTÁLYNÉV A KULCSTÉR HATÁRA. Ugyanaz a szabály, amit a használati
-//! statisztika és a push-feliratkozás használ (`known-class.ts`) — ha itt
-//! lazább lenne, ez lenne az a végpont, amin át szabad szöveget lehet a
-//! tárolóba írni. A `looksLikeClass` alakra ellenőriz, hálózat nélkül; a
-//! Jedlikinfo listájához mérni itt nem érdemes, mert egy külső kimaradás
-//! ilyenkor a diák saját, korábban érvényes beállítását dobná el.
-function isClassKey(value: string): boolean {
-  return value.length <= CLASS_MAX_LENGTH && looksLikeClass(value);
+// A rendhagyó jelek is választhatók az órarendben. Csak az ismert
+// kivételeket engedjük át, tetszőleges szöveget továbbra sem.
+const EXTRA_CLASSES = new Set([
+  "13.KE",
+  "13.LE",
+  "13.ME",
+  "14.KE",
+  "14.LE",
+  "14.ME",
+  "Nagyinet",
+  "Nyolcadikosok",
+]);
+
+export function isClassKey(value: string): boolean {
+  return (
+    EXTRA_CLASSES.has(value) ||
+    (value.length <= CLASS_MAX_LENGTH && looksLikeClass(value))
+  );
 }
 
 //! ─── A KULCSTÉR MÁSODIK FELE ───────────────────────────────────────────────
@@ -199,7 +216,10 @@ export function sanitizeDual(value: unknown): DualScheduleEntry | null {
           ),
         ].sort((a, b) => a - b)
       : [];
-  return { A: days(value.A), B: days(value.B) };
+  const times = sanitizeDualTimes(value.times);
+  return times
+    ? { A: days(value.A), B: days(value.B), times }
+    : { A: days(value.A), B: days(value.B) };
 }
 
 /**

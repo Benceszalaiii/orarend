@@ -14,7 +14,7 @@ export default function AdatvedelemPage() {
         Adatvédelmi tájékoztató
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Utolsó frissítés: 2026. december 9.
+        Utolsó frissítés: 2026. december 11.
       </p>
 
       <div className="mt-8 flex flex-col gap-8 text-sm leading-relaxed text-muted-strong">
@@ -144,6 +144,15 @@ export default function AdatvedelemPage() {
             jelölő kizárólag a te eszközödön marad, elküldésre soha nem kerül.
             Az összesített számokat az üzemeltető legfeljebb két tanévig őrzi
             meg.
+          </p>
+          <p>
+            A Wrapped oldal megnyitását és a történet betöltését külön
+            számoljuk, vendégként és bejelentkezve is. A böngésződ helyben
+            megjegyzi, hogy ebben a tanévben melyik történt már meg. Csak az
+            esemény típusát és azt jelzi, hogy ez volt-e az első alkalom.
+            Osztályt, fiókadatot vagy eszközazonosítót nem küld hozzá. A napi
+            darabszámokat a tanév utolsó jelzésétől számítva legfeljebb 800
+            napig tároljuk.
           </p>
         </section>
 
@@ -474,10 +483,12 @@ export default function AdatvedelemPage() {
             kiválasztott tanár, illetve terem), a beállítások (pl. összevont
             csoportbontások, duális beosztás) és az utoljára megnyitott nézet a
             böngésző saját, helyi tárolójában (localStorage) mentődnek,
-            kizárólag a te eszközödön. Bejelentkezés nélkül ezek a beállítások
-            nem kerülnek elküldésre semmilyen szerverre — három kivétellel: a
-            fentebb leírt osztályszintű statisztika magát az osztály nevét (és
-            semmi mást) továbbítja, a{" "}
+            kizárólag a te eszközödön. A duális beosztás a napokon kívül — ha
+            megadod — a munkanapod kezdetét és végét is tartalmazza; ezt
+            pontosan úgy kezeljük, mint a beosztás többi részét. Bejelentkezés
+            nélkül ezek a beállítások nem kerülnek elküldésre semmilyen
+            szerverre — három kivétellel: a fentebb leírt osztályszintű
+            statisztika magát az osztály nevét (és semmi mást) továbbítja, a{" "}
             <span className="font-medium text-foreground">
               naptár-feliratkozás
             </span>{" "}

@@ -52,6 +52,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     },
     {
+      url: "https://jedlik.info/wrapped",
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
       url: "https://jedlik.info/tantargyak",
       lastModified: new Date(),
       changeFrequency: "weekly",

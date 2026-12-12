@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { installBrowser, uninstallBrowser } from "@/test/browser";
 import { lesson, PERIODS } from "@/test/fixtures";
+import { dualBlockLesson } from "./dualis";
 import {
   chosenIdentities,
   clearAllLocalPreferences,
@@ -292,5 +293,20 @@ describe("helyi tárolás", () => {
     expect(loadLocalPreferences("10B")).toEqual([]);
     b.localStorage.setItem(MERGE_PREFS_STORAGE_KEY, "nem json");
     expect(loadAllLocalPreferences()).toEqual({});
+  });
+});
+
+describe("duális blokk", () => {
+  test("egy munkanap: egy blokk, órák és szünetek nélkül", () => {
+    const block = dualBlockLesson(
+      { dayOfWeek: 3, dateKey: "2026-09-16" },
+      { start: 420, end: 930 },
+    );
+    const { runs } = resolveDay([block], [], PERIODS);
+    expect(runs).toHaveLength(1);
+    expect(runs[0].lessonCount).toBe(1);
+    expect(runs[0].breaks).toEqual([]);
+    expect(runs[0].startMin).toBe(420);
+    expect(runs[0].endMin).toBe(930);
   });
 });
