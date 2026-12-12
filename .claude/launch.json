@@ -13,6 +13,32 @@
       "port": 3005
     },
     {
+      "name": "orarend-isolated",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "REDIS_KV_REST_API_URL=",
+        "DB_URL=",
+        "bun",
+        "run",
+        "dev",
+        "--port",
+        "3006"
+      ],
+      "port": 3006
+    },
+    {
+      "name": "jedlik-map",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "--cwd=/Users/benceszalai/repos/next/jedlik-map",
+        "dev",
+        "--port",
+        "3020"
+      ],
+      "port": 3020
+    },
+    {
       "name": "orarend",
       "url": "http://localhost:3000",
       "port": 3000
@@ -37,6 +63,62 @@
         "3107"
       ],
       "port": 3107
+    },
+    {
+      "name": "orarend-jdlk-61",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "--cwd=/Users/benceszalai/repos/next/orarend/.claude/worktrees/jdlk-61",
+        "dev",
+        "--port",
+        "3061"
+      ],
+      "port": 3061
+    },
+    {
+      "name": "orarend-jdlk-65",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "REDIS_KV_REST_API_URL=",
+        "DB_URL=",
+        "NEXT_PUBLIC_TERKEP_URL=http://localhost:3000/terkep",
+        "bun",
+        "run",
+        "--cwd=/Users/benceszalai/repos/next/orarend/.claude/worktrees/jdlk-65",
+        "dev",
+        "--port",
+        "3065"
+      ],
+      "port": 3065
+    },
+    {
+      "name": "orarend-jdlk-68",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "--cwd=/Users/benceszalai/repos/next/orarend/.claude/worktrees/jdlk-68",
+        "dev",
+        "--port",
+        "3068"
+      ],
+      "port": 3068
+    },
+    {
+      "name": "orarend-jdlk-71",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "REDIS_KV_REST_API_URL=",
+        "DB_URL=",
+        "NEXT_PUBLIC_TERKEP_URL=http://localhost:3020/terkep",
+        "bun",
+        "run",
+        "--cwd=/Users/benceszalai/repos/next/orarend/.claude/worktrees/jdlk-71",
+        "dev",
+        "--port",
+        "3071"
+      ],
+      "port": 3071
     }
   ]
 }

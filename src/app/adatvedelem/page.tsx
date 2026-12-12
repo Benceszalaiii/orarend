@@ -58,6 +58,17 @@ export default function AdatvedelemPage() {
             kerül bele. A folyékony váltó Térkép hivatkozása célterem nélkül
             nyitja meg a térképet.
           </p>
+          <p>
+            Az Ütemterv lapon a{" "}
+            <span className="font-medium text-foreground">Google Naptár</span>{" "}
+            kapcsolóval az iskola nyilvános Google Naptára (jedlik@jedlik.eu)
+            jelenik meg, beágyazva. Ez csak akkor töltődik be, ha átváltasz rá:
+            ilyenkor a böngésződ közvetlenül a Google (Google Ireland Limited)
+            szerveréhez fordul, így a Google megkapja az IP-címedet és a
+            böngésződ adatait, és a saját szabályai szerint sütiket is
+            használhat. Mi ebből semmit nem látunk és nem tárolunk; a választás
+            csak a lap címében áll (<code>?forras=google</code>).
+          </p>
         </section>
 
         <section className="flex flex-col gap-2">

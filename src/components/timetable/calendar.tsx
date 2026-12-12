@@ -19,6 +19,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import {
   type TouchEvent as ReactTouchEvent,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -219,6 +220,8 @@ const PAGE_COMMIT_RATIO = 0.28;
 const PAGE_COMMIT_VELOCITY = 0.4;
 //* A felengedés utáni beállás hossza (ms).
 const PAGE_SETTLE_MS = 300;
+//* …de egy gyors pöccintés után sem rövidebb ennél: a beállásnak látszania kell.
+const PAGE_SETTLE_MIN_MS = 160;
 //* Ennyi néma idő (ms) után a felengedés már nem pöccintés, csak elengedés.
 const PAGE_FLICK_STALE = 90;
 //! AZ EGY NAPOS ABLAKON TÚL A RÁCS TELÍTŐDVE ENGED. Ugyanaz a gumiszalag-
@@ -1806,22 +1809,32 @@ export function TimetableCalendar({
   //! Az IntersectionObserver itt SZÁNDÉKOSAN nincs használva: a DESIGN.md
   //! ugyanezt a leckét már rögzítette (headless renderelőben nem fut le), és a
   //! jelölő nem függhet olyan API-tól, ami néma maradhat.
-  const syncActiveDay = useCallback(() => {
-    const container = scrollRef.current;
-    if (!container) return;
-    //* A látható nap az, amelyik bal széle a legközelebb van a görgetéshez.
+  //* A látható nap az, amelyik bal széle a legközelebb van a görgetéshez.
+  const dayIndexAt = useCallback((left: number) => {
     let best = 0;
     let bestDistance = Number.POSITIVE_INFINITY;
     dayRefs.current.forEach((el, i) => {
       if (!el) return;
-      const distance = Math.abs(el.offsetLeft - GUTTER - container.scrollLeft);
+      const distance = Math.abs(el.offsetLeft - GUTTER - left);
       if (distance < bestDistance) {
         bestDistance = distance;
         best = i;
       }
     });
-    setActiveDay(best);
+    return best;
   }, []);
+  const syncActiveDay = useCallback(() => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const index = dayIndexAt(container.scrollLeft);
+    startTransition(() => setActiveDay(index));
+  }, [dayIndexAt]);
+  //! A SAJÁT HÚZÁSUNK ALATT A GÖRGETÉS NEM ÁLLÍTJA A LÁTOTT NAPOT (JDLK-76).
+  //! A nap-sáv jelölője a TELJES rácsot újrarendereli; a felezőpontot
+  //! oda-vissza átlépő ujj alatt ez képkockánként egy-egy render volt, pont a
+  //! mozdulat közepén — ettől akadt a húzás. A jelölő a felengedéskor vált,
+  //! a döntés szerinti napra.
+  const pageOwnsRef = useRef(false);
 
   //* A görgetés percenként több száz eseményt is adhat — képkockánként egyszer
   //* számolunk belőle.
@@ -1853,7 +1866,7 @@ export function TimetableCalendar({
     scrollFrame.current = requestAnimationFrame(() => {
       scrollFrame.current = null;
       pinLeft();
-      syncActiveDay();
+      if (!pageOwnsRef.current) syncActiveDay();
     });
   }, [pinLeft, syncActiveDay]);
   useEffect(
@@ -1937,6 +1950,7 @@ export function TimetableCalendar({
       pageAnimRef.current = null;
     }
     if (!restoreSnap) return;
+    pageOwnsRef.current = false;
     const el = scrollRef.current;
     if (el) el.style.scrollSnapType = "";
   }, []);
@@ -1964,10 +1978,33 @@ export function TimetableCalendar({
     let lastT = 0;
     let velocity = 0;
 
-    const release = () => {
+    //! ─── A TAPADÁS CSAK NAPON ADHATÓ VISSZA (JDLK-76) ────────────────────
+    //! A WebKit a `scroll-snap-type` visszaírására NEM tapad újra (lásd
+    //! fentebb). Ha a beállást egy új érintés szakította félbe, és az a
+    //! mozdulat aztán függőleges, koppintás vagy két ujj lett, a régi
+    //! `release` félúton adta vissza a tapadást — és a rács két nap között
+    //! ragadt. Ezért aki elenged, az ELŐBB a legközelebbi napra áll be; a
+    //! tapadás csak onnan, a beállás végén kapcsol vissza.
+    const release = (onStop = false) => {
       if (!released) return;
+      if (!onStop) {
+        const { list } = stopsOf();
+        const at = el.scrollLeft;
+        const to = list.reduce(
+          (acc, s) => (Math.abs(s - at) < Math.abs(acc - at) ? s : acc),
+          list[0] ?? at,
+        );
+        if (Math.abs(to - at) > 1) {
+          settle(to);
+          return;
+        }
+      }
       released = false;
       el.style.scrollSnapType = "";
+      //* A húzás alatt a látott nap nem frissült (lásd `pageOwnsRef`) —
+      //* innentől megint a görgetés-esemény követi.
+      pageOwnsRef.current = false;
+      syncActiveDay();
     };
 
     //* A napok bal széle görgetés-koordinátában, a doboz határai közé zárva.
@@ -1982,22 +2019,41 @@ export function TimetableCalendar({
       return { list, limit };
     };
 
-    const settle = (to: number) => {
+    //* `speed`: a felengedés sebessége görgetés-koordinátában (px/ms), a cél
+    //* felé pozitív.
+    const settle = (to: number, speed = 0) => {
+      if (pageAnimRef.current !== null) {
+        cancelAnimationFrame(pageAnimRef.current);
+        pageAnimRef.current = null;
+      }
       const from = el.scrollLeft;
       const delta = to - from;
       const done = () => {
         pageAnimRef.current = null;
         el.scrollLeft = to;
         pinLeft();
-        release();
+        release(true);
       };
       if (reduce || Math.abs(delta) < 0.5) {
         done();
         return;
       }
+      //! A BEÁLLÁS ÁTVESZI AZ UJJ SEBESSÉGÉT. A kifutó görbe (`1 - (1-t)^5`)
+      //! kezdő meredeksége 5 — vagyis `5·|delta| / T` px/ms-mal indul. A fix
+      //! 300 ms egy gyors pöccintés után LASSABBAN indult, mint ahogy az ujj
+      //! elengedte: a rács a felengedés pillanatában „leült", ettől érződött
+      //! ragacsosnak. Az időt ezért úgy választjuk, hogy a két sebesség
+      //! találkozzon; lassú elengedésnél marad a teljes hossz.
+      const duration =
+        speed > 0
+          ? Math.min(
+              PAGE_SETTLE_MS,
+              Math.max(PAGE_SETTLE_MIN_MS, (5 * Math.abs(delta)) / speed),
+            )
+          : PAGE_SETTLE_MS;
       const t0 = performance.now();
       const step = (now: number) => {
-        const t = Math.min(1, (now - t0) / PAGE_SETTLE_MS);
+        const t = Math.min(1, (now - t0) / duration);
         //* Ugyanaz a kifutó görbe, amivel a héthatár gumiszalagja is visszaáll.
         el.scrollLeft = from + delta * (1 - (1 - t) ** 5);
         pinLeft();
@@ -2034,7 +2090,13 @@ export function TimetableCalendar({
       const flick = !still && -velocity * dir >= PAGE_COMMIT_VELOCITY;
       const commit =
         reach > 1 && (Math.abs(moved) >= reach * PAGE_COMMIT_RATIO || flick);
-      settle(commit ? target : base);
+      const to = commit ? target : base;
+      //! A NAP-SÁV A DÖNTÉSKOR VÁLT, NEM A BEÁLLÁS VÉGÉN — és átmenetként,
+      //! hogy a rács újrarenderelése ne vegyen el képkockát a beállástól.
+      const index = dayIndexAt(to);
+      startTransition(() => setActiveDay(index));
+      const toward = Math.sign(to - el.scrollLeft);
+      settle(to, still ? 0 : Math.max(0, -velocity * toward));
     };
 
     const onStart = (event: TouchEvent) => {
@@ -2116,6 +2178,7 @@ export function TimetableCalendar({
         );
         anchorX = touch.clientX;
         horizontal = true;
+        pageOwnsRef.current = true;
         //! A HÚZÁS IDEJÉRE ELENGEDJÜK A TAPADÁST. `mandatory` mellett a
         //! böngésző a KÉZI görgetés-írást is azonnal a legközelebbi pontra
         //! rántja — a rács nem az ujjat követné, hanem ugrálna két nap között.
@@ -2151,7 +2214,15 @@ export function TimetableCalendar({
       el.removeEventListener("touchcancel", onEnd);
       stopPageAnim();
     };
-  }, [variant, paging, reduce, pinLeft, stopPageAnim]);
+  }, [
+    variant,
+    paging,
+    reduce,
+    pinLeft,
+    stopPageAnim,
+    dayIndexAt,
+    syncActiveDay,
+  ]);
 
   //! ─── A HÉTHATÁR ÁTHÚZÁSA ─────────────────────────────────────────────────
   //! A szalag SZÉLÉN a görgetés nem visz tovább — de a hét igen. Ez a mozdulat
