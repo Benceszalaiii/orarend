@@ -28,6 +28,7 @@ export type WrappedData = {
   /** Igaz, amíg a számok nem a diák saját órarendjéből jönnek. */
   sample: boolean;
   schoolYear: string;
+  period: string;
   classShort: string;
   totals: {
     lessons: number;
@@ -84,6 +85,7 @@ export type WrappedData = {
 export const SAMPLE_WRAPPED: WrappedData = {
   sample: true,
   schoolYear: "2025/26",
+  period: "09. 01. – 06. 19.",
   classShort: "13C",
   totals: { lessons: 1042, minutes: 46_890, schoolDays: 181 },
   topSubjects: [
@@ -169,4 +171,18 @@ export function totalsLabel(data: WrappedData): string {
   return data.dual?.minutes
     ? `${school} + ${timeLabel(data.dual.minutes)} a munkahelyen`
     : school;
+}
+
+// A megosztás alapból kihagyja az osztályt és a tanár nevét.
+// A vászon, az előnézet és a fájlnév ugyanabból a kivonatból készül.
+export function shareData(
+  data: WrappedData,
+  includeDetails: boolean,
+): WrappedData {
+  if (includeDetails) return data;
+  return {
+    ...data,
+    classShort: "",
+    topTeacher: { ...data.topTeacher, name: "" },
+  };
 }

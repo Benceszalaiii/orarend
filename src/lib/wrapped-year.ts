@@ -20,8 +20,12 @@
 import { coveredPeriods, mergeSpans, teachingSpans } from "@/components/ma/day";
 import { timeLabel, type WrappedData } from "@/components/wrapped/data";
 import { type DualSchedule, dualStatusFor, dualTimeFor } from "./dual-schedule";
+import { isMiscLesson } from "./misc-lesson";
 import type { TimetableLesson, TimetablePeriod } from "./timetable";
 import { type MergePreference, resolveDay } from "./timetable-merge";
+import { wrappedSubjectName, wrappedTeacherName } from "./wrapped-labels";
+
+export { isMiscLesson };
 
 //! A STATIKUS FÁJLOK HELYE — EGY HELYEN. A `scripts/wrapped-static.ts`
 //! osztályonként egy fájlt ír a `public/wrapped-data/<OSZTÁLY>.json` alá, és
@@ -80,28 +84,6 @@ export type WrappedResult = {
   undecidedClusters: number;
 };
 
-//! ESEMÉNY, NEM TANÓRA. A szülői értekezlet, a táncpróba, egy kirándulás vagy
-//! színházlátogatás a Jedlikinfóban ugyanolyan kártya, mint egy matekóra
-//! (`kind: "class"`), külön típusa nincs. Két jelből ismerjük fel:
-//!  - a rövid jel maga a teljes, TÖBBSZAVAS név („Szülői értekezlet" /
-//!    „Szülői értekezlet") — a rendes tantárgynak van rövid kódja (`mat`,
-//!    `fiz`). Egyszavas névnél ez nem jel: akad „Fizika" / „Fizika" kártya is,
-//!    és az rendes óra;
-//!  - vagy a neve egyértelműen alkalmi programot mond (próba, értekezlet,
-//!    kirándulás, látogatás, előadás…), akkor is, ha kapott rövid jelet
-//!    („Szalagavató próba" / „Szalagavató").
-//! Az ilyen kártya a Wrappedben sehol nem számít: se óra, se idő, se nap.
-const EVENT_WORDS =
-  /értekezlet|próba|kirándulás|látogatás|előadás|szalagavató|korcsolyázás|karácsony|osztályprogram|színház/i;
-
-export function isMiscLesson(
-  lesson: Pick<TimetableLesson, "subject" | "subjectShort">,
-): boolean {
-  const name = lesson.subject.trim();
-  const short = lesson.subjectShort.trim();
-  return (short === name && /\s/.test(name)) || EVENT_WORDS.test(name);
-}
-
 const WEEKDAY_NAMES = ["Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek"];
 
 function clock(min: number): string {
@@ -135,7 +117,7 @@ export function teacherNameMap(
 ): Map<string, string> {
   const map = new Map<string, string>();
   for (const t of list) {
-    const name = t.name.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+    const name = wrappedTeacherName(t.name);
     if (t.short && name) map.set(t.short, name);
   }
   return map;
@@ -262,11 +244,12 @@ export function computeWrapped(
       //! keresztnév-elöl (`Bence Balogh`); a Jedlikinfo tanárlistája
       //! ugyanazt magyar sorrendben adja (`Balogh Bence`). A rövid jel köti
       //! össze a kettőt; lista nélkül marad a fájl neve.
-      const teacher = (
+      const teacher = wrappedTeacherName(
         teacherNames?.get(lesson.teacherShort) ||
-        lesson.teacher ||
-        lesson.teacherShort
-      ).trim();
+          lesson.teacher ||
+          lesson.teacherShort ||
+          "",
+      );
       if (teacher) {
         bump(teachers, teacher, run.lessonCount);
         bump(teacherMinutes, teacher, net);
@@ -307,7 +290,7 @@ export function computeWrapped(
     )
     .slice(0, 5)
     .map(([name, n]) => ({
-      name,
+      name: wrappedSubjectName(name),
       lessons: n,
       minutes: subjectMinutes.get(name) ?? 0,
     }));
@@ -321,16 +304,22 @@ export function computeWrapped(
     freePeriods,
     freeMinutes,
     longest: longest.lessons,
+    dualDays,
+    distinctRooms: rooms.size,
+    roomLessons: Math.round(room?.[1] ?? 0),
     topShare: topSubjects[0]
       ? topSubjects[0].lessons / Math.max(1, lessons)
       : 0,
   };
 
+  const end = untilDateKey < year.to ? untilDateKey : year.to;
+  const monthDay = (key: string) => `${key.slice(5).replace("-", ". ")}.`;
   return {
     undecidedClusters: undecided.size,
     data: {
       sample: false,
       schoolYear: year.schoolYear,
+      period: `${monthDay(year.from)} – ${monthDay(end)}`,
       classShort: year.classShort,
       //* A percek az iskolai ÉS a duális időt együtt mondják; a `dual` mező
       //* választja szét, hogy a dia ki tudja mondani, miből áll.
@@ -340,8 +329,9 @@ export function computeWrapped(
       topTeacher: teacher
         ? {
             name: teacher[0],
-            subject:
+            subject: wrappedSubjectName(
               topOf(teacherSubject.get(teacher[0]) ?? new Map())?.[0] ?? "",
+            ),
             lessons: teacher[1],
             minutes: teacherMinutes.get(teacher[0]) ?? 0,
           }
@@ -380,41 +370,64 @@ function personaOf(
     freePeriods: number;
     freeMinutes: number;
     longest: number;
+    dualDays: number;
+    distinctRooms: number;
+    roomLessons: number;
     topShare: number;
   },
   topSubject: string,
 ): WrappedData["persona"] {
   const perDay = s.schoolDays ? s.lessons / s.schoolDays : 0;
-  if (s.schoolDays && s.earlyDays / s.schoolDays >= 0.4) {
+  if (s.dualDays && s.dualDays >= s.schoolDays / 2) {
+    return {
+      title: "A Gyakorlati Ember",
+      line: `${s.dualDays} nap a munkahelyen. Neked a tanuláshoz néha egyáltalán nem kellett iskolapad.`,
+    };
+  }
+  if (s.schoolDays && s.earlyDays / s.schoolDays >= 0.15) {
     return {
       title: "A Korán Kelő",
-      line: `A napjaid ${Math.round((s.earlyDays / s.schoolDays) * 100)}%-a a legelső csengetéssel indult. Mire a város felébredt, te már bent ültél.`,
+      line: `${s.earlyDays} reggeled indult a legelső csengetéssel. Mire a többiek beértek, neked már a szünet járt.`,
     };
   }
-  if (perDay >= 8 || s.longest >= 10) {
-    return {
-      title: "A Maratonfutó",
-      //! KORAI KEZDÉST CSAK AKKOR MONDUNK, HA VOLT. 0. óra nélkül a sor
-      //! csak a hosszú napokról szól.
-      line: s.earlyDays
-        ? "Hosszú napok, korai kezdések, és te mindegyiket végigülted. Ezt nem lehet megtanulni, csak kibírni."
-        : "Hosszú napok, sok óra egyhuzamban, és te mindegyiket végigülted. Ezt nem lehet megtanulni, csak kibírni.",
-    };
-  }
-  if (s.schoolDays && s.freePeriods / s.schoolDays >= 0.5) {
+  if (s.schoolDays && s.freePeriods / s.schoolDays >= 0.2) {
     return {
       title: "A Lyukasóra-Művész",
-      line: `${s.freePeriods} lyukasóra, összesen ${timeLabel(s.freeMinutes)} egy tanév alatt. Valahol a büfé és a folyosó között ez már életforma.`,
+      line: `${s.freePeriods} lyukasóra, összesen ${timeLabel(s.freeMinutes)}. A büfében már előre tudják, mit kérsz.`,
     };
   }
-  if (s.topShare >= 0.2 && topSubject) {
+  if (perDay >= 7.5 || s.longest >= 9) {
+    return {
+      title: "A Maratonfutó",
+      line: `A leghosszabb napodon ${s.longest} tanórád volt. Ehhez már a második tízórait is be kellett csomagolni.`,
+    };
+  }
+  if (s.topShare >= 0.16 && topSubject) {
     return {
       title: "A Specialista",
-      line: `Minden ötödik tanórád ${topSubject} volt. Ez már nem tantárgy, hanem irány.`,
+      line: `${topSubject}. Ez az egy tantárgy adta a tanóráid ${Math.round(s.topShare * 100)}%-át.`,
+    };
+  }
+  if (s.distinctRooms >= 24) {
+    return {
+      title: "A Felfedező",
+      line: `${s.distinctRooms} különböző teremben volt órád. Lassan te tarthatod a következő iskolabejárást.`,
+    };
+  }
+  if (s.lessons && s.roomLessons / s.lessons >= 0.18) {
+    return {
+      title: "A Törzsvendég",
+      line: `${s.roomLessons} tanóra ugyanabban a teremben. Ott már biztosan megvan a saját helyed.`,
+    };
+  }
+  if (s.schoolDays && !s.freePeriods) {
+    return {
+      title: "A Sprinter",
+      line: `${s.schoolDays} tanítási nap egyetlen lyukasóra nélkül. Csengetéstől csengetésig mentél.`,
     };
   }
   return {
     title: "A Kiegyensúlyozott",
-    line: "Se túl korán, se túl későn, se túl sok egyből. A te tanéved a jól beosztott fajta.",
+    line: "A te órarendedben a hosszú napok mellett jutott hely egy kis szusszanásra is.",
   };
 }

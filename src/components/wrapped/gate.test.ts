@@ -48,3 +48,16 @@ describe("gateFromWeek", () => {
     ).toEqual({ state: "open", classShort: "13C" });
   });
 });
+
+test("az alkalmi programmal átfedő tanóra nem zárja le a Wrappedet", () => {
+  const event = lesson({
+    subject: "Szalagavató próba",
+    subjectShort: "Szalagavató",
+  });
+  expect(
+    gateFromWeek("13C", view({ lessons: [a, event] }), [], null).state,
+  ).toBe("open");
+  expect(
+    gateFromWeek("13C", view({ lessons: [a, b, event] }), [], null).state,
+  ).toBe("locked");
+});

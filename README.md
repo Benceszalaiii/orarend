@@ -44,6 +44,13 @@ fekvő lapra is kinyomtatható.
   alakul, így látszik, hol lehet később váltani. A listák a szerveren
   készülnek (óránként frissülnek), ezért JavaScript nélkül és a keresőnek is
   működik.
+- **Órarend testreszabása** (`/testreszabas`). Az órarend menüjéből és
+  a Wrappedből nyitható meg, az első látogatáskor kimarad. Az osztályod
+  kiválasztása után külön beállíthatod a duális napokat és a megjelenést.
+  A közös csoportjelű órákról egyszerre is dönthetsz. A mentett választásaid
+  megmaradnak, egyenként módosíthatod őket. A nyelvi csoport és a matematika
+  független a szakmai bontástól. A változtatások azonnal mentődnek. A Kész
+  gomb oda visz vissza, ahonnan érkeztél.
 - **Jedlik Wrapped** (`/wrapped`, az `/orarend` menüjében a lime
   „Wrapped" felirat a ji jellel, az Infó mellett). A tanév story-formában, ahogy a
   zenei évösszefoglalók: hány órán ültél, a kedvenc tantárgyad, akit a
@@ -61,8 +68,8 @@ fekvő lapra is kinyomtatható.
   gomb csak a képet adja át (szöveg nélkül), így a telefon megosztó ablakában
   az Instagram „Történet" célja is megjelenik; az Instagram közvetlenül
   weblapról nem nyitható meg storyval. A zárás kártyája maga ez a kép: amit látsz, azt osztod meg. **Csak eldöntött órarenddel nyílik:** amíg az osztályod
-  aktuális hetén akár egy csoportbontás eldöntetlen, a lap zárva marad, és az
-  órarendhez küld. A számok a **saját órarendedből** jönnek: a tanév
+  aktuális hetén akár egy csoportbontás eldöntetlen, a lap a
+  testreszabáshoz irányít. A számok a **saját órarendedből** jönnek: a tanév
   osztályonként előre összeszámolt adatára a böngésző teszi rá a te
   csoportbontás-döntéseidet és duális napjaidat (lásd *Honnan jönnek az
   adatok*), és csak a már lezajlott napokat számolja. A duális nap órát nem
@@ -315,11 +322,22 @@ Minden állapot a `localStorage`-ban van:
 | `orarend:class:v1` | Az utoljára választott osztály |
 | `orarend:merge-prefs:v1` | A csoportbontás-választások, osztályonként |
 | `orarend:usage:v1` | Mely osztályokat jelezte ma ez az eszköz (helyi, sosem küldjük el) |
+| `orarend:wrapped-usage:visit:v1`, `orarend:wrapped-usage:story:v1` | A Wrapped oldal és a történet első megnyitásának tanéve |
+| `orarend:wrapped-seen:v1` | Melyik tanévben láttad a történetet a menüjelzés óta |
 | `orarend:calendar:v1` | A kiadott naptár-linkek (jegy + lenyomat), alanyonként |
 
 ## Használati statisztika
 
-Egyetlen kérdésre válaszol: **melyik osztály órarendjét nézik a legtöbben.**
+A **Wrapped** rész az `/admin/statisztika#wrapped` oldalon külön mutatja,
+hány böngésző nyitotta meg az oldalt és hányban töltődött be a történet.
+A két szám tanévenként egyszer számolja ugyanazt a böngészőt, vendégként is.
+Az időszakválasztó az aktuális tanéven belüli oldal- és történetmegnyitásokra és a
+napi grafikonra hat, az ismételt megnyitásokkal együtt. Az első alkalmat
+a böngésző jelzi, így a több eszköz vagy a helyi adatok törlése növelheti
+a becslést. A méréshez azonosítót nem küldünk. A demó és a fejlesztői
+szerver nem növeli a számlálókat.
+
+**Osztályonkénti használat**
 
 A kliens osztályonként naponta egyszer küld egy jelzést a `/api/hasznalat`
 végpontra, amiben egyetlen adat van — az osztály neve. Eszközazonosító, IP,
@@ -331,10 +349,11 @@ A számokat az üzemeltetői pult **`/admin/statisztika`** lapja mutatja meg
 (`isAdmin` joggal, `noindex`): osztályonkénti rangsor sávokkal, napi görbe és
 7 / 30 / 90 / 365 napos időszak. A régi `/statisztika` cím ide irányít át.
 
-Gépi kiolvasásra ugyanez elérhető végponton is:
+Gépi kiolvasásra az osztályok összesítése érhető el.
 
 | Végpont | Mire kell |
 | --- | --- |
+| `POST /api/hasznalat/wrapped` | Névtelen Wrapped-jelzés (`event` értéke `visit` vagy `story`, `first` logikai érték) |
 | `POST /api/hasznalat` | Egy osztály jelzése (`{"class":"13C"}`) → `204` |
 | `GET /api/hasznalat?days=30` | Az összesítés kiolvasása — `x-stats-key` fejléc kell hozzá |
 

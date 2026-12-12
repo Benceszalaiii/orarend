@@ -11,10 +11,12 @@ import {
   // ExternalLink, //! a szakmai portál linkjével együtt visszakapcsolni
   FoldVertical,
   Info,
+  ListChecks,
   Merge,
   UnfoldVertical,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import {
   type TouchEvent as ReactTouchEvent,
   useCallback,
@@ -45,6 +47,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { useWrappedNudge } from "@/components/wrapped/use-wrapped-nudge";
 import { WrappedLink } from "@/components/wrapped/wrapped-link";
 import { DUAL_LABEL, type DualStatus, dualBlockLesson } from "@/lib/dualis";
 import { previousRoomBefore } from "@/lib/terkep-link";
@@ -2614,7 +2617,12 @@ export function TimetableCalendar({
   const showCalendar =
     hasSubject && menu.shows("calendar") && Boolean(calendarSetup);
   const showLegend = menu.shows("legend");
+  //! A WRAPPED „KÉSZ" JELZÉSE: csak ahol a sor ott van, és csak ha nincs
+  //! eldöntetlen bontás (lásd `use-wrapped-nudge.ts`).
+  const showClassLinks = mode === "class" && !ephemeral;
+  const wrappedReady = useWrappedNudge(showClassLinks);
   const hasSettings =
+    showClassLinks ||
     showMerge ||
     showDual ||
     showGlance ||
@@ -2871,6 +2879,9 @@ export function TimetableCalendar({
         <div className="shrink-0 border-b border-border print:hidden">
           <div className={cn("mx-auto w-full", MAX_SHELL)}>
             <StandingLine
+              attention={
+                wrappedReady && hasSettings ? "kész a Wrappeded" : undefined
+              }
               line={{
                 //! AZ ALANY ÚGY ÁLL A SORBAN, AHOGY HÍVJÁK. Az osztály jele
                 //! maga a neve („13C"), a tanáré viszont egy belső kód („AA")
@@ -2992,6 +3003,26 @@ export function TimetableCalendar({
                             //! `sheetItem`). Így a teljes szélesség
                             //! kattintható, és az ikon pontosan egyszer
                             //! szerepel soronként. */}
+                        {showClassLinks && (
+                          <Link
+                            href={
+                              subjectShort
+                                ? `/testreszabas?class=${encodeURIComponent(subjectShort)}`
+                                : "/testreszabas"
+                            }
+                            prefetch={false}
+                            className={sheetItem()}
+                          >
+                            <ListChecks
+                              className="size-4 shrink-0 text-muted-foreground"
+                              aria-hidden
+                            />
+                            <SheetItemBody
+                              label="Órarend testreszabása"
+                              hint="Csoportok, duális napok és megjelenés"
+                            />
+                          </Link>
+                        )}
                         {showMerge && (
                           <PreferencesMenu
                             rows={rows}
@@ -3022,7 +3053,7 @@ export function TimetableCalendar({
                         {/*//* A Wrapped osztály-nézetben jön: a diák tanéve
                             //* (lásd `/wrapped`). Beágyazva nem, ott a link
                             //* a keretben nyílna meg. */}
-                        {mode === "class" && !ephemeral && <WrappedLink />}
+                        {showClassLinks && <WrappedLink ready={wrappedReady} />}
                         {trailing}
                       </SheetSection>
                     </>

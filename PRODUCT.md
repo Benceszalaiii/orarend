@@ -140,16 +140,20 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
   to a full month; breaks as continuous bands in season colours with animated weather (leaves, snow, sun), school
   days per week, every day's events; no hover-driven changes;
   client-rendered only),
-  `/wrapped` (JDLK-8: Jedlik Wrapped, the school year as a story of
+  `/testreszabas` (optional timetable customization from the class menu or
+  Wrapped. Group shortcuts preserve existing selections. Language and maths
+  stay independent of vocational groups. Students can change individual
+  answers, set dual days and adjust appearance),
+  `/wrapped` (JDLK-8: Jedlik Wrapped, the school year so far as a story of
   full-bleed liquid-ink slides (a WebGL shader; each slide's four-colour ink
-  bleeds outward from the tap point, flat colour where WebGL is missing), ending in a share image rendered on the device; **locked until the
-  current week has no undecided group split**, by the same count `/ma`
-  warns about; the numbers are the student's own: a per-class static year
+  bleeds outward from the tap point, flat colour where WebGL is missing), ending in a share image rendered on the device with class and teacher omitted by default, **locked until the
+  current week has no undecided lesson group split**, excluding one-off
+  events and dual days. The numbers are the student's own: a per-class static year
   file (precomputed once, served from `/wrapped-data/<class>.json`, committed under `public/wrapped-data/`) is
   resolved in the browser with the student's group-split decisions and dual
   days, counting only days that have happened; no sample data on the real path),
-  `/adatvedelem` (privacy), `/statisztika` (operator-only usage report,
-  password-gated, noindex), `/embed` (the week grid for other sites' iframes,
+  `/adatvedelem` (privacy), `/statisztika` (redirects to the operator-only report at
+  `/admin/statisztika`, noindex), `/embed` (the week grid for other sites' iframes,
   chrome-less, noindex), `/docs` (how to embed it; deliberately unlinked
   from the app, noindex) and `/glance?osztaly=13C` (JDLK-53: the `/orarend` phone view for today
   only, as a single self-contained HTML response for Siri shortcuts and quick
@@ -196,8 +200,9 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
    The same data, two genuinely different jobs.
 4. **Client-only is a feature.** No login, no account, no per-user server-held
    data — which also means every capability must be derivable on-device. The
-   one exception is the class-level usage counter, which is aggregate by
-   construction: if a measurement could describe one student, it does not ship.
+   class and Wrapped usage counters store only aggregate counts. Wrapped
+   estimates visitors and viewers per school year using browser-local flags.
+   Both guests and signed-in students count without sending identifiers.
 5. **Legibility outranks fitting.** The grid refuses to shrink below a scale
    where the subject name survives; it scrolls instead. Zooming out obeys the
    same floor (0.78 px/min, a 45-minute lesson still shows subject and start).

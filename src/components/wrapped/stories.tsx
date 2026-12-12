@@ -8,6 +8,7 @@ import {
   Play,
   RotateCcw,
   Share2,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -23,7 +24,7 @@ import {
 } from "react";
 import { JiMark } from "@/components/brand/ji-mark";
 import { cn } from "@/lib/utils";
-import { totalsLabel, type WrappedData } from "./data";
+import { shareData, totalsLabel, type WrappedData } from "./data";
 import { FIELDS, type Field } from "./fields";
 import { LiquidStage } from "./liquid-stage";
 import {
@@ -32,6 +33,7 @@ import {
   type SlideSpec,
   shuffledFields,
 } from "./slides";
+import { useWrappedOpen } from "./use-wrapped-open";
 
 //* ---------------------------------------------------------------------------
 //* A HISTÓRIA-LEJÁTSZÓ
@@ -51,11 +53,14 @@ type Origin = { x: number; y: number };
 export default function WrappedStories({
   data,
   startAt = 0,
+  demo,
 }: {
+  demo: boolean;
   data: WrappedData;
   /** Melyik diánál nyit (csak a fejlesztői `?demo=N`). */
   startAt?: number;
 }) {
+  useWrappedOpen("story", demo || data.sample);
   //! A SZÍNEK SORSOLÁSA A BÖNGÉSZŐÉ. A szerver (és a hidratálás) a diák
   //! alapszíneit rajzolja; a rajzolás előtti hatás még a festés előtt
   //! lecseréli őket, így nincs hidratálási eltérés, és az alapszín egy
@@ -98,6 +103,7 @@ export default function WrappedStories({
   const go = useCallback(
     (next: number, from?: Origin) => {
       if (next < 0 || next >= slides.length || next === index) return;
+      if (index === 0) setPaused(false);
       setPrev(index);
       setOrigin(from ?? { x: next > index ? 82 : 18, y: 50 });
       setIndex(next);
@@ -132,7 +138,8 @@ export default function WrappedStories({
         go(index - 1);
       } else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
-        setPaused((p) => !p);
+        if (index === 0) go(1);
+        else setPaused((p) => !p);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -215,7 +222,10 @@ export default function WrappedStories({
         {/*//! A KULCS A DIA SORSZÁMA, NEM A SZEREPE. Lapozáskor a régi dia
             //! ugyanaz a példány marad (csak alulra kerül), így nem játssza le
             //! újra a beúszást és a számlálót, amíg az új szín betakarja. */}
-        {(prev !== null ? [prev, index] : [index]).map((i) => {
+        {(prev !== null && prev !== index && slides[prev]
+          ? [prev, index]
+          : [index]
+        ).map((i) => {
           const current = i === index;
           return (
             <SlideLayer
@@ -269,7 +279,18 @@ export default function WrappedStories({
               {data.sample && <span className="wr-sample">Minta adatok</span>}
             </span>
             <span className="wr-bar-actions">
-              {!isLast && (
+              {index === 0 && (
+                <Link
+                  href="/testreszabas?from=wrapped"
+                  prefetch={false}
+                  className="wr-icon-btn"
+                  aria-label="Testreszabás"
+                  title="Testreszabás"
+                >
+                  <SlidersHorizontal aria-hidden />
+                </Link>
+              )}
+              {!isLast && index !== 0 && (
                 <button
                   type="button"
                   className="wr-icon-btn"
@@ -290,6 +311,15 @@ export default function WrappedStories({
             </span>
           </div>
         </header>
+
+        {index === 0 && (
+          <button type="button" className="wr-start" onClick={() => go(1)}>
+            <span className="wr-btn wr-btn-primary">
+              <Play aria-hidden />
+              Indítás
+            </span>
+          </button>
+        )}
 
         {isLast && (
           <Finale
@@ -377,7 +407,7 @@ function finaleSlide(data: WrappedData, field: Field): SlideSpec {
     id: "finale",
     field,
     durationMs: null,
-    label: `Összefoglaló: ${totalsLabel(data)}, a tanév tantárgya ${data.topSubjects[0]?.name}, típus: ${data.persona.title}. Megoszthatod vagy elmentheted képként.`,
+    label: `Összefoglaló: ${totalsLabel(data)}, típus: ${data.persona.title}. Megoszthatod vagy elmentheted képként.`,
     render: () => null,
   };
 }
@@ -385,7 +415,7 @@ function finaleSlide(data: WrappedData, field: Field): SlideSpec {
 type ShareState = "idle" | "working" | "done" | "error";
 
 function Finale({
-  data,
+  data: original,
   onRestart,
   backdrop,
   onBackdrop,
@@ -398,10 +428,25 @@ function Finale({
   onBackdrop: (index: number, from: Origin) => void;
   frameRef: React.RefObject<HTMLElement | null>;
 }) {
+  const [includeDetails, setIncludeDetails] = useState(false);
+  const data = useMemo(
+    () => shareData(original, includeDetails),
+    [original, includeDetails],
+  );
   const [state, setState] = useState<ShareState>("idle");
   const [canShare, setCanShare] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const chosen = SHARE_BACKDROPS[backdrop];
+  const previewDetails = [
+    totalsLabel(data),
+    data.classShort,
+    data.topSubjects[0]?.name,
+    data.topTeacher.name,
+    data.topRoom.name,
+    data.persona.title,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   useEffect(() => {
     setCanShare(typeof navigator !== "undefined" && "share" in navigator);
@@ -423,116 +468,74 @@ function Finale({
   //! hanem azonnal küld, és ez nem csak gyorsabb. A Safari a megosztó ablakot
   //! csak közvetlenül a koppintás után engedi megnyitni; egy közbeiktatott,
   //! fél másodperces rajzolás után már elutasíthatja.
-  const [preview, setPreview] = useState<{
+  const [image, setImage] = useState<{
+    data: WrappedData;
     id: string;
     url: string;
-    blob: Blob;
+    file: File;
   } | null>(null);
+  // Az előző, esetleg névvel készült kép a váltás pillanatában eltűnik.
+  const preview = image?.data === data && image.id === chosen.id ? image : null;
   useEffect(() => {
     let alive = true;
-    let made: string | null = null;
+    let url: string | undefined;
+    setState("idle");
     import("./share")
-      .then(({ renderShareImage }) => {
-        if (alive) return renderShareImage(data, fonts(), chosen);
-      })
+      .then(({ renderShareImage }) => renderShareImage(data, fonts(), chosen))
       .then((blob) => {
-        if (!alive || !blob) return;
-        made = URL.createObjectURL(blob);
-        setPreview({ id: chosen.id, url: made, blob });
+        if (!alive) return;
+        const name = [
+          "jedlik-wrapped",
+          data.classShort,
+          data.schoolYear.replace("/", "-"),
+        ]
+          .filter(Boolean)
+          .join("-");
+        const file = new File([blob], `${name}.png`, { type: "image/png" });
+        url = URL.createObjectURL(file);
+        setImage({ data, id: chosen.id, url, file });
       })
-      .catch(() => alive && setPreview(null));
+      .catch(() => {
+        if (alive) setState("error");
+      });
     return () => {
       alive = false;
-      //* A régi kép címét a következő kép megjelenése után engedjük el, hogy
-      //* a csere alatt se villanjon üresre a kártya.
-      if (made) {
-        const old = made;
-        setTimeout(() => URL.revokeObjectURL(old), 1500);
-      }
+      if (url) URL.revokeObjectURL(url);
     };
   }, [data, chosen, fonts]);
 
-  const makeImage = useCallback(async () => {
-    if (preview?.id === chosen.id) return preview.blob;
-    const { renderShareImage } = await import("./share");
-    return renderShareImage(data, fonts(), chosen);
-  }, [preview, chosen, data, fonts]);
+  function download() {
+    if (!preview) return;
+    const a = document.createElement("a");
+    a.href = preview.url;
+    a.download = preview.file.name;
+    a.click();
+    setState("done");
+  }
 
-  const fileName = `jedlik-wrapped-${data.classShort}-${data.schoolYear.replace("/", "-")}.png`;
-
-  const download = useCallback(async () => {
+  async function share() {
+    if (!preview) return;
     setState("working");
     try {
-      const blob = await makeImage();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      // Csak a kép kerül a natív megosztóba, így a Story cél is elérhető.
+      const files = [preview.file];
+      await navigator.share(
+        navigator.canShare?.({ files })
+          ? { files }
+          : {
+              title: "Jedlik Wrapped",
+              text: `Az eddigi tanévem (${data.period}): ${totalsLabel(data)}. jedlik.info/wrapped`,
+            },
+      );
       setState("done");
-    } catch {
-      setState("error");
+    } catch (error) {
+      setState(
+        error instanceof DOMException && error.name === "AbortError"
+          ? "idle"
+          : "error",
+      );
     }
-  }, [makeImage, fileName]);
-
-  //* Közös rész: a kész kép fájlként, és a megosztó ablak bezárása nem hiba.
-  const send = useCallback(
-    async (build: (file: File) => ShareData) => {
-      setState("working");
-      try {
-        const blob = await makeImage();
-        const file = new File([blob], fileName, { type: "image/png" });
-        await navigator.share(build(file));
-        setState("done");
-      } catch (err) {
-        setState(
-          err instanceof DOMException && err.name === "AbortError"
-            ? "idle"
-            : "error",
-        );
-      }
-    },
-    [makeImage, fileName],
-  );
-
-  //* Általános megosztás (üzenet, e-mail): a kép mellé egy mondat is megy.
-  const share = useCallback(
-    () =>
-      send((file) => {
-        const text = `Az én tanévem: ${totalsLabel(data)}. jedlik.info/wrapped`;
-        return navigator.canShare?.({ files: [file], text })
-          ? { files: [file], text }
-          : { title: "Jedlik Wrapped", text };
-      }),
-    [send, data],
-  );
-
-  //! INSTAGRAM STORY: CSAK A KÉP, SZÖVEG NÉLKÜL. Ha kép ÉS szöveg is megy,
-  //! iOS-en az Instagram ki sem kerül a megosztó ablakba, vagy a szöveget
-  //! viszi; Androidon a „Történet" cél a szöveget eldobja.
-  //*
-  //! KÖZVETLENÜL NEM NYITHATÓ. Az Instagram „Share to Stories" felülete natív
-  //! appoknak szól (URL-séma + az app saját vágólap-típusa), weblapról nem
-  //! hívható; a Graph API pedig szerverre töltené a képet. A gomb ezért a
-  //! rendszer megosztó ablakát nyitja, csak a képpel — ott egy koppintás az
-  //! Instagram, aztán a Történet.
-  const shareToInstagram = useCallback(
-    () => send((file) => ({ files: [file] })),
-    [send],
-  );
-
-  //* Képet tud-e megosztani a készülék (telefon) — ekkor ér valamit a
-  //* tipp, hogy az Instagram a megosztó ablakban van.
-  const [canShareImage, setCanShareImage] = useState(false);
-  useEffect(() => {
-    try {
-      const probe = new File([new Blob()], "x.png", { type: "image/png" });
-      setCanShareImage(!!navigator.canShare?.({ files: [probe] }));
-    } catch {
-      setCanShareImage(false);
-    }
-  }, []);
+  }
 
   return (
     <div ref={rootRef} className="wr-finale">
@@ -543,9 +546,9 @@ function Finale({
         {preview && (
           // biome-ignore lint/performance/noImgElement: a készüléken rajzolt kép blob-címe; a next/image ezt nem tudja kiszolgálni
           <img
-            key={preview.id}
+            key={preview.url}
             src={preview.url}
-            alt={`A megosztható kép előnézete, ${chosen.name} háttérrel: ${totalsLabel(data)}, a tanév tantárgya ${data.topSubjects[0]?.name ?? "nincs"}, típus: ${data.persona.title}.`}
+            alt={`A megosztható kép előnézete, ${chosen.name} háttérrel: ${previewDetails}.`}
             className="wr-preview-img"
             width={1080}
             height={1920}
@@ -614,40 +617,38 @@ function Finale({
         className="wr-actions wr-rise"
         style={{ "--d": "380ms" } as CSSProperties}
       >
-        {canShare ? (
-          <div className="wr-share-row">
+        <label className="wr-details">
+          <input
+            type="checkbox"
+            checked={includeDetails}
+            onChange={(e) => setIncludeDetails(e.currentTarget.checked)}
+          />
+          {original.topTeacher.name
+            ? "Osztály és tanárnév a képen"
+            : "Osztály a képen"}
+        </label>
+        <div className="wr-export">
+          {canShare && (
             <button
               type="button"
               className="wr-btn wr-btn-primary"
               onClick={share}
-              disabled={state === "working"}
+              disabled={!preview || state === "working"}
             >
               <Share2 aria-hidden />
-              {state === "working" ? "Készül a kép…" : "Megosztás"}
+              Megosztás
             </button>
-            {canShareImage && (
-              <button
-                type="button"
-                className="wr-btn wr-btn-ig"
-                onClick={shareToInstagram}
-                disabled={state === "working"}
-                aria-label="Instagram story"
-                title="Instagram story"
-              >
-                <InstagramGlyph />
-              </button>
-            )}
-          </div>
-        ) : null}
-        <button
-          type="button"
-          className={cn("wr-btn", !canShare && "wr-btn-primary")}
-          onClick={download}
-          disabled={state === "working"}
-        >
-          <Download aria-hidden />
-          Kép mentése
-        </button>
+          )}
+          <button
+            type="button"
+            className={cn("wr-btn", !canShare && "wr-btn-primary")}
+            onClick={download}
+            disabled={!preview || state === "working"}
+          >
+            <Download aria-hidden />
+            Kép mentése
+          </button>
+        </div>
         <div className="wr-actions-row">
           <button type="button" className="wr-link" onClick={onRestart}>
             <RotateCcw aria-hidden />
@@ -659,32 +660,14 @@ function Finale({
         </div>
         <output className="wr-status">
           {state === "error"
-            ? "A kép nem készült el ezen a készüléken. Próbáld a Kép mentése gombot, vagy készíts képernyőképet."
+            ? preview
+              ? "Nem sikerült megosztani a képet. Próbáld a Kép mentése gombot."
+              : "A kép nem készült el. Próbálj másik hátteret."
             : state === "done"
-              ? "Kész. A kép a készülékeden készült, a szerverre nem került fel."
+              ? "Kész. A képet a készülékeden készítettük."
               : ""}
         </output>
       </div>
     </div>
-  );
-}
-
-//* Az Instagram jele (lekerekített négyzet, lencse, vaku). A lucide nem
-//* hoz márkajeleket, ezért itt rajzoljuk, a gomb szövegszínével.
-function InstagramGlyph() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
-      <circle cx="12" cy="12" r="4.25" />
-      <circle cx="17.4" cy="6.6" r="0.6" fill="currentColor" stroke="none" />
-    </svg>
   );
 }

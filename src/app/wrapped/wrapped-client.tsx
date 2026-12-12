@@ -17,6 +17,7 @@ import { SAMPLE_WRAPPED, type WrappedData } from "@/components/wrapped/data";
 import { FIELDS } from "@/components/wrapped/fields";
 import { LiquidStage } from "@/components/wrapped/liquid-stage";
 import { useWrappedGate } from "@/components/wrapped/use-wrapped-gate";
+import { useWrappedOpen } from "@/components/wrapped/use-wrapped-open";
 import { useWrappedYear } from "@/components/wrapped/use-wrapped-year";
 import { cn } from "@/lib/utils";
 import { wrappedDisplay, wrappedText } from "./fonts";
@@ -32,8 +33,8 @@ const loadStories = () => import("@/components/wrapped/stories");
 const WrappedStories = lazy(loadStories);
 
 export function WrappedClient({ demo }: { demo: number | null }) {
+  useWrappedOpen("visit", demo !== null);
   const { gate, retry } = useWrappedGate();
-
   //! A TANÉV CSAK NYITOTT KAPUNÁL TÖLTŐDIK. A zárt kapu mögött a diák még nem
   //! döntött minden bontásról, és egy félig feloldott tanév számai nem az övéi.
   //* (A `?demo` a tervezéshez itt is betölti, ha van osztály.)
@@ -60,7 +61,11 @@ export function WrappedClient({ demo }: { demo: number | null }) {
     >
       {data && (demo !== null || gate.state === "open") ? (
         <Suspense fallback={<WrappedLoading />}>
-          <WrappedStories data={data} startAt={demo ?? 0} />
+          <WrappedStories
+            data={data}
+            startAt={demo ?? 0}
+            demo={demo !== null}
+          />
         </Suspense>
       ) : gate.state === "open" && year.state === "missing" ? (
         <Gate
@@ -73,8 +78,12 @@ export function WrappedClient({ demo }: { demo: number | null }) {
           }
           body={`A ${gate.classShort} tanévét még nem számoltuk össze. A Wrapped a rendes osztályokra készül el először.`}
           action={
-            <Link href="/orarend" className="wr-btn wr-btn-primary">
-              Vissza az órarendhez
+            <Link
+              href="/testreszabas?from=wrapped"
+              prefetch={false}
+              className="wr-btn wr-btn-primary"
+            >
+              Másik osztály választása
             </Link>
           }
         />
@@ -104,28 +113,23 @@ export function WrappedClient({ demo }: { demo: number | null }) {
         <Gate
           title={
             <>
-              Ez még nem
-              <br />a te órarended.
+              Melyik órára
+              <br />
+              jársz?
             </>
           }
-          count={gate.undecided}
-          body={
-            <>
-              A {gate.classShort} órarendjében{" "}
-              {gate.undecided === 1
-                ? "egy csoportbontás"
-                : `${gate.undecided} csoportbontás`}{" "}
-              vár döntésre. A Wrapped a saját órarendedből számol, és amíg két
-              csoport órái fedik egymást, nem tudjuk, melyik a tiéd.
-            </>
-          }
+          body={`A ${gate.classShort} órarendjében több csoportnak is van órája egyszerre. Válaszd ki a saját csoportjaidat, hogy a Wrapped a te óráiddal számoljon.`}
           action={
-            <Link href="/orarend" className="wr-btn wr-btn-primary">
-              Döntsd el az órarendben
+            <Link
+              href="/testreszabas?from=wrapped"
+              prefetch={false}
+              className="wr-btn wr-btn-primary"
+            >
+              Testreszabás
               <ArrowRight aria-hidden />
             </Link>
           }
-          foot="Ha mindegyiket eldöntötted, ez a lap magától kinyílik."
+          foot="Ha végeztél, a Kész gombbal térhetsz vissza."
         />
       ) : gate.state === "no-class" ? (
         <Gate
@@ -135,9 +139,13 @@ export function WrappedClient({ demo }: { demo: number | null }) {
               <br />a tanév?
             </>
           }
-          body="A Wrapped egy osztály órarendjéből készül. Válaszd ki a tiédet, döntsd el a csoportbontásaidat, és utána gyere vissza."
+          body="A Wrapped egy osztály órarendjéből készül. Válaszd ki az osztályodat és a csoportjaidat."
           action={
-            <Link href="/orarend" className="wr-btn wr-btn-primary">
+            <Link
+              href="/testreszabas?from=wrapped"
+              prefetch={false}
+              className="wr-btn wr-btn-primary"
+            >
               Osztály választása
               <ArrowRight aria-hidden />
             </Link>
@@ -186,13 +194,11 @@ const GATE_ORIGIN = { x: 50, y: 50 };
 
 function Gate({
   title,
-  count,
   body,
   action,
   foot,
 }: {
   title: ReactNode;
-  count?: number;
   body: ReactNode;
   action: ReactNode;
   foot?: string;
@@ -234,12 +240,6 @@ function Gate({
               <JiMark className="wr-brand-mark" />
               <span>Wrapped</span>
             </span>
-            {count !== undefined && (
-              <span className="wr-gate-count">
-                <span className="wr-display">{count}</span>
-                <span>eldöntetlen</span>
-              </span>
-            )}
           </div>
           <div>
             <h1

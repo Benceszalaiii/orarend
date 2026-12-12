@@ -32,3 +32,9 @@ export function shiftDayKey(dayKey: string, days: number): string {
   utc.setUTCDate(utc.getUTCDate() + days);
   return utc.toISOString().slice(0, 10);
 }
+
+// A Wrapped közönségét tanévenként egyszer számoljuk, a budapesti naphatárral.
+export function usageSchoolYear(day = usageDayKey()): string {
+  const start = Number(day.slice(0, 4)) - (day.slice(5, 7) < "09" ? 1 : 0);
+  return `${start}-${start + 1}`;
+}

@@ -134,6 +134,15 @@ export default function AdatvedelemPage() {
             Az összesített számokat az üzemeltető legfeljebb két tanévig őrzi
             meg.
           </p>
+          <p>
+            A Wrapped oldal megnyitását és a történet betöltését külön
+            számoljuk, vendégként és bejelentkezve is. A böngésződ helyben
+            megjegyzi, hogy ebben a tanévben melyik történt már meg. Csak az
+            esemény típusát és azt jelzi, hogy ez volt-e az első alkalom.
+            Osztályt, fiókadatot vagy eszközazonosítót nem küld hozzá. A napi
+            darabszámokat a tanév utolsó jelzésétől számítva legfeljebb 800
+            napig tároljuk.
+          </p>
         </section>
 
         {/*//! EZ AZ EGYETLEN ADAT, AMI EGY KÉSZÜLÉKHEZ KÖTHETŐ — ÉS EZT KI KELL
@@ -465,10 +474,10 @@ export default function AdatvedelemPage() {
             böngésző saját, helyi tárolójában (localStorage) mentődnek,
             kizárólag a te eszközödön. A duális beosztás a napokon kívül — ha
             megadod — a munkanapod kezdetét és végét is tartalmazza; ezt
-            pontosan úgy kezeljük, mint a beosztás többi részét. Bejelentkezés nélkül ezek a beállítások
-            nem kerülnek elküldésre semmilyen szerverre — három kivétellel: a
-            fentebb leírt osztályszintű statisztika magát az osztály nevét (és
-            semmi mást) továbbítja, a{" "}
+            pontosan úgy kezeljük, mint a beosztás többi részét. Bejelentkezés
+            nélkül ezek a beállítások nem kerülnek elküldésre semmilyen
+            szerverre — három kivétellel: a fentebb leírt osztályszintű
+            statisztika magát az osztály nevét (és semmi mást) továbbítja, a{" "}
             <span className="font-medium text-foreground">
               naptár-feliratkozás
             </span>{" "}

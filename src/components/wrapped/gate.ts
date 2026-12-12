@@ -1,5 +1,6 @@
 import { buildWeekModel } from "@/components/ma/week";
 import type { DualSchedule } from "@/lib/dual-schedule";
+import { isMiscLesson } from "@/lib/misc-lesson";
 import type { TimetableError, TimetableView } from "@/lib/timetable";
 import type { MergePreference } from "@/lib/timetable-merge";
 
@@ -12,10 +13,7 @@ import type { MergePreference } from "@/lib/timetable-merge";
 //! olyan csoport óráiból is jöhetne, amelyikbe a diák be sem jár. Ezért a lap
 //! csak akkor nyílik ki, ha egyetlen bontás sem vár döntésre.
 //!
-//! UGYANAZ A SZÁMLÁLÁS, MINT A `/ma` FIGYELMEZTETÉSÉÉ. Nem saját szabály: a
-//! `buildWeekModel` `undecided` mezője az, amit a heti panel „N csoportbontás
-//! eldöntetlen" sora is kiír — a kettő soha nem mondhat mást. A duális napok
-//! ott sem kérnek döntést, itt sem.
+// A Wrapped és a testreszabás csak a tanórákat nézi, az alkalmi programokat nem.
 
 export type WrappedGate =
   | { state: "loading" }
@@ -30,7 +28,11 @@ export function gateFromWeek(
   prefs: MergePreference[],
   dual: DualSchedule | null,
 ): WrappedGate {
-  const { undecided } = buildWeekModel(view, prefs, dual);
+  const { undecided } = buildWeekModel(
+    { ...view, lessons: view.lessons.filter((l) => !isMiscLesson(l)) },
+    prefs,
+    dual,
+  );
   return undecided > 0
     ? { state: "locked", classShort, undecided }
     : { state: "open", classShort };

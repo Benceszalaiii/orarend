@@ -4,7 +4,7 @@ import { WrappedClient } from "./wrapped-client";
 export const metadata: Metadata = {
   title: "Wrapped - Jedlik Info",
   description:
-    "A tanéved a Jedlik órarendjéből: órák, tantárgyak, tanárok és termek, egy megosztható összefoglalóval.",
+    "Az eddigi tanéved a Jedlik órarendjéből: órák, tantárgyak, tanárok és termek, egy megosztható összefoglalóval.",
 };
 
 export default async function Page({

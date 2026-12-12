@@ -331,6 +331,23 @@
   white-space: nowrap;
 }
 
+.wr-intro {
+  padding-bottom: 76px;
+}
+.wr-start {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 7cqw calc(env(safe-area-inset-bottom) + 9cqw);
+  cursor: pointer;
+}
+.wr-start:focus-visible .wr-btn {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+
 .wr-title {
   font-size: 18.5cqw;
   line-height: 0.88;
@@ -541,8 +558,9 @@
   z-index: 3;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 5cqw;
+  gap: min(3cqw, 1.5cqh);
+  overflow-y: auto;
+  justify-content: safe center;
   padding: calc(env(safe-area-inset-top) + 84px) 6cqw
     calc(env(safe-area-inset-bottom) + 6cqw);
   pointer-events: none;
@@ -558,6 +576,7 @@
   align-self: center;
   margin: 0;
   height: min(56cqh, calc(88cqw * 16 / 9));
+  min-height: 120px;
   aspect-ratio: 9 / 16;
   overflow: hidden;
   border-radius: 3.4cqw;
@@ -698,40 +717,32 @@
   background: #ffffff;
 }
 
-/* Megosztás + Instagram egy sorban: a fő gomb kitölt, az Instagram kör. */
-.wr-share-row {
+.wr-details {
   display: flex;
-  gap: 2.5cqw;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
 }
-.wr-share-row > .wr-btn-primary {
+.wr-details input {
+  width: 18px;
+  height: 18px;
+  accent-color: #c8f031;
+}
+.wr-export {
+  display: flex;
+  gap: 2cqw;
+}
+.wr-export .wr-btn {
   flex: 1;
+  padding: 0 6px;
+  font-size: clamp(13px, 4cqw, 16px);
+  gap: 1.5cqw;
 }
-.wr-btn-ig {
-  flex: none;
-  width: 52px;
-  padding: 0;
-  color: #fff;
-  background: radial-gradient(
-    circle at 30% 107%,
-    #fdf497 0%,
-    #fd5949 45%,
-    #d6249f 60%,
-    #285aeb 90%
-  );
-}
-.wr-btn-ig:hover {
-  background: radial-gradient(
-    circle at 30% 107%,
-    #fdf497 0%,
-    #fd5949 45%,
-    #d6249f 60%,
-    #285aeb 90%
-  );
-  filter: brightness(1.08);
-}
-.wr-btn-ig svg {
-  width: 24px;
-  height: 24px;
+.wr-finale .wr-link {
+  font-size: clamp(13px, 3.8cqw, 16px);
 }
 
 .wr-link {
@@ -779,21 +790,6 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-}
-.wr-gate-count {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-family: var(--wr-text);
-  font-style: italic;
-  font-size: 15px;
-  color: #c8f031;
-}
-.wr-gate-count .wr-display {
-  font-size: 22cqw;
-  font-style: normal;
-  font-variation-settings: "ROND" 40;
-  line-height: 0.8;
 }
 .wr-gate-title {
   font-size: 13.5cqw;

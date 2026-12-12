@@ -97,13 +97,13 @@ export async function renderShareCanvas(
   ctx.fillText("Wrapped", M + MARK.width * markScale + 20, top);
   ctx.font = `italic 400 40px ${fonts.body}`;
   ctx.fillStyle = MUTED;
-  const meta = `${data.schoolYear} · ${data.classShort}`;
+  const meta = [data.schoolYear, data.classShort].filter(Boolean).join(" · ");
   ctx.fillText(meta, W - M - ctx.measureText(meta).width, top);
 
   //* ─── A szám, és a mondat, ami kimondja ────────────────────────────────
   ctx.fillStyle = INK;
   ctx.font = `italic 400 58px ${fonts.body}`;
-  ctx.fillText("Ebben a tanévben", M, 600);
+  ctx.fillText("Eddig ebben a tanévben", M, 600);
 
   //! AZ IDŐ A FŐSZEREPLŐ, MINT AZ ELSŐ DIÁN: „782 órát töltöttem az
   //! iskolában". Duálisnál a munkahelyi idő is benne van.
@@ -139,9 +139,15 @@ export async function renderShareCanvas(
 
   const cells: [string, string][] = [
     //* Nem „kedvenc": a legtöbb tanóra nem azt jelenti, hogy szerette.
-    ["A tanévem tantárgya", data.topSubjects[0]?.name ?? "—"],
-    ["Akit a legtöbbet láttam", data.topTeacher.name],
-    ["Második otthonom", data.topRoom.name],
+    data.topSubjects[0]
+      ? ["A legtöbb órám", data.topSubjects[0].name]
+      : ["Tanítási napok", huNumber(data.totals.schoolDays)],
+    data.topTeacher.name
+      ? ["Akit a legtöbbet láttam", data.topTeacher.name]
+      : ["Leghosszabb napom", timeLabel(data.longestDay.spanMinutes)],
+    data.topRoom.name
+      ? ["Második otthonom", data.topRoom.name]
+      : ["Tanórák", huNumber(data.totals.lessons)],
     ["A típusom", data.persona.title],
   ];
   cells.forEach(([label, value], i) => {
@@ -158,6 +164,8 @@ export async function renderShareCanvas(
   ctx.font = `italic 400 36px ${fonts.body}`;
   ctx.fillStyle = MUTED;
   ctx.fillText("jedlik.info/wrapped", M, FOOT);
+  if (!data.sample)
+    ctx.fillText(data.period, W - M - ctx.measureText(data.period).width, FOOT);
   if (data.sample) {
     const tag = "Minta adatok";
     ctx.fillStyle = field.accent;
@@ -219,7 +227,7 @@ function drawValue(
   ctx.font = font.replace("{}", String(one));
   const words = text.split(" ");
   if (ctx.measureText(text).width <= maxWidth || words.length < 2) {
-    ctx.fillText(text, x, y);
+    ctx.fillText(text, x, y, maxWidth);
     return;
   }
   let best: [string, string] = [text, ""];
@@ -240,6 +248,6 @@ function drawValue(
       : best[1];
   const size = fit(ctx, wider, font, 56, maxWidth, 36);
   ctx.font = font.replace("{}", String(size));
-  ctx.fillText(best[0], x, y);
-  ctx.fillText(best[1], x, y + size * 1.02);
+  ctx.fillText(best[0], x, y, maxWidth);
+  ctx.fillText(best[1], x, y + size * 1.02, maxWidth);
 }

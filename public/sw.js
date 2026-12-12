@@ -405,6 +405,14 @@ self.addEventListener("activate", (event) => {
             .map((key) => caches.delete(key)),
         ),
       )
+      // A régi osztályfájlokban a tanár neve mellett személyes adat is lehet.
+      .then(async () => {
+        const cache = await caches.open(RUNTIME);
+        const files = (await cache.keys()).filter((request) =>
+          new URL(request.url).pathname.startsWith("/wrapped-data/"),
+        );
+        await Promise.all(files.map((file) => cache.delete(file)));
+      })
       .then(() => caches.open(SHELL))
       .then((shell) =>
         Promise.all(
@@ -443,6 +451,31 @@ self.addEventListener("fetch", (event) => {
   //! megy; egy elavult válasz itt rosszabb a hibánál, mert nem látszana rajta,
   //! hogy régi. Az adat frissessége a lap dolga, nem a gyorsítótáré.
   if (url.pathname.startsWith("/api/")) return;
+  // A cím frissítéskor sem változik. A régi runtime-tár helyett csak az
+  // ellenőrzött új exportot használjuk, azt is csak hálózati hiba esetén.
+  if (url.pathname.startsWith("/wrapped-data/")) {
+    const cacheName = `${VERSION}-wrapped`;
+    event.respondWith(
+      fetch(request, { cache: "no-cache" })
+        .then((response) => {
+          if (response.ok && response.type === "basic") {
+            const copy = response.clone();
+            event.waitUntil(
+              caches
+                .open(cacheName)
+                .then((cache) => cache.put(request, copy))
+                .catch(() => undefined),
+            );
+          }
+          return response;
+        })
+        .catch(
+          async () =>
+            (await caches.match(request, { cacheName })) || Response.error(),
+        ),
+    );
+    return;
+  }
 
   //* Az RSC-válaszok kérésenként eltérnek; eltárolva rossz oldalt adnának vissza.
   if (url.searchParams.has("_rsc")) return;

@@ -148,7 +148,7 @@ export function shuffledFields(count: number, before: Field): Field[] {
 export type SlideSpec = {
   id: string;
   field: Field;
-  /** Auto-továbblépés ideje; `null` = a diák maga lép tovább (zárás). */
+  /** Auto-továbblépés ideje; `null` = a diák maga lép tovább (nyitás és zárás). */
   durationMs: number | null;
   /** Felolvasható összefoglaló a képernyőolvasónak. */
   label: string;
@@ -248,8 +248,8 @@ export function buildSlides(data: WrappedData): SlideSpec[] {
     {
       id: "intro",
       field: FIELDS.crest,
-      durationMs: 5200,
-      label: `Jedlik Wrapped, ${data.schoolYear}, ${data.classShort}`,
+      durationMs: null,
+      label: `Jedlik Wrapped, ${data.schoolYear}, ${data.classShort}, ${data.period} Koppints az indításhoz.`,
       render: () => (
         <div className="wr-slide wr-intro justify-end">
           <div>
@@ -265,9 +265,10 @@ export function buildSlides(data: WrappedData): SlideSpec[] {
               <span aria-hidden className="wr-dot" />
               <span>{data.classShort}</span>
             </Rise>
-            <Lead d={3}>
-              Egy tanév, ahogy te élted meg. Koppints, és indul.
-            </Lead>
+            <Lead d={3}>Az eddigi tanéved az órarended alapján.</Lead>
+            <Rise d={4} className="wr-aside">
+              {data.period}
+            </Rise>
           </div>
         </div>
       ),
@@ -276,10 +277,10 @@ export function buildSlides(data: WrappedData): SlideSpec[] {
       id: "lessons",
       field: FIELDS.lime,
       durationMs: 6200,
-      label: `Ebben a tanévben ${hours} ${hoursWhere} ${timeLine}`,
+      label: `Eddig ebben a tanévben ${hours} ${hoursWhere} ${timeLine}`,
       render: () => (
         <div className="wr-slide justify-center">
-          <Lead>Ebben a tanévben</Lead>
+          <Lead>Eddig ebben a tanévben</Lead>
           <BigNumber value={hours} />
           <Lead d={2}>{hoursWhere}</Lead>
           <Rise d={4} className="wr-aside">
@@ -288,101 +289,113 @@ export function buildSlides(data: WrappedData): SlideSpec[] {
         </div>
       ),
     },
-    {
-      id: "top-subject",
-      field: FIELDS.violet,
-      durationMs: 6400,
-      label: `A tanéved tantárgya: ${top?.name}, ${lessonsAndTime(top?.lessons ?? 0, top?.minutes ?? 0)}.`,
-      render: () => (
-        <div className="wr-slide justify-end">
-          <Lead>Egy tantárgy mindent vitt.</Lead>
-          <Rise d={2}>
-            <h2 className="wr-display wr-name" style={fitName(top?.name ?? "")}>
-              {top?.name}
-            </h2>
-          </Rise>
-          <Rise d={3} className="wr-aside wr-aside-lg">
-            {lessonsAndTime(top?.lessons ?? 0, top?.minutes ?? 0)}: ez lett a
-            tanéved főszereplője.
-          </Rise>
-        </div>
-      ),
-    },
-    {
-      id: "top-five",
-      field: FIELDS.ink,
-      durationMs: 7600,
-      label: `A tanéved öt tantárgya: ${data.topSubjects
-        .map((s) => `${s.name}, ${lessonsAndTime(s.lessons, s.minutes)}`)
-        .join("; ")}.`,
-      render: () => (
-        <div className="wr-slide justify-center">
-          <Lead>A tanéved öt tantárgya</Lead>
-          <ol className="wr-rank">
-            {data.topSubjects.map((s, i) => (
-              <Rise key={s.name} d={1 + i}>
-                <li className="wr-rank-row">
-                  <span className="wr-display wr-rank-n">{i + 1}</span>
-                  <span className="wr-rank-name">{s.name}</span>
-                  <span className="wr-rank-count">
-                    {s.lessons} tanóra ·{" "}
-                    <span className="wr-rank-time">{timeShort(s.minutes)}</span>
-                  </span>
-                  <span
-                    aria-hidden
-                    className="wr-rank-bar"
-                    style={{ "--w": s.lessons / maxSubject } as CSSProperties}
-                  />
-                </li>
+    top
+      ? {
+          id: "top-subject",
+          field: FIELDS.violet,
+          durationMs: 6400,
+          label: `A legtöbb órád ebből volt: ${top.name}, ${lessonsAndTime(top.lessons, top.minutes)}.`,
+          render: () => (
+            <div className="wr-slide justify-end">
+              <Lead>Egy tantárgy mindent vitt.</Lead>
+              <Rise d={2}>
+                <h2 className="wr-display wr-name" style={fitName(top.name)}>
+                  {top.name}
+                </h2>
               </Rise>
-            ))}
-          </ol>
-        </div>
-      ),
-    },
-    {
-      id: "teacher",
-      field: FIELDS.pink,
-      durationMs: 6400,
-      label: `Akit a legtöbbet láttál: ${data.topTeacher.name}, ${lessonsAndTime(data.topTeacher.lessons, data.topTeacher.minutes)}.`,
-      render: () => (
-        <div className="wr-slide justify-end">
-          <Lead>Akit a legtöbbet láttál</Lead>
-          <Rise d={1}>
-            <h2
-              className="wr-display wr-name"
-              style={fitName(data.topTeacher.name)}
-            >
-              {data.topTeacher.name}
-            </h2>
-          </Rise>
-          <Rise d={3} className="wr-aside wr-aside-lg">
-            {data.topTeacher.lessons} tanórán át tanított téged, összesen{" "}
-            {timeLabel(data.topTeacher.minutes)}. Valószínűleg többször láttad,
-            mint egyes rokonaidat.
-          </Rise>
-        </div>
-      ),
-    },
-    {
-      id: "room",
-      field: FIELDS.mint,
-      durationMs: 6200,
-      label: `A második otthonod: ${data.topRoom.name}, ${lessonsAndTime(data.topRoom.lessons, data.topRoom.minutes)}, ${data.topRoom.distinctRooms} teremből.`,
-      render: () => (
-        <div className="wr-slide justify-center">
-          <Lead>A második otthonod</Lead>
-          <Rise d={1}>
-            <div className="wr-display wr-room">{data.topRoom.name}</div>
-          </Rise>
-          <Rise d={3} className="wr-aside wr-aside-lg">
-            {data.topRoom.lessons} tanóra, összesen{" "}
-            {timeLabel(data.topRoom.minutes)}: ennyit töltöttél itt. Pedig
-            összesen {data.topRoom.distinctRooms} különböző terembe jártál.
-          </Rise>
-        </div>
-      ),
-    },
+              <Rise d={3} className="wr-aside wr-aside-lg">
+                {lessonsAndTime(top.lessons, top.minutes)}: ez lett a tanéved
+                főszereplője.
+              </Rise>
+            </div>
+          ),
+        }
+      : null,
+    data.topSubjects.length >= 2
+      ? {
+          id: "top-five",
+          field: FIELDS.ink,
+          durationMs: 7600,
+          label: `A legtöbb órád ezekből volt: ${data.topSubjects
+            .map((s) => `${s.name}, ${lessonsAndTime(s.lessons, s.minutes)}`)
+            .join("; ")}.`,
+          render: () => (
+            <div className="wr-slide justify-center">
+              <Lead>A legtöbb órád ezekből volt</Lead>
+              <ol className="wr-rank">
+                {data.topSubjects.map((s, i) => (
+                  <Rise key={s.name} d={1 + i}>
+                    <li className="wr-rank-row">
+                      <span className="wr-display wr-rank-n">{i + 1}</span>
+                      <span className="wr-rank-name">{s.name}</span>
+                      <span className="wr-rank-count">
+                        {s.lessons} tanóra ·{" "}
+                        <span className="wr-rank-time">
+                          {timeShort(s.minutes)}
+                        </span>
+                      </span>
+                      <span
+                        aria-hidden
+                        className="wr-rank-bar"
+                        style={
+                          { "--w": s.lessons / maxSubject } as CSSProperties
+                        }
+                      />
+                    </li>
+                  </Rise>
+                ))}
+              </ol>
+            </div>
+          ),
+        }
+      : null,
+    data.topTeacher.name && data.topTeacher.lessons
+      ? {
+          id: "teacher",
+          field: FIELDS.pink,
+          durationMs: 6400,
+          label: `Akit a legtöbbet láttál: ${data.topTeacher.name}, ${lessonsAndTime(data.topTeacher.lessons, data.topTeacher.minutes)}.`,
+          render: () => (
+            <div className="wr-slide justify-end">
+              <Lead>Akit a legtöbbet láttál</Lead>
+              <Rise d={1}>
+                <h2
+                  className="wr-display wr-name"
+                  style={fitName(data.topTeacher.name)}
+                >
+                  {data.topTeacher.name}
+                </h2>
+              </Rise>
+              <Rise d={3} className="wr-aside wr-aside-lg">
+                {data.topTeacher.lessons} tanórán át tanított téged, összesen{" "}
+                {timeLabel(data.topTeacher.minutes)}. Valószínűleg többször
+                láttad, mint egyes rokonaidat.
+              </Rise>
+            </div>
+          ),
+        }
+      : null,
+    data.topRoom.name && data.topRoom.lessons
+      ? {
+          id: "room",
+          field: FIELDS.mint,
+          durationMs: 6200,
+          label: `A második otthonod: ${data.topRoom.name}, ${lessonsAndTime(data.topRoom.lessons, data.topRoom.minutes)}, ${data.topRoom.distinctRooms} teremből.`,
+          render: () => (
+            <div className="wr-slide justify-center">
+              <Lead>A második otthonod</Lead>
+              <Rise d={1}>
+                <div className="wr-display wr-room">{data.topRoom.name}</div>
+              </Rise>
+              <Rise d={3} className="wr-aside wr-aside-lg">
+                {data.topRoom.lessons} tanóra, összesen{" "}
+                {timeLabel(data.topRoom.minutes)}: ennyit töltöttél itt. Pedig
+                összesen {data.topRoom.distinctRooms} különböző terembe jártál.
+              </Rise>
+            </div>
+          ),
+        }
+      : null,
     //! 0. ÓRA NÉLKÜL NINCS HAJNALI MŰSZAK. Ha egyszer sem kezdett a legelső
     //! csengetéssel, a dia kimarad.
     data.earlyMornings.days === 0
@@ -403,86 +416,90 @@ export function buildSlides(data: WrappedData): SlideSpec[] {
             </div>
           ),
         },
-    {
-      id: "longest",
-      field: FIELDS.crest,
-      durationMs: 6800,
-      label: `A leghosszabb napod: ${timeLabel(data.longestDay.spanMinutes)} az iskolában, ${data.longestDay.label}. ${data.longestDay.lessons} tanóra, ${data.longestDay.start} és ${data.longestDay.end} között.`,
-      render: () => (
-        <div className="wr-slide wr-longest">
-          <div className="wr-longest-copy">
-            <Lead>A leghosszabb napod</Lead>
-            <Rise d={1}>
-              <h2
-                className="wr-display wr-name"
-                style={fitName(timeLabel(data.longestDay.spanMinutes))}
-              >
-                {timeLabel(data.longestDay.spanMinutes)}
-              </h2>
-            </Rise>
-            <Lead d={2}>az iskolában, {data.longestDay.label}.</Lead>
-            <Rise d={3} className="wr-aside wr-aside-lg">
-              {data.longestDay.lessons} tanóra (
-              {timeLabel(data.longestDay.minutes)} tiszta tanítás),{" "}
-              {data.longestDay.start} és {data.longestDay.end} között.
-            </Rise>
-          </div>
-          <Rise d={2} className="wr-day-rail">
-            <div aria-hidden className="wr-day-rail-inner">
-              {Array.from({ length: data.longestDay.lessons }, (_, i) => (
-                <span
-                  // biome-ignore lint/suspicious/noArrayIndexKey: fix sorrend
-                  key={i}
-                  className="wr-day-cell"
-                  style={{ "--i": i } as CSSProperties}
-                />
-              ))}
-            </div>
-            <span className="wr-day-time">{data.longestDay.start}</span>
-            <span className="wr-day-time wr-day-time-end">
-              {data.longestDay.end}
-            </span>
-          </Rise>
-        </div>
-      ),
-    },
-    {
-      id: "weekday",
-      field: FIELDS.tangerine,
-      durationMs: 6800,
-      label: `Te egy ${favourite.name.toLocaleLowerCase("hu")}i ember vagy: átlagosan ${avgLabel(favourite.avg)} tanórád volt ezen a napon. Napi átlag: ${week.map((d) => `${d.name} ${avgLabel(d.avg)}`).join(", ")}.`,
-      render: () => (
-        <div className="wr-slide justify-start">
-          <Lead>Te egy</Lead>
-          <Rise d={1}>
-            <h2 className="wr-display wr-name">
-              {favourite.name.toLocaleLowerCase("hu")}i
-            </h2>
-          </Rise>
-          <Lead d={2}>ember vagy.</Lead>
-          <Rise d={3} className="wr-aside">
-            Egy {favourite.name.toLocaleLowerCase("hu")}i napon átlagosan{" "}
-            {avgLabel(favourite.avg)} tanórád volt. A hét egyik másik napja sem
-            ért a nyomába.
-          </Rise>
-          <div className="wr-week" aria-hidden>
-            {week.map((d, i) => (
-              <Rise key={d.name} d={4 + i * 0.5} className="wr-week-col">
-                <span className="wr-week-avg">{avgLabel(d.avg)}</span>
-                <span
-                  className={cn(
-                    "wr-week-bar",
-                    d === favourite && "wr-week-bar-top",
-                  )}
-                  style={{ "--h": d.avg / maxAvg } as CSSProperties}
-                />
-                <span className="wr-week-day">{d.name.slice(0, 2)}</span>
+    data.longestDay.lessons
+      ? {
+          id: "longest",
+          field: FIELDS.crest,
+          durationMs: 6800,
+          label: `A leghosszabb napod: ${timeLabel(data.longestDay.spanMinutes)} az iskolában, ${data.longestDay.label}. ${data.longestDay.lessons} tanóra, ${data.longestDay.start} és ${data.longestDay.end} között.`,
+          render: () => (
+            <div className="wr-slide wr-longest">
+              <div className="wr-longest-copy">
+                <Lead>A leghosszabb napod</Lead>
+                <Rise d={1}>
+                  <h2
+                    className="wr-display wr-name"
+                    style={fitName(timeLabel(data.longestDay.spanMinutes))}
+                  >
+                    {timeLabel(data.longestDay.spanMinutes)}
+                  </h2>
+                </Rise>
+                <Lead d={2}>az iskolában, {data.longestDay.label}.</Lead>
+                <Rise d={3} className="wr-aside wr-aside-lg">
+                  {data.longestDay.lessons} tanóra (
+                  {timeLabel(data.longestDay.minutes)} tiszta tanítás),{" "}
+                  {data.longestDay.start} és {data.longestDay.end} között.
+                </Rise>
+              </div>
+              <Rise d={2} className="wr-day-rail">
+                <div aria-hidden className="wr-day-rail-inner">
+                  {Array.from({ length: data.longestDay.lessons }, (_, i) => (
+                    <span
+                      // biome-ignore lint/suspicious/noArrayIndexKey: fix sorrend
+                      key={i}
+                      className="wr-day-cell"
+                      style={{ "--i": i } as CSSProperties}
+                    />
+                  ))}
+                </div>
+                <span className="wr-day-time">{data.longestDay.start}</span>
+                <span className="wr-day-time wr-day-time-end">
+                  {data.longestDay.end}
+                </span>
               </Rise>
-            ))}
-          </div>
-        </div>
-      ),
-    },
+            </div>
+          ),
+        }
+      : null,
+    favourite.avg
+      ? {
+          id: "weekday",
+          field: FIELDS.tangerine,
+          durationMs: 6800,
+          label: `Te egy ${favourite.name.toLocaleLowerCase("hu")}i ember vagy: átlagosan ${avgLabel(favourite.avg)} tanórád volt ezen a napon. Napi átlag: ${week.map((d) => `${d.name} ${avgLabel(d.avg)}`).join(", ")}.`,
+          render: () => (
+            <div className="wr-slide justify-start">
+              <Lead>Te egy</Lead>
+              <Rise d={1}>
+                <h2 className="wr-display wr-name">
+                  {favourite.name.toLocaleLowerCase("hu")}i
+                </h2>
+              </Rise>
+              <Lead d={2}>ember vagy.</Lead>
+              <Rise d={3} className="wr-aside">
+                Egy {favourite.name.toLocaleLowerCase("hu")}i napon átlagosan{" "}
+                {avgLabel(favourite.avg)} tanórád volt. Ez volt az egyik
+                legsűrűbb napod.
+              </Rise>
+              <div className="wr-week" aria-hidden>
+                {week.map((d, i) => (
+                  <Rise key={d.name} d={4 + i * 0.5} className="wr-week-col">
+                    <span className="wr-week-avg">{avgLabel(d.avg)}</span>
+                    <span
+                      className={cn(
+                        "wr-week-bar",
+                        d === favourite && "wr-week-bar-top",
+                      )}
+                      style={{ "--h": d.avg / maxAvg } as CSSProperties}
+                    />
+                    <span className="wr-week-day">{d.name.slice(0, 2)}</span>
+                  </Rise>
+                ))}
+              </div>
+            </div>
+          ),
+        }
+      : null,
     //! LYUKASÓRA NÉLKÜL NINCS MIT MONDANI. „0 lyukasóra, összesen 0 perc
     //! szabadidő" úgy hangzana, mintha lett volna — a dia kimarad.
     data.freePeriods === 0
@@ -507,10 +524,10 @@ export function buildSlides(data: WrappedData): SlideSpec[] {
       id: "persona",
       field: FIELDS.violet,
       durationMs: 7200,
-      label: `A tanéved típusa: ${data.persona.title}. ${data.persona.line}`,
+      label: `A te típusod: ${data.persona.title}. ${data.persona.line}`,
       render: () => (
         <div className="wr-slide justify-center">
-          <Lead>A tanéved típusa</Lead>
+          <Lead>A te típusod</Lead>
           <Rise d={1}>
             <h2
               className="wr-display wr-persona"

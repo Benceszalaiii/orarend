@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis";
-import { shiftDayKey, usageDayKey } from "./usage-day";
+import { shiftDayKey, usageDayKey, usageSchoolYear } from "./usage-day";
 
 //! CSAK A SZERVEREN. Ez a modul az írás-jogú tokent olvassa a környezetből —
 //! kliens bundle-be SOHA nem kerülhet be.
@@ -72,3 +72,46 @@ export function rankUsage(daily: readonly UsageDay[]): UsageRank[] {
     .map(([short, count]) => ({ class: short, count }))
     .sort((a, b) => b.count - a.count);
 }
+
+// Egy hash tanévenként. A mezők csak napot és eseményt jelölnek.
+// Külön tároljuk az első és az ismételt megnyitást, így egy jelzés egy INCR.
+export async function recordWrappedOpen(
+  event: "visit" | "story",
+  first: boolean,
+) {
+  if (!redis) return;
+  const day = usageDayKey();
+  const key = `wrapped:${usageSchoolYear(day)}`;
+  await redis.hincrby(key, `${day}:${event}:${first ? "first" : "repeat"}`, 1);
+  await redis.expire(key, RETENTION_SECONDS);
+}
+
+export async function readWrappedUsage(days: number) {
+  if (!redis) return null;
+  const today = usageDayKey();
+  const year = usageSchoolYear(today);
+  const counts =
+    (await redis.hgetall<Record<string, number>>(`wrapped:${year}`)) ?? {};
+  const daily = [];
+  let visitors = 0;
+  let viewers = 0;
+  let opens = 0;
+  let visits = 0;
+  for (let i = 0; i < 366; i++) {
+    const date = shiftDayKey(today, -i);
+    if (usageSchoolYear(date) !== year) break;
+    const newVisitors = Number(counts[`${date}:visit:first`] ?? 0);
+    visitors += newVisitors;
+    const first = Number(counts[`${date}:story:first`] ?? 0);
+    viewers += first;
+    if (i < days) {
+      const value = first + Number(counts[`${date}:story:repeat`] ?? 0);
+      visits += newVisitors + Number(counts[`${date}:visit:repeat`] ?? 0);
+      opens += value;
+      daily.push({ date, value });
+    }
+  }
+  return { year, visitors, viewers, visits, opens, daily: daily.reverse() };
+}
+
+export type WrappedUsage = Awaited<ReturnType<typeof readWrappedUsage>>;

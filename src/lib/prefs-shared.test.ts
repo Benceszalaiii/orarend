@@ -170,3 +170,15 @@ describe("hasAnyPrefs", () => {
     ).toBe(true);
   });
 });
+
+test("a rendhagyó osztályjelekhez tartozó beállítások is átmennek a szinkronon", () => {
+  for (const cls of ["09NY", "13.LE", "14.ME", "Nagyinet", "Nyolcadikosok"]) {
+    const prefs = {
+      class: cls,
+      merge: { [cls]: [{ clusterKey: "a+b", chosen: "a" }] },
+      dual: { [cls]: { A: [1], B: [] } },
+    };
+    expect(sanitizePrefs(prefs)).toMatchObject(prefs);
+  }
+  expect(sanitizePrefs({ class: "13.biztosan-nem-osztály" }).class).toBeNull();
+});

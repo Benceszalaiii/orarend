@@ -235,28 +235,9 @@ function PresetPicker() {
 }
 
 export function AppearanceMenu({ className }: { className?: string }) {
-  const { theme, palette, setTheme, setPalette, ready } = useAppearance();
+  const appearance = useAppearance();
+  const { theme, palette, ready } = appearance;
   const [open, setOpen] = useState(false);
-
-  //! A PÖTTYÖK VILÁGOSSÁGA A LÁTHATÓ TÉMÁHOZ IGAZODIK, nem a választotthoz.
-  //! Ugyanaz a szabály, mint a `.acc-dot`-nál: sötét alapon fényesebb, világoson
-  //! sötétebb. Aki „Rendszer"-en áll, annál ez a rendszer állásától függ —
-  //! ezért kell a médialekérdezés, és nem elég a `theme`.
-  //*
-  //* Az induló érték szándékosan `true` (sötét): a szerveren nincs
-  //* `matchMedia`, és a lap eddig is sötétben indult. A valódi érték a
-  //* felcsatoláskor jön, a buborék megnyitása előtt.
-  const [systemDark, setSystemDark] = useState(true);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = () => setSystemDark(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  const dark = theme === "system" ? systemDark : theme === "dark";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -280,94 +261,123 @@ export function AppearanceMenu({ className }: { className?: string }) {
         {...SHEET_POPOVER}
         className="w-[min(20rem,calc(100vw-1.5rem))] p-0"
       >
-        {/*//! ─── A LAP FELÜLETE ───────────────────────────────────────────── */}
-        <section className="px-1.5 py-2">
-          <h3 className="px-1.5 pb-1.5 text-[11px] font-semibold text-muted-foreground">
-            A lap
-          </h3>
-          {/*//! HÁROM PIRULA EGY SORBAN, NEM KAPCSOLÓ. Egy kapcsoló csak két
-              //! állapotot ismer, itt viszont három van — és a harmadik
-              //! („Rendszer") nem a másik kettő közötti középút, hanem az, hogy
-              //! NEM MI döntünk. Ezt egy kapcsoló nem tudja kimondani. */}
-          {/* biome-ignore lint/a11y/useSemanticElements: kapcsológombok csoportja, nem űrlapmezőké — ugyanaz az érv, mint a nézetváltónál (`chrome/standing-line.tsx`) */}
-          <div
-            role="group"
-            aria-label="A lap felülete"
-            className="flex items-center gap-1 rounded-lg bg-muted/60 p-1"
-          >
-            {THEME_OPTIONS.map((option) => {
-              const Icon = option.icon;
-              const active = ready && theme === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setTheme(option.value)}
-                  className={cn(
-                    "flex min-h-9 flex-1 touch-target items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
-                    active
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Icon className="size-3.5 shrink-0" aria-hidden />
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/*//! ─── A TANTÁRGYAK SZÍNE ───────────────────────────────────────── */}
-        <section className="border-t border-border px-1.5 py-2">
-          <h3 className="px-1.5 pb-1 text-[11px] font-semibold text-muted-foreground">
-            Tantárgyszínek
-          </h3>
-          {/* biome-ignore lint/a11y/useSemanticElements: ugyanaz — öt kapcsológomb, nem rádiómezők */}
-          <div
-            role="group"
-            aria-label="Tantárgyszínek"
-            className="flex flex-col gap-0.5"
-          >
-            {PALETTES.map((name) => {
-              const active = ready && palette === name;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setPalette(name)}
-                  className={cn(
-                    "flex w-full min-h-11 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors",
-                    "hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
-                    active && "bg-muted",
-                  )}
-                >
-                  <PaletteSwatch palette={name} dark={dark} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-foreground">
-                      {PALETTE_META[name].label}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {PALETTE_META[name].hint}
-                    </span>
-                  </span>
-                  {active && (
-                    <Check
-                      className="size-4 shrink-0 text-primary"
-                      aria-hidden
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
+        <AppearanceOptions appearance={appearance} />
         <PresetPicker />
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function AppearanceOptions({
+  appearance,
+}: {
+  appearance: ReturnType<typeof useAppearance>;
+}) {
+  const { theme, palette, setTheme, setPalette, ready } = appearance;
+  //! A PÖTTYÖK VILÁGOSSÁGA A LÁTHATÓ TÉMÁHOZ IGAZODIK, nem a választotthoz.
+  //! Ugyanaz a szabály, mint a `.acc-dot`-nál: sötét alapon fényesebb, világoson
+  //! sötétebb. Aki „Rendszer"-en áll, annál ez a rendszer állásától függ —
+  //! ezért kell a médialekérdezés, és nem elég a `theme`.
+  //*
+  //* Az induló érték szándékosan `true` (sötét): a szerveren nincs
+  //* `matchMedia`, és a lap eddig is sötétben indult. A valódi érték a
+  //* felcsatoláskor jön, a buborék megnyitása előtt.
+  const [systemDark, setSystemDark] = useState(true);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemDark(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const dark = theme === "system" ? systemDark : theme === "dark";
+
+  return (
+    <>
+      {/*//! ─── A LAP FELÜLETE ───────────────────────────────────────────── */}
+      <section className="px-1.5 py-2">
+        <h3 className="px-1.5 pb-1.5 text-[11px] font-semibold text-muted-foreground">
+          A lap
+        </h3>
+        {/*//! HÁROM PIRULA EGY SORBAN, NEM KAPCSOLÓ. Egy kapcsoló csak két
+              //! állapotot ismer, itt viszont három van — és a harmadik
+              //! („Rendszer") nem a másik kettő közötti középút, hanem az, hogy
+              //! NEM MI döntünk. Ezt egy kapcsoló nem tudja kimondani. */}
+        {/* biome-ignore lint/a11y/useSemanticElements: kapcsológombok csoportja, nem űrlapmezőké — ugyanaz az érv, mint a nézetváltónál (`chrome/standing-line.tsx`) */}
+        <div
+          role="group"
+          aria-label="A lap felülete"
+          className="flex items-center gap-1 rounded-lg bg-muted/60 p-1"
+        >
+          {THEME_OPTIONS.map((option) => {
+            const Icon = option.icon;
+            const active = ready && theme === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTheme(option.value)}
+                className={cn(
+                  "flex min-h-9 flex-1 touch-target items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+                  active
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden />
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/*//! ─── A TANTÁRGYAK SZÍNE ───────────────────────────────────────── */}
+      <section className="border-t border-border px-1.5 py-2">
+        <h3 className="px-1.5 pb-1 text-[11px] font-semibold text-muted-foreground">
+          Tantárgyszínek
+        </h3>
+        {/* biome-ignore lint/a11y/useSemanticElements: ugyanaz — öt kapcsológomb, nem rádiómezők */}
+        <div
+          role="group"
+          aria-label="Tantárgyszínek"
+          className="flex flex-col gap-0.5"
+        >
+          {PALETTES.map((name) => {
+            const active = ready && palette === name;
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setPalette(name)}
+                className={cn(
+                  "flex w-full min-h-11 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors",
+                  "hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+                  active && "bg-muted",
+                )}
+              >
+                <PaletteSwatch palette={name} dark={dark} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-foreground">
+                    {PALETTE_META[name].label}
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {PALETTE_META[name].hint}
+                  </span>
+                </span>
+                {active && (
+                  <Check className="size-4 shrink-0 text-primary" aria-hidden />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </>
   );
 }

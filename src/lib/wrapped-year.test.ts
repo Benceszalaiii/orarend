@@ -274,3 +274,46 @@ describe("tanárnév sorrendje", () => {
     expect(data.topTeacher.name).toBe("Tanár Teodóra");
   });
 });
+
+describe("Wrapped megjelenítés", () => {
+  test("a régi exportból sem kerül dátum a névbe, a projektek sorszáma megmarad", () => {
+    const year = {
+      ...YEAR,
+      days: [
+        {
+          ...YEAR.days[0],
+          lessons: [
+            lesson(1, 430, 475, "Gépelemek projekt altantárgy 2", {
+              teacher: "Példa (1980.01.01.) Péter",
+            }),
+          ],
+        },
+      ],
+    };
+    const { data } = computeWrapped(year, [], null, "2026-12-01");
+    expect(data.topTeacher.name).toBe("Példa Péter");
+    expect(data.topSubjects[0].name).toBe("Gépelemek projekt 2");
+    expect(data.period).toBe("09. 01. – 09. 30.");
+    expect(computeWrapped(year, [], null, "2026-09-10").data.period).toBe(
+      "09. 01. – 09. 10.",
+    );
+  });
+
+  test("a nyilvános osztályfájlokban nincs születési dátum", async () => {
+    let files = 0;
+    for (const file of new Bun.Glob("public/wrapped-data/*.json").scanSync(
+      ".",
+    )) {
+      const year: WrappedYear = await Bun.file(file).json();
+      expect(
+        year.days.some((day) =>
+          day.lessons.some((l) =>
+            /\d{4}\.\s*\d{1,2}\.\s*\d{1,2}/.test(l.teacher),
+          ),
+        ),
+      ).toBe(false);
+      files++;
+    }
+    expect(files).toBeGreaterThan(0);
+  });
+});

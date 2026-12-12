@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 //* (`.chrome-rail .sheet-item-text`) különben halványra írná át a feliratot.
 const ACCENT = { color: "var(--wr-accent)" } as CSSProperties;
 
-export function WrappedLink() {
+export function WrappedLink({ ready = false }: { ready?: boolean }) {
   return (
     <Link
       href="/wrapped"
@@ -41,9 +41,14 @@ export function WrappedLink() {
           Wrapped
         </span>
         <span className="sheet-hint block truncate text-xs font-normal text-muted-foreground">
-          A tanéved, történetekben
+          {ready ? "Nézd meg az eddigi tanéved!" : "Az eddigi tanéved"}
         </span>
       </span>
+      {ready && (
+        <span className="shrink-0 rounded-full bg-[#395a00] px-2 py-0.5 text-[0.6875rem] font-semibold text-white dark:bg-(--wr-accent) dark:text-black">
+          Kész
+        </span>
+      )}
     </Link>
   );
 }
