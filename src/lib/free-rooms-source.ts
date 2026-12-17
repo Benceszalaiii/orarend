@@ -110,7 +110,7 @@ let roomsInFlight: Promise<{ short: string; name: string }[] | null> | null =
 //! kérés lenne — pontosan az, amit a 4-es egyidejűség meg akar előzni.
 let sweepQueue: Promise<unknown> = Promise.resolve();
 
-function enqueue<T>(task: () => Promise<T>): Promise<T> {
+export function enqueue<T>(task: () => Promise<T>): Promise<T> {
   const next = sweepQueue.then(task, task);
   //* A sor nem törhet meg egy elbukott seprésen.
   sweepQueue = next.then(
@@ -120,7 +120,7 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
   return next;
 }
 
-async function pooled<T, R>(
+export async function pooled<T, R>(
   items: readonly T[],
   limit: number,
   run: (item: T) => Promise<R>,
@@ -179,9 +179,13 @@ function retryDelayMs(res: Response): number {
   return 1_000;
 }
 
-async function fetchRoomWeek(
+//* A `full: true` a terem SABLONJÁT kéri (lásd a fejlécet) — a teremkeresőnek
+//* rossz, a tantárgyak heti óraszámához viszont pont az kell
+//* (`subjects-source.ts`). A lekérés minden más része ugyanaz.
+export async function fetchRoomCards(
   room: string,
   weekStart: string,
+  full = false,
 ): Promise<RawRoomCardsResponse | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -194,7 +198,7 @@ async function fetchRoomWeek(
           class: "",
           classroom: room,
           teacher: "",
-          full: false,
+          full,
           fromDate: weekStart,
         }),
         cache: "no-store",
@@ -220,10 +224,13 @@ async function fetchRoomWeek(
   return null;
 }
 
-async function loadRoomList(): Promise<
+export async function loadRoomList(): Promise<
   { short: string; name: string }[] | null
 > {
-  if (roomsCache && Date.now() - roomsCache.at < ROOMS_TTL_MS) {
+  //* A „jövőből" származó bejegyzés (visszaállított óra — a tesztekben ez a
+  //* szokásos) nem friss: különben a negatív kor miatt soha nem járna le.
+  const age = roomsCache ? Date.now() - roomsCache.at : -1;
+  if (roomsCache && age >= 0 && age < ROOMS_TTL_MS) {
     return roomsCache.rooms;
   }
   if (roomsInFlight) return roomsInFlight;
@@ -289,7 +296,7 @@ async function sweepWeek(weekStart: string): Promise<WeekOccupancy | null> {
   if (!rooms) return null;
 
   const responses = await pooled(rooms, SWEEP_CONCURRENCY, (room) =>
-    fetchRoomWeek(room.short, weekStart).then((data) => ({ room, data })),
+    fetchRoomCards(room.short, weekStart).then((data) => ({ room, data })),
   );
 
   //* A hét váza (napok, csengetés) minden válaszban ugyanaz — az elsőt vesszük,

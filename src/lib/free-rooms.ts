@@ -44,6 +44,12 @@ export type RawRoomCard = {
   startMinuteFromMidnight?: number;
   endMinuteFromMidnight?: number;
   type?: string;
+  //* A sablon (`full: true`) óraszámolásához kellenek — lásd `subject-catalog.ts`.
+  //* Hányadik órában kezdődik, hány órán át tart, és a tanév mely szakaszaiban
+  //* (`"111"` = mindhárom; a forgó gyakorlati csoportoknál `"100"`, `"010"` …).
+  fromPeriod?: number;
+  periodsCount?: number;
+  terms?: string;
 };
 
 export type RawRoomDay = {
@@ -65,6 +71,8 @@ export type RawRoomCardsResponse = {
   cards?: RawRoomCard[];
   days?: RawRoomDay[];
   periods?: RawRoomPeriod[];
+  //* A sablonnál: mióta érvényes (`2026-10-12T00:00:00`).
+  fromDate?: string;
 };
 
 /** Egy foglalás: valami elfoglalja a termet egy naptól-percig tartó sávban. */

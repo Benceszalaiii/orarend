@@ -87,7 +87,7 @@ export const PLACES: readonly Place[] = [
     id: "subjects",
     href: "/tantargyak",
     label: "Tantárgyak",
-    hint: "Ki tanítja, és kiknek",
+    hint: "Ki mit tanít, kinek, hány órában",
     Icon: BookOpen,
     hotkey: "t",
   },

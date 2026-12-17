@@ -137,7 +137,7 @@ export const MENU_ITEMS: readonly MenuItemMeta[] = [
   {
     id: "subjects",
     label: "Tantárgyak",
-    hint: "Ki tanítja, és kiknek",
+    hint: "Ki mit tanít, kinek, hány órában",
     group: "nav",
   },
   {

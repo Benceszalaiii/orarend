@@ -133,15 +133,27 @@ fekvő lapra is kinyomtatható.
   (`webcal://`), és **pontosan azokat az órákat tartalmazza, amiket a rácson is
   látsz** — az elrejtett csoportok órái nem kerülnek bele. Az adat óránként
   frissül; a linket egy kattintással vissza lehet vonni.
-- **Tantárgyak** (`/tantargyak`). Tárgyanként: ki tanítja, és melyik
-  osztálynak, linkkel a tanár és az osztály órarendjére. Az e heti és a jövő
-  heti órarendből áll össze (így az A és a B hét is benne van), a teremkereső
-  óránkénti sepréséből — a Jedlikinfo felé egyetlen újabb kérés nélkül. Ékezet
-  nélkül is keres, és a kiválasztott tárgy linkje megosztható
-  (`?tantargy=Fizika`). A lista a sok tanárt és osztályt érintő tárgyakkal
-  kezd. Egy tárgyon belül osztályonként (alapból) vagy tanáronként nézhető
-  (`&nezet=tanar`); ha az órarendben választottál osztályt, az kerül előre, és
-  meg is van jelölve — ezt a lap csak a böngészőből olvassa, nem küldi el.
+- **Tantárgyak** (`/tantargyak`). Három irányból nézhető, a lista fölötti
+  kapcsolóval:
+  - **Tantárgyak:** ki tanítja, és melyik osztálynak, linkkel a tanár és az
+    osztály órarendjére. Ékezet nélkül is keres, a kiválasztott tárgy linkje
+    megosztható (`?tantargy=Fizika`), és a lista a sok tanárt és osztályt
+    érintő tárgyakkal kezd. Egy tárgyon belül osztályonként (alapból) vagy
+    tanáronként nézhető (`&nezet=tanar`).
+  - **Osztályok** (`?osztaly=10A`): egy osztály összes tárgya, tárgyanként a
+    **heti óraszámmal** és a tanárral, a nagy tárgyakkal kezdve. Az osztályok
+    rácsban állnak, mint az első megnyitás választójában.
+  - **Tanárok** (`?tanar=BB`): mit tanít egy tanár, melyik osztálynak, heti
+    hány órában, és mennyi a heti óraszáma.
+
+  A heti óraszám csoportonként értendő (a két programozás-csoport 5-5 órája az
+  osztálynak 5 óra), és ha az A és a B héten más, mindkettő látszik („4 / 2",
+  „csak B héten"). A nevek egymásra mutatnak: egy osztály tárgya a tárgyra, a
+  tanára a tanárra visz. Az adat az iskola érvényes **órarend-sablonjából**
+  jön, **naponta** frissül, és a szerver minden látogatónak közösen tárolja
+  (lásd *Honnan jönnek az adatok*). Ha az órarendben választottál osztályt, az
+  kerül előre, és meg is van jelölve — ezt a lap csak a böngészőből olvassa,
+  nem küldi el.
 - **Ütemterv** (`/utemterv`). A tanév az Apple Naptár mintájára. Az
   évnézetben tizenkét hónap a teljes szélességen; a szünetek évszakszínű
   sávok (őszi borostyán, téli jégkék, tavaszi zöld, nyári arany), bennük az
@@ -231,8 +243,9 @@ fekvő lapra is kinyomtatható.
 - [Bun](https://bun.sh) csomagkezelőnek
 - Az órarend vendégként is működik; az opcionális iskolai belépést Better Auth +
   Prisma kezeli
-- Két szerveroldali funkció: az osztályszintű használati számláló és a
-  push-értesítések (Upstash Redis + VAPID)
+- Szerveroldali tár (Upstash Redis): az osztályszintű használati számláló, a
+  push-értesítések (+ VAPID), a naptár-feliratkozás és a tantárgyak napi
+  katalógusa
 - A függvények **Frankfurtban (`fra1`) futnak** (`vercel.json`), az
   adatbázis (Neon, `eu-central-1`) mellett és a diákokhoz közel. A Vercel
   alapértelmezése `iad1` (Washington) volt: minden oldalbetöltés egy
@@ -251,8 +264,9 @@ fekvő lapra is kinyomtatható.
   `/ma`, `/terminal`, `/wrapped`, `/embed`, …) a buildkor készülnek el, és a
   CDN-ről jönnek; a gyökér-layout ezért soha nem olvashat fejlécet, sütit vagy
   munkamenetet. Ami személyes, az a böngészőben dől el: a belépett állapot
-  (`lib/session.ts`) csak akkor kérdez a szerverre, ha a `orarend_auth_hint`
-  süti szerint van mit (`lib/auth-hint.ts`), a fiókhoz választott téma pedig a
+  (`lib/session.ts`) az egyszeri átmeneti ellenőrzés után csak akkor kérdez
+  a szerverre, ha a `orarend_auth_hint` süti szerint van mit
+  (`lib/auth-hint.ts`), a fiókhoz választott téma pedig a
   helyi tárolóból festődik ki az első képkocka előtt
   (`lib/theme-preset-local.ts`). A `/` átirányítása a `next.config.ts`-ben él
   (sütiből, függvény nélkül), a `src/proxy.ts` pedig már csak az
@@ -328,6 +342,16 @@ függ — a részletek a `lib/timetable.ts` és a `lib/free-rooms.ts` fejlécéb
 Az üres termeket a szerver keresi ki (`GET /api/termek?nap=&ido=`), mert egy hét
 teremfoglaltsága annyi kérés, ahány terem van; a `lib/free-rooms-source.ts`
 fejléce írja le, mi tartja ezt kordában.
+
+A **Tantárgyak** (`GET /api/tantargyak`) ugyanígy termenként kérdez, de nem a
+dátumos hetet, hanem a terem **órarend-sablonját** (`full: true`): a tanév
+rendes órarendjét az A, a B és a közös hetek kártyáival, szünnap és egyszeri
+esemény nélkül. A heti óraszámhoz ez kell — a dátumos hétből egy szünnap vagy
+a téli szünet kiveszi az órákat. A sablont a szerver **naponta egyszer** kéri
+le (71 kérés, négyesével), a kész katalógust két hétig a Redisben tartja, és
+éjfél után a tegnapit adja ki, amíg a háttérben elkészül a mai. Redis nélkül a
+példány memóriája tárolja. A részletek a `lib/subject-catalog.ts` és a
+`lib/subjects-source.ts` fejlécében.
 
 Minden állapot a `localStorage`-ban van:
 
@@ -636,6 +660,9 @@ src/
     calendar-local.ts   a kiadott linkek a készüléken + a frissen tartásuk
     calendar-store.ts   jegyek és az öt hetes ablak (csak szerveren)
     calendar-source.ts  a feed adatforrása: óránként egyszer, alanyonként (szerver)
+    subjects.ts         a tantárgyak típusai, keresése és a heti óraszám kiírása
+    subject-catalog.ts  tárgyanként, osztályonként, tanáronként — az órarend sablonjából
+    subjects-source.ts  a sablon napi seprése és közös tára (csak szerveren)
 scripts/
   brand-icons.ts        az ikonkészlet újrarajzolása (`bun run brand:icons`)
 ```

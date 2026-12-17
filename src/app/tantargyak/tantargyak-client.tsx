@@ -10,27 +10,41 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { CrestField, PAGE_CHROME } from "@/components/chrome/page-field";
 import { SITE_BAR_MAX, StandingLine } from "@/components/chrome/standing-line";
 import { SiteFooter } from "@/components/site-footer";
-import { addDaysKey, dateFromKey } from "@/components/timetable/shared";
+import { dateFromKey } from "@/components/timetable/shared";
 import { useVisibilityEpoch } from "@/components/timetable/use-clock";
 import { JiLoader } from "@/components/ui/ji-loader";
 import { accentStyle } from "@/lib/accent";
 import {
+  classMatchKey,
   filterSubjects,
+  findClass,
   findSubject,
+  findTeacher,
+  hoursLabel,
   rankSubjects,
+  type SubjectCatalog,
   type SubjectEntry,
-  type SubjectIndex,
   teacherKey,
 } from "@/lib/subjects";
 import { loadCachedSubject } from "@/lib/timetable";
 import { cn } from "@/lib/utils";
+import {
+  ClassDetail,
+  ClassPicker,
+  type PickHandler,
+  TeacherDetail,
+  TeacherPicker,
+} from "./catalog-views";
+import { type Mode, type Place, readPlace, writePlace } from "./place";
 import { subjectMorph } from "./subject-morph";
 
 //* ---------------------------------------------------------------------------
-//* TANTÁRGYAK — KI TANÍTJA, KINEK
+//* TANTÁRGYAK — KI TANÍTJA, KINEK (ÉS FORDÍTVA: MI VAN EGY OSZTÁLYNAK, MIT
+//* TANÍT EGY TANÁR)
 //* ---------------------------------------------------------------------------
 //! UGYANAZ A BUROK, MINT A TEREMKERESŐÉ: fénymező, ragadó fejléc, alatta a
 //! válasz. Csak itt nincs napsáv — a kérdés nem „mi van most", hanem „ki
@@ -44,10 +58,15 @@ import { subjectMorph } from "./subject-morph";
 //! osztályéra visz — a lap nem zsákutca, hanem a következő kérdés kapuja
 //! („és mikor van órája?").
 //*
-//! A SEPRÉST NEM MI VÉGEZZÜK — ugyanabból a pillanatképből dolgozunk, mint a
-//! teremkereső (lásd `lib/subjects.ts`). A lap egyetlen kérést küld.
+//! A SEPRÉST NEM MI VÉGEZZÜK — a szerver naponta egyszer, mindenki helyett
+//! (lásd `lib/subjects-source.ts`). A lap egyetlen kérést küld, és abban
+//! mindhárom nézet benne van: a váltás nem kér újra.
+//*
+//! HÁROM NÉZET, EGY KAPCSOLÓ. A lista fölött választható, MIRŐL szól a lista:
+//! tárgyakról (az alap), osztályokról vagy tanárokról. A részlet minden
+//! nevet linkként ad: egy osztály tárgya a tárgyra, a tanára a tanárra visz.
 
-type Answer = SubjectIndex & { ageMinutes: number };
+type Answer = SubjectCatalog & { ageMinutes: number };
 
 //! A HIBÁNAK GAZDÁJA VAN (PRODUCT.md, 1. elv). Ha a diák telefonja offline, az
 //! nem a Jedlikinfo hibája, és fordítva — a lap mindig azt mondja ki, ami
@@ -73,32 +92,8 @@ const FAILURE_SHORT: Record<Failure, string> = {
   server: "szerverhiba",
 };
 
-//! A KIVÁLASZTOTT TÁRGY A CÍMBEN ÁLL (`?tantargy=Fizika`), hogy a link
-//! megosztható legyen — és előzmény-bejegyzéssel, hogy telefonon a „vissza"
-//! a listára vigyen, ne le a lapról.
-const URL_PARAM = "tantargy";
-
-function readUrlSubject(): string | null {
-  try {
-    return (
-      new URLSearchParams(window.location.search).get(URL_PARAM)?.trim() || null
-    );
-  } catch {
-    return null;
-  }
-}
-
-function writeUrlSubject(name: string | null): void {
-  try {
-    const url = new URL(window.location.href);
-    if ((url.searchParams.get(URL_PARAM) ?? null) === name) return;
-    if (name) url.searchParams.set(URL_PARAM, name);
-    else url.searchParams.delete(URL_PARAM);
-    window.history.pushState(null, "", url);
-  } catch {
-    /* a lap a cím nélkül is működik */
-  }
-}
+//! A HELY (nézet és kiválasztás) A CÍMBEN ÁLL — lásd `place.ts`. A tárgy
+//! belső nézete (`?nezet=tanar`) külön paraméter, és megmarad mellette.
 
 //! A NÉZET IS A CÍMBEN ÁLL (`?nezet=tanar`), nem a készüléken. Így a megosztott
 //! link ugyanazt a nézetet nyitja, a „vissza" visszavonja a váltást, és nem
@@ -131,21 +126,26 @@ function writeUrlView(view: View): void {
   }
 }
 
-//! A SAJÁT OSZTÁLY KÉT ÍRÁSMÓDJA. Az órarend a kiválasztott osztályt a
-//! Jedlikinfo jelével menti, a tárgyak a termek kártyáiról jönnek — ha az egyik
-//! „9A", a másik „09A", az ugyanaz az osztály. Ezért a vezető nullát, a
-//! szóközt, a pontot és a kis-nagybetűt nem nézzük.
-function classMatchKey(short: string): string {
-  return short
-    .toLocaleUpperCase("hu")
-    .replace(/[\s.]/g, "")
-    .replace(/^0+(?=\d)/, "");
-}
-
 const WEEK_FMT = new Intl.DateTimeFormat("hu-HU", {
   month: "short",
   day: "numeric",
 });
+
+//* A lista fölötti egy mondat: miről szól az épp választott nézet.
+const MODE_INTRO: Record<Mode, string> = {
+  tantargy: "Ki tanítja, és melyik osztálynak.",
+  osztaly: "Egy osztály összes tárgya, heti óraszámmal és tanárral.",
+  tanar: "Mit tanít egy tanár, melyik osztálynak, heti hány órában.",
+};
+
+const MODE_HINT: Record<Mode, string> = {
+  tantargy:
+    "Válassz egy tárgyat a bal oldali listából: itt látod, ki tanítja, és melyik osztályoknak.",
+  osztaly:
+    "Válassz egy osztályt a bal oldali rácsból: itt látod az összes tárgyát, heti óraszámmal és tanárral.",
+  tanar:
+    "Válassz egy tanárt a bal oldali listából: itt látod, mit tanít, melyik osztálynak, heti hány órában.",
+};
 
 export function TantargyakPage() {
   const epoch = useVisibilityEpoch();
@@ -153,34 +153,51 @@ export function TantargyakPage() {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
+  const [mode, setMode] = useState<Mode>("tantargy");
   const [picked, setPicked] = useState<string | null>(null);
   const [view, setView] = useState<View>("osztaly");
   //* Csak olvassuk: az /orarend menti, itt semmi nem íródik vissza.
   const [ownClass, setOwnClass] = useState<string | null>(null);
+  //! A PIRULA AZ ELSŐ OLVASÁSKOR NEM CSÚSZIK. A szerver az alapnézettel
+  //! rajzol; egy `?lista=tanarok` link megnyitásakor a pirula különben a
+  //! „Tantárgyak"-ról csúszna át — mintha a diák váltott volna.
+  const [settled, setSettled] = useState(false);
 
-  //* Az ÉPPEN LÁTHATÓ tárgy pontos neve — az átúszás innen tudja, melyik
-  //* sorba kell visszaúsznia. (A `picked` a címből jön, kisbetűsen is lehet.)
+  //* Az ÉPPEN LÁTHATÓ kiválasztás kulcsa (a tárgy pontos neve, az osztály
+  //* vagy a tanár jele) — az átúszás innen tudja, melyik sorba kell
+  //* visszaúsznia. (A `picked` a címből jön, kisbetűsen is lehet.)
   const shownRef = useRef<string | null>(null);
+  const modeRef = useRef<Mode>("tantargy");
 
-  //! MINDEN VÁLTÁS EGY ÚTON MEGY — a koppintás, a „vissza" gomb és a böngésző
-  //! előzménye is átúszik, nem csak az egyik.
-  const go = useCallback((name: string | null, push: boolean) => {
+  //! MINDEN VÁLTÁS EGY ÚTON MEGY — a koppintás, a „vissza" gomb, a böngésző
+  //! előzménye és a nézetváltó is, nem csak az egyik.
+  const go = useCallback((next: Place, push: boolean) => {
     const narrow = !window.matchMedia("(min-width: 64rem)").matches;
+    const switching = next.mode !== modeRef.current;
     const from = shownRef.current;
+    const commit = () => {
+      setMode(next.mode);
+      setPicked(next.pick);
+      if (push) writePlace(next);
+    };
+    //! A NÉZETVÁLTÁS NEM ÚSZIK. A régi részlet neve nem találna sort az új
+    //! listában — egy félbehagyott átúszásnál a sima csere tisztább.
+    if (switching && !next.pick) {
+      flushSync(commit);
+      window.scrollTo({ top: 0 });
+      return;
+    }
     subjectMorph({
-      from,
-      to: name,
-      commit: () => {
-        setPicked(name);
-        if (push) writeUrlSubject(name);
-      },
+      from: switching ? null : from,
+      to: next.pick,
+      commit,
       after: () => {
-        //! AZ ÚJ TÁRGY A LAP TETEJÉRŐL INDUL — széles kijelzőn is. Ott a lista
-        //! ragad, a görgetéstől nem mozdul; de ha a diák lejjebb görgetett az
-        //! előző tárgyban, az új cím a fejléc mögé, a képernyőn kívülre
-        //! érkezne, és a név a semmibe úszna. Telefonon a részlet a lista
-        //! HELYÉRE jön, ott ez amúgy is így volt.
-        if (name) {
+        //! AZ ÚJ KIVÁLASZTÁS A LAP TETEJÉRŐL INDUL — széles kijelzőn is. Ott a
+        //! lista ragad, a görgetéstől nem mozdul; de ha a diák lejjebb
+        //! görgetett az előző részletben, az új cím a fejléc mögé, a
+        //! képernyőn kívülre érkezne, és a név a semmibe úszna. Telefonon a
+        //! részlet a lista HELYÉRE jön, ott ez amúgy is így volt.
+        if (next.pick) {
           window.scrollTo({ top: 0 });
           return;
         }
@@ -196,15 +213,25 @@ export function TantargyakPage() {
   }, []);
 
   useEffect(() => {
-    setPicked(readUrlSubject());
+    const place = readPlace(window.location.search);
+    setMode(place.mode);
+    setPicked(place.pick);
     setView(readUrlView());
     setOwnClass(loadCachedSubject("class"));
+    //* Két képkocka: az elsőben a pirula a helyére ugrik, csak utána kap
+    //* átmenetet — különben a böngésző a kettőt egy lépésben látná, és csúszna.
+    let frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => setSettled(true));
+    });
     const sync = () => {
       setView(readUrlView());
-      go(readUrlSubject(), false);
+      go(readPlace(window.location.search), false);
     };
     window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("popstate", sync);
+    };
   }, [go]);
 
   //* Ha a net visszajön, nem várjuk meg, hogy a diák keresse a gombot — ezt
@@ -259,18 +286,43 @@ export function TantargyakPage() {
     () => filterSubjects(subjects, query),
     [subjects, query],
   );
-  const selected = useMemo(
-    () => (picked ? findSubject(subjects, picked) : null),
-    [subjects, picked],
+
+  const selectedSubject = useMemo(
+    () =>
+      mode === "tantargy" && picked ? findSubject(subjects, picked) : null,
+    [mode, subjects, picked],
   );
-  //! EGY MEGOSZTOTT LINK TÁRGYA ELTŰNHET (a következő héten nincs órája, vagy
-  //! átnevezték). Eddig ilyenkor némán a listára esett a lap; most kimondja.
-  const missing = answer && picked && !selected ? picked : null;
+  const selectedClass = useMemo(
+    () =>
+      mode === "osztaly" && picked && answer
+        ? findClass(answer.classes, picked)
+        : null,
+    [mode, answer, picked],
+  );
+  const selectedTeacher = useMemo(
+    () =>
+      mode === "tanar" && picked && answer
+        ? findTeacher(answer.teachers, picked)
+        : null,
+    [mode, answer, picked],
+  );
+  const selectedKey =
+    selectedSubject?.name ??
+    selectedClass?.short ??
+    (selectedTeacher ? teacherKey(selectedTeacher) : null);
+  const selectedLabel =
+    selectedSubject?.name ?? selectedClass?.short ?? selectedTeacher?.name;
+
+  //! EGY MEGOSZTOTT LINK TÁRGYA, OSZTÁLYA, TANÁRA ELTŰNHET (új órarend,
+  //! átnevezés). Ilyenkor a lap kimondja, nem esik némán a listára.
+  const missing = answer && picked && !selectedKey ? picked : null;
   useEffect(() => {
-    shownRef.current = selected?.name ?? null;
+    shownRef.current = selectedKey;
+    modeRef.current = mode;
   });
 
-  const pick = useCallback((name: string | null) => go(name, true), [go]);
+  const pick: PickHandler = useCallback((place) => go(place, true), [go]);
+  const back = useCallback(() => go({ mode, pick: null }, true), [go, mode]);
   const changeView = useCallback((next: View) => {
     setView(next);
     writeUrlView(next);
@@ -298,10 +350,81 @@ export function TantargyakPage() {
     <StandingLine
       line={{
         subject: "Tantárgyak",
-        context: selected?.name,
+        context: selectedLabel,
       }}
     />
   );
+
+  let list: React.ReactNode;
+  if (!answer) {
+    list = failure ? (
+      <ListFailure failure={failure} onRetry={retry} />
+    ) : (
+      <Loading />
+    );
+  } else if (mode === "osztaly") {
+    list = (
+      <ClassPicker
+        classes={answer.classes}
+        selected={selectedClass?.short ?? null}
+        ownClass={ownClass}
+        onPick={pick}
+      />
+    );
+  } else if (mode === "tanar") {
+    list = (
+      <TeacherPicker
+        teachers={answer.teachers}
+        selected={selectedTeacher ? teacherKey(selectedTeacher) : null}
+        onPick={pick}
+      />
+    );
+  } else {
+    list = (
+      <SubjectList
+        total={answer.subjects.length}
+        shown={shown}
+        query={query}
+        onQuery={setQuery}
+        selected={selectedSubject?.name ?? null}
+        onPick={(name) => pick({ mode: "tantargy", pick: name })}
+      />
+    );
+  }
+
+  let detail: React.ReactNode = null;
+  if (selectedSubject) {
+    detail = (
+      <SubjectDetail
+        key={selectedSubject.name}
+        subject={selectedSubject}
+        view={view}
+        onView={changeView}
+        ownClass={ownClass}
+        onBack={back}
+      />
+    );
+  } else if (selectedClass) {
+    detail = (
+      <ClassDetail
+        key={selectedClass.short}
+        entry={selectedClass}
+        ownClass={ownClass}
+        onPick={pick}
+        onBack={back}
+      />
+    );
+  } else if (selectedTeacher) {
+    detail = (
+      <TeacherDetail
+        key={teacherKey(selectedTeacher)}
+        entry={selectedTeacher}
+        ownClass={ownClass}
+        onPick={pick}
+        onBack={back}
+      />
+    );
+  }
 
   return (
     //* `overflow-x-clip`: a tárgy fénye túlnyúlik a hasábon, de vízszintes
@@ -322,7 +445,7 @@ export function TantargyakPage() {
           "lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-10",
         )}
       >
-        {/*//! TELEFONON VAGY A LISTA, VAGY A TÁRGY. Egymás alatt a részlet a
+        {/*//! TELEFONON VAGY A LISTA, VAGY A RÉSZLET. Egymás alatt a részlet a
             //! 160 soros lista alá kerülne, és a koppintás után semmi nem
             //! változna a képernyőn. Széles kijelzőn a kettő egymás mellett
             //! áll, mint egy levelezőben. */}
@@ -336,56 +459,55 @@ export function TantargyakPage() {
           className={cn(
             "min-w-0",
             "lg:sticky lg:top-[calc(var(--chrome-h,4rem)+1rem)] lg:flex lg:h-[calc(100dvh-var(--chrome-h,4rem)-2rem)] lg:flex-col",
-            selected && "max-lg:hidden",
+            detail && "max-lg:hidden",
           )}
         >
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Tantárgyak
           </h2>
           <p className="mt-1 text-sm text-pretty text-muted-strong">
-            Ki tanítja, és melyik osztálynak.
+            {MODE_INTRO[mode]}
           </p>
 
+          <Segmented
+            label="Mire vagy kíváncsi"
+            idPrefix="mode"
+            options={MODES}
+            value={mode}
+            onChange={(next) => go({ mode: next, pick: null }, true)}
+            pill="border-border bg-background shadow-sm"
+            animate={settled}
+            className="mt-4"
+          />
+
           {missing && (
-            <MissingSubject
+            <MissingPick
+              mode={mode}
               name={missing}
               onSearch={() => {
                 setQuery(missing);
-                pick(null);
+                go({ mode: "tantargy", pick: null }, true);
               }}
             />
           )}
 
-          <SubjectList
-            answer={answer}
-            failure={failure}
-            onRetry={retry}
-            shown={shown}
-            query={query}
-            onQuery={setQuery}
-            selected={selected?.name ?? null}
-            onPick={pick}
-          />
+          <div
+            id={`mode-panel-${mode}`}
+            role="tabpanel"
+            aria-labelledby={`mode-tab-${mode}`}
+            className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+          >
+            {list}
+          </div>
         </div>
 
-        <div className={cn("min-w-0", !selected && "max-lg:hidden")}>
-          {selected ? (
-            <SubjectDetail
-              key={selected.name}
-              subject={selected}
-              view={view}
-              onView={changeView}
-              ownClass={ownClass}
-              onBack={() => pick(null)}
-            />
-          ) : (
-            answer && (
+        <div className={cn("min-w-0", !detail && "max-lg:hidden")}>
+          {detail ??
+            (answer && (
               <p className="mt-14 rounded-xl border border-dashed border-border px-4 py-5 text-sm text-pretty text-muted-strong">
-                Válassz egy tárgyat a bal oldali listából: itt látod, ki
-                tanítja, és melyik osztályoknak.
+                {MODE_HINT[mode]}
               </p>
-            )
-          )}
+            ))}
           <SourceNote answer={answer} failure={failure} />
         </div>
       </div>
@@ -397,19 +519,40 @@ export function TantargyakPage() {
 
 //* ---------------------------------------------------------------------------
 
-function SubjectList({
-  answer,
+function ListFailure({
   failure,
   onRetry,
+}: {
+  failure: Failure;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="mt-8 rounded-xl border border-dashed border-border px-4 py-5 text-sm text-pretty text-muted-strong"
+    >
+      <p>{FAILURE_MESSAGE[failure]}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="-ml-2 mt-3 flex items-center gap-1.5 rounded-lg px-2 py-1.5 font-medium text-foreground hover:bg-foreground/[0.06]"
+      >
+        <RotateCw className="size-4" aria-hidden />
+        Újrapróbálás
+      </button>
+    </div>
+  );
+}
+
+function SubjectList({
+  total,
   shown,
   query,
   onQuery,
   selected,
   onPick,
 }: {
-  answer: Answer | null;
-  failure: Failure | null;
-  onRetry: () => void;
+  total: number;
   shown: SubjectEntry[];
   query: string;
   onQuery: (value: string) => void;
@@ -430,48 +573,32 @@ function SubjectList({
   const revealed = useRef(false);
   useEffect(() => {
     const list = listRef.current;
-    if (revealed.current || !answer || !list) return;
+    if (revealed.current || !list) return;
     revealed.current = true;
     const row = selected
       ? list.querySelector<HTMLElement>('[aria-current="true"]')
       : null;
     if (!row || list.scrollHeight <= list.clientHeight) return;
     list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 3);
-  }, [answer, selected]);
+  }, [selected]);
 
   //* Új keresésnél a találatok elejéről indulunk, nem a régi görgetésből.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a `query` szándékos újrafuttató jel
+  //! CSAK HA A KERESÉS VÁLTOZOTT. A lista most már a nézetváltáskor is
+  //! újraépül, és az első futás különben rögtön visszagörgetné azt a sort,
+  //! amit a fenti hatás épp a hasábba hozott.
+  const lastQuery = useRef(query);
   useEffect(() => {
+    if (lastQuery.current === query) return;
+    lastQuery.current = query;
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [query]);
-
-  if (!answer) {
-    return failure ? (
-      <div
-        role="alert"
-        className="mt-8 rounded-xl border border-dashed border-border px-4 py-5 text-sm text-pretty text-muted-strong"
-      >
-        <p>{FAILURE_MESSAGE[failure]}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="-ml-2 mt-3 flex items-center gap-1.5 rounded-lg px-2 py-1.5 font-medium text-foreground hover:bg-foreground/[0.06]"
-        >
-          <RotateCw className="size-4" aria-hidden />
-          Újrapróbálás
-        </button>
-      </div>
-    ) : (
-      <Loading />
-    );
-  }
 
   const filtering = query.trim().length > 0;
 
   return (
     <section
       aria-label="Tantárgyak listája"
-      className="mt-6 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+      className="mt-4 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
     >
       <div className="mb-3 flex items-center gap-2">
         <label className="relative flex min-w-0 grow items-center">
@@ -496,9 +623,7 @@ function SubjectList({
           aria-live="polite"
           className="shrink-0 text-sm tabular-nums text-muted-foreground"
         >
-          {filtering
-            ? `${shown.length} találat`
-            : `${answer.subjects.length} tárgy`}
+          {filtering ? `${shown.length} találat` : `${total} tárgy`}
         </p>
       </div>
 
@@ -512,8 +637,8 @@ function SubjectList({
           </p>
           <p className="mt-2">
             Próbáld rövidebben vagy a tárgy jelével (pl. „mat”, „prog”); ékezet
-            nélkül is megtalálja. Csak az e heti és a jövő heti órarendben
-            szereplő tárgyak vannak itt.
+            nélkül is megtalálja. Csak a mostani órarendben szereplő tárgyak
+            vannak itt.
           </p>
           <button
             type="button"
@@ -602,7 +727,8 @@ function SubjectList({
 
 //* Lassú első betöltésnél a pörgő jel önmagában úgy néz ki, mint egy lefagyott
 //* lap. Öt másodperc után megmondjuk, mi tart ennyi ideig — csak azt, amit
-//* tudunk: hideg gyorsítótárnál a szerver most seper végig minden termet.
+//* tudunk: üres gyorsítótárnál a szerver most seper végig minden termet. Ez
+//* ritka — a katalógus egy napig közös, és a nap első kérése sem vár rá.
 const SLOW_AFTER_MS = 5_000;
 
 function Loading() {
@@ -616,41 +742,54 @@ function Loading() {
       <JiLoader className="w-16" label="Tantárgyak betöltése" />
       {slow && (
         <p className="max-w-xs text-center text-sm text-pretty text-muted-strong">
-          Még töltődik. Ha egy ideje senki nem nézte a tantárgyakat, a szerver
-          most kéri le az összes terem két heti órarendjét a Jedlikinfóból — ez
-          tovább tart, mint máskor.
+          Még töltődik. A szerver most kéri le az összes terem órarendjét a
+          Jedlikinfóból — ez tovább tart, mint máskor, és utána egy napig nem
+          kell újra.
         </p>
       )}
     </div>
   );
 }
 
-function MissingSubject({
+const MISSING_WHAT: Record<Mode, string> = {
+  tantargy: "tárgy",
+  osztaly: "osztály",
+  tanar: "tanár",
+};
+
+function MissingPick({
+  mode,
   name,
   onSearch,
 }: {
+  mode: Mode;
   name: string;
   onSearch: () => void;
 }) {
   return (
-    <div className="mt-6 flex gap-2 rounded-xl border border-border px-3 py-2.5 text-sm text-pretty text-muted-strong">
+    <div className="mt-4 flex gap-2 rounded-xl border border-border px-3 py-2.5 text-sm text-pretty text-muted-strong">
       <TriangleAlert
         className="mt-0.5 size-4 shrink-0 text-muted-foreground"
         aria-hidden
       />
       <div className="min-w-0">
         <p>
-          <span className="font-medium text-foreground">„{name}”</span> nincs az
-          e heti és a jövő heti órarendben. Lehet, hogy régi a link, vagy a
-          tárgynak ezen a két héten nincs órája.
+          <span className="font-medium text-foreground">„{name}”</span> nevű{" "}
+          {MISSING_WHAT[mode]} nincs a mostani órarendben. Lehet, hogy régi a
+          link, vagy az iskola azóta új órarendet töltött fel.
         </p>
-        <button
-          type="button"
-          onClick={onSearch}
-          className="-ml-2 mt-1.5 rounded-lg px-2 py-1 font-medium text-foreground hover:bg-foreground/[0.06]"
-        >
-          Hasonló nevű tárgyak keresése
-        </button>
+        {/*//* Tárgynál a név lehet csak elírva vagy átnevezve — a keresés
+            //* megmutatja a hasonlókat. Osztálynál és tanárnál a lista
+            //* rövid, egy pillantással átlátható. */}
+        {mode === "tantargy" && (
+          <button
+            type="button"
+            onClick={onSearch}
+            className="-ml-2 mt-1.5 rounded-lg px-2 py-1 font-medium text-foreground hover:bg-foreground/[0.06]"
+          >
+            Hasonló nevű tárgyak keresése
+          </button>
+        )}
       </div>
     </div>
   );
@@ -757,6 +896,12 @@ function SubjectDetail({
                     .map((key) => names.get(key)?.name ?? key)
                     .join(", ") || "Tanár nincs megadva"}
                 </span>
+                {/*//* Ugyanaz a szám, mint az osztály nézetében. */}
+                {c.hours.length > 0 && (
+                  <span className="mt-0.5 block text-[0.6875rem] text-muted-foreground">
+                    {hoursLabel(c.hours).text}
+                  </span>
+                )}
               </Link>
             </li>
           );
@@ -863,11 +1008,25 @@ function SubjectDetail({
       </header>
 
       {hasClasses ? (
-        <ViewSwitch
-          view={shownView}
-          onView={onView}
-          classCount={subject.classes.length}
-          teacherCount={subject.teachers.length}
+        <Segmented
+          label="Nézet"
+          idPrefix="view"
+          options={[
+            {
+              id: "osztaly",
+              label: "Osztályonként",
+              count: subject.classes.length,
+            },
+            {
+              id: "tanar",
+              label: "Tanáronként",
+              count: subject.teachers.length,
+            },
+          ]}
+          value={shownView}
+          onChange={onView}
+          pill="acc-tint"
+          className="subj-rise mt-7 mb-4 sm:w-auto sm:max-w-sm"
         />
       ) : (
         <h3 className="subj-rise mt-8 mb-3 flex items-center gap-1.5 text-base font-semibold text-foreground">
@@ -893,83 +1052,110 @@ function SubjectDetail({
   );
 }
 
-//! KÉT FÜL, EGY PANEL — valódi fülsor (`tablist`), nem két gomb: a felolvasó
-//! bemondja, melyik nézet aktív és hány van, a nyilak pedig váltanak, ahogy
-//! egy fülsortól várni lehet. A kijelölés csúszó pirula a tárgy színében.
-const VIEWS: { id: View; label: string }[] = [
-  { id: "osztaly", label: "Osztályonként" },
-  { id: "tanar", label: "Tanáronként" },
+//! FÜLSOR, NEM GOMBSOR — valódi `tablist`: a felolvasó bemondja, melyik
+//! nézet aktív és hány van, a nyilak pedig váltanak, ahogy egy fülsortól
+//! várni lehet. A kijelölés csúszó pirula. Két helyen áll: a lista fölött
+//! (tárgyak · osztályok · tanárok), és a tárgy részletében (osztályonként ·
+//! tanáronként) — ott a tárgy színében.
+const MODES: { id: Mode; label: string }[] = [
+  { id: "tantargy", label: "Tantárgyak" },
+  { id: "osztaly", label: "Osztályok" },
+  { id: "tanar", label: "Tanárok" },
 ];
 
-function ViewSwitch({
-  view,
-  onView,
-  classCount,
-  teacherCount,
+function Segmented<T extends string>({
+  label,
+  idPrefix,
+  options,
+  value,
+  onChange,
+  pill,
+  animate = true,
+  className,
 }: {
-  view: View;
-  onView: (view: View) => void;
-  classCount: number;
-  teacherCount: number;
+  label: string;
+  idPrefix: string;
+  options: { id: T; label: string; count?: number }[];
+  value: T;
+  onChange: (value: T) => void;
+  pill: string;
+  animate?: boolean;
+  className?: string;
 }) {
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const index = VIEWS.findIndex((v) => v.id === view);
+  const index = Math.max(
+    0,
+    options.findIndex((o) => o.id === value),
+  );
+  const n = options.length;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : null;
-    const jump =
-      e.key === "Home" ? 0 : e.key === "End" ? VIEWS.length - 1 : null;
+    const jump = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : null;
     if (step === null && jump === null) return;
     e.preventDefault();
-    const next = jump ?? (index + (step ?? 0) + VIEWS.length) % VIEWS.length;
-    onView(VIEWS[next].id);
+    const next = jump ?? (index + (step ?? 0) + n) % n;
+    onChange(options[next].id);
     tabs.current[next]?.focus();
   };
 
   return (
     <div
       role="tablist"
-      aria-label="Nézet"
+      aria-label={label}
       onKeyDown={onKeyDown}
-      className="subj-rise relative mt-7 mb-4 grid w-full grid-cols-2 rounded-full border border-border bg-foreground/[0.04] p-1 sm:w-auto sm:max-w-sm"
+      className={cn(
+        "relative grid w-full rounded-full border border-border bg-foreground/[0.04] p-1",
+        className,
+      )}
+      style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden
-        className="acc-tint absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-        style={{ transform: `translateX(${index * 100}%)` }}
+        className={cn(
+          "absolute inset-y-1 left-1 rounded-full border",
+          animate &&
+            "transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+          pill,
+        )}
+        style={{
+          width: `calc((100% - 0.5rem) / ${n})`,
+          transform: `translateX(${index * 100}%)`,
+        }}
       />
-      {VIEWS.map((v, i) => {
-        const active = v.id === view;
-        const count = v.id === "osztaly" ? classCount : teacherCount;
+      {options.map((o, i) => {
+        const active = o.id === value;
         return (
           <button
-            key={v.id}
+            key={o.id}
             ref={(el) => {
               tabs.current[i] = el;
             }}
             type="button"
             role="tab"
-            id={`view-tab-${v.id}`}
+            id={`${idPrefix}-tab-${o.id}`}
             aria-selected={active}
-            aria-controls={`view-panel-${v.id}`}
+            aria-controls={`${idPrefix}-panel-${o.id}`}
             tabIndex={active ? 0 : -1}
-            onClick={() => onView(v.id)}
+            onClick={() => onChange(o.id)}
             className={cn(
-              "relative flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+              "relative flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-medium transition-colors",
               active
                 ? "text-foreground"
                 : "text-muted-strong hover:text-foreground",
             )}
           >
-            {v.label}
-            <span
-              className={cn(
-                "text-xs tabular-nums",
-                active ? "acc-text" : "text-muted-foreground",
-              )}
-            >
-              {count}
-            </span>
+            <span className="truncate">{o.label}</span>
+            {o.count !== undefined && (
+              <span
+                className={cn(
+                  "text-xs tabular-nums",
+                  active ? "acc-text" : "text-muted-foreground",
+                )}
+              >
+                {o.count}
+              </span>
+            )}
           </button>
         );
       })}
@@ -1012,14 +1198,14 @@ function SourceNote({
   failure: Failure | null;
 }) {
   if (!answer) return null;
-  //* Az első hétfőtől az utolsó péntekig — a „szept. 28. – okt. 9." alak nem
-  //* kér névelőt, ami a hónaptól függően „a" vagy „az" lenne.
-  const first = answer.weeks[0];
-  const last = answer.weeks[answer.weeks.length - 1];
-  const range =
-    first && last
-      ? `${WEEK_FMT.format(dateFromKey(first))} – ${WEEK_FMT.format(dateFromKey(addDaysKey(last, 4)))}`
-      : "";
+  //* Az „okt. 12. óta" alak nem kér ragot, ami a számtól függően „-tól" vagy
+  //* „-től" lenne.
+  const since = answer.validFrom
+    ? `${WEEK_FMT.format(dateFromKey(answer.validFrom))} óta érvényes `
+    : "érvényes ";
+  //! A KORT A LAP SZÁMOLJA, nem a szerver: a válasz egy óráig a CDN-en áll,
+  //! az abban lévő `ageMinutes` addig nem nő.
+  const age = Math.max(0, Math.floor((Date.now() - answer.fetchedAt) / 60_000));
   return (
     <div className="mt-10 space-y-3">
       {failure && (
@@ -1044,21 +1230,20 @@ function SourceNote({
         </p>
       )}
       <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
-        {answer.weeks.length > 1
-          ? `Két hét órarendjéből (${range}), így az A és a B hét órái is benne vannak.`
-          : `Csak egy hét órarendje jött meg (${range}), ezért a csak a másik héten tartott órák hiányozhatnak.`}
-        {answer.ageMinutes > 0
-          ? ` Ez a válasz ${ageLabel(answer.ageMinutes)} kelt.`
-          : ""}{" "}
-        Óránként frissül.
+        Az iskola {since}órarendjéből, az A és a B hét óráival együtt. A heti
+        óraszám a rendes órarendé: az elmaradó és a helyettesített órák
+        nincsenek benne.
+        {age > 0 ? ` Ez a lista ${ageLabel(age)} készült.` : ""} Naponta
+        frissül.
       </p>
     </div>
   );
 }
 
-//* A „130 perce" helyett „2 órája" — egy lejárt példány kora órákban olvasható.
+//* A „130 perce" helyett „2 órája", a „50 órája" helyett „2 napja" — egy
+//* régebbi példány kora így olvasható.
 function ageLabel(minutes: number): string {
-  return minutes < 60
-    ? `${minutes} perce`
-    : `${Math.floor(minutes / 60)} órája`;
+  if (minutes < 60) return `${minutes} perce`;
+  if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} órája`;
+  return `${Math.floor(minutes / (24 * 60))} napja`;
 }

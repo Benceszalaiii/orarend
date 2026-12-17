@@ -15,8 +15,10 @@ and returns JSON.
 
 The timetable changes during the week. Fetch it again each time you answer
 instead of reusing an earlier answer. Timetable responses are cached for up
-to 5 minutes, free rooms (`/api/termek`) for up to about 6, and the subject
-list (`/api/tantargyak`, built from whole weeks) for up to 90 minutes.
+to 5 minutes and free rooms (`/api/termek`) for up to about 6 minutes.
+The subject catalog (`/api/tantargyak`) is rebuilt daily from the timetable
+template. The CDN serves a fresh catalog for one hour and can serve a stale
+copy during revalidation; check `fetchedAt` for its age.
 
 ## Timetable API
 
@@ -35,12 +37,26 @@ list (`/api/tantargyak`, built from whole weeks) for up to 90 minutes.
   optionally `?nap=YYYY-MM-DD&ido=HH:MM` (Budapest time). Returns `free`,
   `busy` and `unknown` rooms. Only works from one week back to three weeks ahead;
   a malformed or non-existent date (e.g. `2027-02-29`) gets `400`.
-- [Who teaches which subject](https://jedlik.info/api/tantargyak): `GET /api/tantargyak`,
-  optionally `?kereses=<text>` (subjects whose name or short code contains the
-  text) or `?tantargy=<exact subject name>` (one subject). Accents and case do
-  not matter. Returns `subjects: [{ name, short, teachers: [{ short, name, classes }],
-  classes: [{ short, teachers }] }]`, built from this week and next week, so
-  both A and B weeks are included. Clubs (szakkör) have teachers but no class.
+- [Who teaches what, to whom, how many lessons a week](https://jedlik.info/api/tantargyak):
+  `GET /api/tantargyak` returns the whole catalog from three sides:
+  `subjects: [{ name, short, teachers: [{ short, name, classes }], classes: [{ short, teachers, hours }] }]`,
+  `classes: [{ short, subjects: [{ name, short, teachers: [{ short, name }], hours }] }]` and
+  `teachers: [{ short, name, hours, classes: [{ short, hours, lessons: [{ name, short, hours }] }] }]`.
+  Narrow it with exactly one of `?tantargy=<exact subject name>` (→ `subject`),
+  `?osztaly=<class>` (→ `class`; `9a`, `09A` and `13.c` all work),
+  `?tanar=<teacher short code or full name>` (→ `teacher`) or
+  `?kereses=<text>` (→ `subjects` whose name or short code contains the text).
+  Accents and case do not matter; an unknown name gets `404`.
+  - Lessons per week are `{ a, b }`: the count in the A week and in the B week
+    (the school runs a two-week cycle). A class's subject has `hours` as a list,
+    one entry per distinct group pattern: a subject split into groups counts per
+    group (two programming groups with 5 lessons each = 5 for the class, not
+    10), and `[{a:4,b:3},{a:3,b:4}]` means one group gets 4+3, the other 3+4.
+  - Built from the school's timetable template (the regular timetable, both
+    weeks, no holidays, cancellations or substitutions), refreshed once a day.
+    `validFrom` is the date the template is valid from, `fetchedAt` when it was
+    read (epoch ms), `unknown` lists rooms that did not answer. Clubs (szakkör)
+    have teachers but no class (`short: ""` in a teacher's `classes`).
 
 Pass exactly one of `osztaly` or `tanar`, not both.
 
@@ -98,7 +114,7 @@ holiday). This site did not cause these; retry later if `retryable` is true.
 - [Teachers' timetable](https://jedlik.info/tanari) (`?teacher=AA`)
 - [Room timetable](https://jedlik.info/terem): one room's week — which class and teacher, when (`?classroom=102`; not available via `/api/orarend`)
 - [Free rooms](https://jedlik.info/teremkereso)
-- [Subjects](https://jedlik.info/tantargyak): who teaches a subject, and to which classes (`?tantargy=Fizika`)
+- [Subjects](https://jedlik.info/tantargyak): who teaches a subject, and to which classes (`?tantargy=Fizika`); a class's subjects with lessons per week (`?osztaly=10A`); what a teacher teaches, to which class (`?tanar=BB`)
 - [Hall duty](https://jedlik.info/ugyelet)
 - [School year plan](https://jedlik.info/utemterv): the whole school year (Sept–Aug) as twelve month grids — which days have lessons, the A/B week, how many school days each week has, every day's school events, and all breaks and long weekends with their length (`?tanev=2027` for another school year, `?honap=2026-12` to open one month in the Apple-Calendar-style month view with each day's events written in). Rendered client-side only; the data comes from the Jedlikinfo `timetable/calendarplan` endpoint. A source toggle (`?forras=google`) swaps the view for the school's official public Google Calendar (jedlik@jedlik.eu), embedded as Google renders it.
 
