@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  DISCOVERY_IDLE_MAX_MS,
+  DISCOVERY_POLL_MS,
+  discoveryDelay,
   isPeerId,
   isProof,
   joinProof,
@@ -17,6 +20,26 @@ import {
   VIEWER_POLL_MS,
   viewerDelay,
 } from "./webrtc-shared";
+
+//! A FELFEDEZŐ LISTA RITKUL, DE SOSEM ÁLL LE, ÉS SOSEM GYORSABB AZ ALAPNÁL.
+describe("discoveryDelay", () => {
+  test("változásra az alapütem, utána duplázódik a felső korlátig", () => {
+    expect(discoveryDelay(0)).toBe(DISCOVERY_POLL_MS);
+    expect(discoveryDelay(1)).toBe(DISCOVERY_POLL_MS * 2);
+    expect(discoveryDelay(2)).toBe(DISCOVERY_POLL_MS * 4);
+    expect(discoveryDelay(3)).toBe(
+      Math.min(DISCOVERY_IDLE_MAX_MS, DISCOVERY_POLL_MS * 8),
+    );
+    expect(discoveryDelay(50)).toBe(DISCOVERY_IDLE_MAX_MS);
+  });
+
+  test("hibás bemenetre sem gyorsabb az alapütemnél", () => {
+    expect(discoveryDelay(-3)).toBe(DISCOVERY_POLL_MS);
+    expect(discoveryDelay(Number.NaN)).toBeGreaterThanOrEqual(
+      DISCOVERY_POLL_MS,
+    );
+  });
+});
 
 describe("viewerDelay", () => {
   test("gyorsan kezd, aztán ritkít, végül feladja", () => {

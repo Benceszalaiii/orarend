@@ -1,7 +1,8 @@
 "use client";
 
+import { m } from "framer-motion";
 import { MapPin, Route, Sparkles, Users } from "lucide-react";
-import { motion } from "motion/react";
+import { MotionFeatures } from "@/components/motion-features";
 import { accentStyle } from "@/lib/accent";
 import { terkepLink } from "@/lib/terkep-link";
 import { groupLabel, type LessonRun } from "@/lib/timetable-merge";
@@ -266,209 +267,211 @@ export function LessonBlock({
     //! nélkül is látszik a rács.
     //* A hover-kiemelés dekoratív, egér-only: a szín redundáns, a tantárgy neve
     //* mindig látszik, ezért nem kell billentyű-elérhetőség/role.
-    <motion.div
-      ref={registerCard}
-      data-reveal
-      layout={false}
-      initial={false}
-      exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-      transition={{ duration: reduce ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
-      onMouseEnter={() => onHoverChange?.(subjectKey, true)}
-      onMouseLeave={() => onHoverChange?.(subjectKey, false)}
-      style={
-        {
-          ...style,
-          ...accentStyle(subjectKey),
-          "--seg": seg,
-        } as React.CSSProperties
-      }
-      title={title}
-      className={cn(
-        "tt-card group absolute overflow-hidden border acc-tint text-left shadow-xs hover:shadow-sm",
-        "transition-[width,left,opacity,filter,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-        CELL_RADIUS,
-        //! Egy tónus egyszerre: a hover-tompítás a felhasználó AKTUÁLIS
-        //! szándéka, ezért erősebb, mint az „ez már elmúlt" jelzés.
-        muted
-          ? "opacity-35 grayscale-[.5]"
-          : //! AZ ELMARADÓ ÓRA NEM ÁTLÁTSZÓ, CSAK SZÜRKE. Átlátszósággal a
-            //! jelölése is elhalványulna — márpedig a kártyán az a hír.
-            cancelled
-            ? "grayscale-[0.85] [&_time]:line-through"
-            : past && PAST_TONE,
-        active && !cancelled && ACTIVE_TONE,
-        embedStatus === "added" && "border-dashed border-foreground/45",
-      )}
-    >
-      {/* SZÜNET-SÁVOK: a többórás blokk nem hazudik egybefüggő órát. */}
-      {run.breaks.map((gap) => {
-        const gapMin = gap.endMin - gap.startMin;
-        //* A pár perces sávot is látni kell — legalább 4 px. A hely és a
-        //* magasság a rács `--ppm`-jéből jön, ugyanúgy, mint a kártyáé.
-        return (
-          <div
-            key={`${gap.startMin}-${gap.endMin}`}
-            className="tt-break pointer-events-none absolute inset-x-0 flex items-center justify-center acc-break"
-            style={
-              {
-                top: `calc(${gap.startMin - run.startMin} * var(--ppm) * 1px - 1.5px)`,
-                height: `max(4px, calc(${gapMin} * var(--ppm) * 1px))`,
-                "--gap": gapMin,
-              } as React.CSSProperties
-            }
-            aria-hidden
-          >
-            {/*//* Nagyítva a sáv kimondja, mi ő — ahol már elfér a felirat. */}
-            <span className="tt-break-label rounded-[3px] bg-card/85 px-1 text-[9.5px] font-medium leading-[1.3] tabular-nums text-foreground/70">
-              szünet
-              {/*//* Keskeny (csoportbontott) kártyán csak a szó fér el. */}
-              <span className="tt-break-time">
-                {" "}
-                {rangeLabel(gap.startMin, gap.endMin)}
-              </span>
-            </span>
-          </div>
-        );
-      })}
-
-      {/*//! A megnyitó gomb a kártya EGÉSZ felületét lefedi, de a DOM-ban külön
-          //! elem. A tartalom `pointer-events-none`, az összevonás-jelvény
-          //! és a terem útvonallinkje visszakapcsolják maguknak. */}
-      {onOpen && (
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={`${title} — részletek`}
-          className={cn(
-            "absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-            CELL_RADIUS,
-          )}
-        />
-      )}
-
-      <div
+    <MotionFeatures>
+      <m.div
+        ref={registerCard}
+        data-reveal
+        layout={false}
+        initial={false}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+        transition={{ duration: reduce ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+        onMouseEnter={() => onHoverChange?.(subjectKey, true)}
+        onMouseLeave={() => onHoverChange?.(subjectKey, false)}
+        style={
+          {
+            ...style,
+            ...accentStyle(subjectKey),
+            "--seg": seg,
+          } as React.CSSProperties
+        }
+        title={title}
         className={cn(
-          "relative flex h-full flex-col px-1.5 py-1",
-          onOpen && "pointer-events-none",
+          "tt-card group absolute overflow-hidden border acc-tint text-left shadow-xs hover:shadow-sm",
+          "transition-[width,left,opacity,filter,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          CELL_RADIUS,
+          //! Egy tónus egyszerre: a hover-tompítás a felhasználó AKTUÁLIS
+          //! szándéka, ezért erősebb, mint az „ez már elmúlt" jelzés.
+          muted
+            ? "opacity-35 grayscale-[.5]"
+            : //! AZ ELMARADÓ ÓRA NEM ÁTLÁTSZÓ, CSAK SZÜRKE. Átlátszósággal a
+              //! jelölése is elhalványulna — márpedig a kártyán az a hír.
+              cancelled
+              ? "grayscale-[0.85] [&_time]:line-through"
+              : past && PAST_TONE,
+          active && !cancelled && ACTIVE_TONE,
+          embedStatus === "added" && "border-dashed border-foreground/45",
         )}
       >
-        <div className="flex items-start gap-1">
-          <span
+        {/* SZÜNET-SÁVOK: a többórás blokk nem hazudik egybefüggő órát. */}
+        {run.breaks.map((gap) => {
+          const gapMin = gap.endMin - gap.startMin;
+          //* A pár perces sávot is látni kell — legalább 4 px. A hely és a
+          //* magasság a rács `--ppm`-jéből jön, ugyanúgy, mint a kártyáé.
+          return (
+            <div
+              key={`${gap.startMin}-${gap.endMin}`}
+              className="tt-break pointer-events-none absolute inset-x-0 flex items-center justify-center acc-break"
+              style={
+                {
+                  top: `calc(${gap.startMin - run.startMin} * var(--ppm) * 1px - 1.5px)`,
+                  height: `max(4px, calc(${gapMin} * var(--ppm) * 1px))`,
+                  "--gap": gapMin,
+                } as React.CSSProperties
+              }
+              aria-hidden
+            >
+              {/*//* Nagyítva a sáv kimondja, mi ő — ahol már elfér a felirat. */}
+              <span className="tt-break-label rounded-[3px] bg-card/85 px-1 text-[9.5px] font-medium leading-[1.3] tabular-nums text-foreground/70">
+                szünet
+                {/*//* Keskeny (csoportbontott) kártyán csak a szó fér el. */}
+                <span className="tt-break-time">
+                  {" "}
+                  {rangeLabel(gap.startMin, gap.endMin)}
+                </span>
+              </span>
+            </div>
+          );
+        })}
+
+        {/*//! A megnyitó gomb a kártya EGÉSZ felületét lefedi, de a DOM-ban külön
+          //! elem. A tartalom `pointer-events-none`, az összevonás-jelvény
+          //! és a terem útvonallinkje visszakapcsolják maguknak. */}
+        {onOpen && (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`${title} — részletek`}
             className={cn(
-              "tt-subject min-w-0 flex-1 truncate font-semibold leading-tight text-foreground",
-              cancelled && "line-through decoration-2",
+              "absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              CELL_RADIUS,
             )}
-          >
-            {lesson.subjectShort || lesson.subject}
-          </span>
-          {/*//* A szűk kártyán a jelölés a tárgy mellé szorul; ahol van hely,
-              //* saját sort kap, hogy a tárgy neve ne fogyjon el mellette. */}
-          {embedStatus && (
-            <span className="tt-z-inline" aria-hidden>
-              <EmbedStatusChip status={embedStatus} compact />
-            </span>
-          )}
-          {roomFirst && (
-            <RoomChip
-              rooms={roomList}
-              routeHref={cancelled ? null : terkepLink({ to: roomList[0] })}
-            />
-          )}
-          {/*//* A szűk kártya kezdése. A felolvasó a saját sorát olvassa
-              //* (lentebb, mindig a fában van), ezt nem kell kétszer. */}
-          <span
-            className="tt-z-inline text-[10px] font-medium leading-tight tabular-nums text-foreground/65"
-            aria-hidden
-          >
-            {minLabel(run.startMin)}
-          </span>
-          <span className={cn(onOpen && "pointer-events-auto")}>
-            <MergedBadge
-              hidden={run.hidden}
-              onUndo={onUndoMerge}
-              compact={heightPx < DENSE_FULL}
-            />
-          </span>
-        </div>
-
-        {fullName && (
-          <span className="tt-z-deep tt-row tt-clamp-2 text-[11.5px] font-medium leading-[1.25] text-foreground/80">
-            {fullName}
-          </span>
+          />
         )}
 
-        {embedStatus && (
-          <span className="tt-z-time tt-row flex">
-            <EmbedStatusChip status={embedStatus} compact={false} />
-          </span>
-        )}
-
-        <time
-          className="tt-z-time tt-row block truncate text-[10.5px] font-medium leading-tight tabular-nums text-foreground/65"
-          dateTime={minLabel(run.startMin)}
-          title={durationLabel(run.endMin - run.startMin)}
+        <div
+          className={cn(
+            "relative flex h-full flex-col px-1.5 py-1",
+            onOpen && "pointer-events-none",
+          )}
         >
-          {span}
-          {lessonCount > 1 && (
-            <span className="ml-1 font-normal tabular-nums text-foreground/55">
-              ×{lessonCount}
+          <div className="flex items-start gap-1">
+            <span
+              className={cn(
+                "tt-subject min-w-0 flex-1 truncate font-semibold leading-tight text-foreground",
+                cancelled && "line-through decoration-2",
+              )}
+            >
+              {lesson.subjectShort || lesson.subject}
+            </span>
+            {/*//* A szűk kártyán a jelölés a tárgy mellé szorul; ahol van hely,
+              //* saját sort kap, hogy a tárgy neve ne fogyjon el mellette. */}
+            {embedStatus && (
+              <span className="tt-z-inline" aria-hidden>
+                <EmbedStatusChip status={embedStatus} compact />
+              </span>
+            )}
+            {roomFirst && (
+              <RoomChip
+                rooms={roomList}
+                routeHref={cancelled ? null : terkepLink({ to: roomList[0] })}
+              />
+            )}
+            {/*//* A szűk kártya kezdése. A felolvasó a saját sorát olvassa
+              //* (lentebb, mindig a fában van), ezt nem kell kétszer. */}
+            <span
+              className="tt-z-inline text-[10px] font-medium leading-tight tabular-nums text-foreground/65"
+              aria-hidden
+            >
+              {minLabel(run.startMin)}
+            </span>
+            <span className={cn(onOpen && "pointer-events-auto")}>
+              <MergedBadge
+                hidden={run.hidden}
+                onUndo={onUndoMerge}
+                compact={heightPx < DENSE_FULL}
+              />
+            </span>
+          </div>
+
+          {fullName && (
+            <span className="tt-z-deep tt-row tt-clamp-2 text-[11.5px] font-medium leading-[1.25] text-foreground/80">
+              {fullName}
             </span>
           )}
-          {/*//* Mélyen az időtartam is kiíródik — a részletlap első sora. */}
-          <span className="tt-z-deep-inline font-normal text-foreground/55">
-            {" · "}
-            {durationLabel(run.endMin - run.startMin)}
-          </span>
-        </time>
 
-        {(rooms || counterpart) && (
-          <div className="tt-z-full tt-row flex min-w-0 items-center gap-x-1.5 text-[11px] leading-tight text-muted-strong">
-            {/*//* Teljes nézetben a terem már a tantárgy mellett áll — itt csak
+          {embedStatus && (
+            <span className="tt-z-time tt-row flex">
+              <EmbedStatusChip status={embedStatus} compact={false} />
+            </span>
+          )}
+
+          <time
+            className="tt-z-time tt-row block truncate text-[10.5px] font-medium leading-tight tabular-nums text-foreground/65"
+            dateTime={minLabel(run.startMin)}
+            title={durationLabel(run.endMin - run.startMin)}
+          >
+            {span}
+            {lessonCount > 1 && (
+              <span className="ml-1 font-normal tabular-nums text-foreground/55">
+                ×{lessonCount}
+              </span>
+            )}
+            {/*//* Mélyen az időtartam is kiíródik — a részletlap első sora. */}
+            <span className="tt-z-deep-inline font-normal text-foreground/55">
+              {" · "}
+              {durationLabel(run.endMin - run.startMin)}
+            </span>
+          </time>
+
+          {(rooms || counterpart) && (
+            <div className="tt-z-full tt-row flex min-w-0 items-center gap-x-1.5 text-[11px] leading-tight text-muted-strong">
+              {/*//* Teljes nézetben a terem már a tantárgy mellett áll — itt csak
                 //* ismételné. Beágyazva marad a régi sor. */}
-            {rooms && !roomFirst && (
-              <span className="shrink-0 font-medium text-foreground/70">
-                {rooms}
-              </span>
-            )}
-            {counterpart && (
-              //! A RÖVID KÓD MÉLYEN A TELJES NÉVRE VÁLT, ugyanazon a helyen. A
-              //! „BB" a rácson elég, de nagyítva a kártya a részletlap első
-              //! felévé válik — ott már „Bence Balogh" a jó mondat. A felolvasó
-              //! mindig a teljes nevet kapja.
-              <span
-                className={cn(
-                  "tt-swap min-w-0 flex-1",
-                  //! AZ OSZTÁLY NEM MELLÉKES ADAT A TANÁRI RÁCSON. A tanár
-                  //! kártyáján ez az EGYETLEN dolog, ami megkülönbözteti a
-                  //! heti nyolc „mat" órát egymástól — ezért ott ugyanolyan
-                  //! súlyt kap, mint a terem, nem halványabbat.
-                  lesson.classShort && "font-medium text-foreground/70",
-                )}
-              >
-                <span className="tt-swap-short" aria-hidden>
-                  {counterpart}
-                  {secondary && (
-                    <span className="ml-1.5 font-normal text-muted-strong">
-                      {secondary}
-                    </span>
+              {rooms && !roomFirst && (
+                <span className="shrink-0 font-medium text-foreground/70">
+                  {rooms}
+                </span>
+              )}
+              {counterpart && (
+                //! A RÖVID KÓD MÉLYEN A TELJES NÉVRE VÁLT, ugyanazon a helyen. A
+                //! „BB" a rácson elég, de nagyítva a kártya a részletlap első
+                //! felévé válik — ott már „Bence Balogh" a jó mondat. A felolvasó
+                //! mindig a teljes nevet kapja.
+                <span
+                  className={cn(
+                    "tt-swap min-w-0 flex-1",
+                    //! AZ OSZTÁLY NEM MELLÉKES ADAT A TANÁRI RÁCSON. A tanár
+                    //! kártyáján ez az EGYETLEN dolog, ami megkülönbözteti a
+                    //! heti nyolc „mat" órát egymástól — ezért ott ugyanolyan
+                    //! súlyt kap, mint a terem, nem halványabbat.
+                    lesson.classShort && "font-medium text-foreground/70",
                   )}
+                >
+                  <span className="tt-swap-short" aria-hidden>
+                    {counterpart}
+                    {secondary && (
+                      <span className="ml-1.5 font-normal text-muted-strong">
+                        {secondary}
+                      </span>
+                    )}
+                  </span>
+                  <span className="tt-swap-long">
+                    {counterpartLong || counterpart}
+                  </span>
                 </span>
-                <span className="tt-swap-long">
-                  {counterpartLong || counterpart}
-                </span>
-              </span>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
 
-        {group && (
-          <span className="tt-z-deep tt-row flex min-w-0 items-center gap-1 text-[11px] leading-tight text-muted-strong">
-            <Users className="size-2.5 shrink-0" aria-hidden />
-            <span className="truncate">{group}</span>
-          </span>
-        )}
-      </div>
-    </motion.div>
+          {group && (
+            <span className="tt-z-deep tt-row flex min-w-0 items-center gap-1 text-[11px] leading-tight text-muted-strong">
+              <Users className="size-2.5 shrink-0" aria-hidden />
+              <span className="truncate">{group}</span>
+            </span>
+          )}
+        </div>
+      </m.div>
+    </MotionFeatures>
   );
 }
 

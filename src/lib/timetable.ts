@@ -891,6 +891,44 @@ export async function resolveClassroom(
   return (await resolveSubjectResult("classroom", input)).resolved;
 }
 
+//! A KÁRTYÁK LEKÉRÉSE — SOHA NEM DOB. A `getTimetableWeek` előre, a lista
+//! megérkezése előtt is elindíthatja (lásd ott); egy el nem használt, elbukott
+//! próbálkozás így nem lesz kezeletlen elutasítás.
+type CardsResult =
+  | { ok: true; data: RawCardsResponse }
+  | { ok: false; error: TimetableError };
+
+async function fetchCards(
+  kind: TimetableSubjectKind,
+  short: string,
+  weekStart: string,
+): Promise<CardsResult> {
+  try {
+    const res = await fetch(`${API_BASE}/timetable/cards`, {
+      method: "POST",
+      headers: JEDLIK_POST_HEADERS,
+      //! A HÁROM SZŰRŐBŐL PONTOSAN EGY VAN KITÖLTVE. A végpont mindhármat
+      //! ismeri, és ami üresen marad, arra nem szűkít — két kitöltött mezőből
+      //! nem metszet lesz, hanem kiszámíthatatlan válasz.
+      body: JSON.stringify({
+        class: kind === "class" ? short : "",
+        classroom: kind === "classroom" ? short : "",
+        teacher: kind === "teacher" ? short : "",
+        full: false,
+        fromDate: weekStart,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      return { ok: false, error: timetableHttp(res.status, res.statusText) };
+    }
+    return { ok: true, data: (await res.json()) as RawCardsResponse };
+  } catch (err) {
+    return { ok: false, error: describeTimetableFailure(err) };
+  }
+}
+
 export async function getTimetableWeek(options: {
   //! MELYIK ALANY — ÉS EZ MARADHAT KIMONDATLAN. A régi hívók (`/ma`, az
   //! értesítés-számoló) osztályt kérnek, és nem is tudnak másról; nekik a
@@ -913,6 +951,28 @@ export async function getTimetableWeek(options: {
         : options.class;
   const words = SUBJECT_WORDS[kind];
   const weekStart = mondayOf(options.weekStart);
+
+  //! ─── HÁROM KÉRÉS, NEM EGYMÁS UTÁN (JDLK-70, JDLK-77) ────────────────────
+  //! A hideg betöltés eddig lépcső volt: lista → kártyák → tanév rendje. A
+  //! tanév rendjéhez csak a hét kell, a kártyákhoz pedig — ismert, kanonikus
+  //! osztályjelnél — a lista sem: a mentett jel (`13C`) szinte mindig
+  //! pontosan az, amit a lista visszaad. Ezért mindhárom egyszerre indul.
+  //*
+  //! A KIMENET BITRE UGYANAZ. A kártyák csak akkor használódnak, ha a lista
+  //! UGYANARRA a jelre oldotta fel a kérést; ha nem (elírt, régi vagy
+  //! ismeretlen jel), a választ eldobjuk, és a feloldott jellel kérünk újra —
+  //! pontosan úgy, mint eddig.
+  const weekEnd = addDays(weekStart, 6);
+  const loadPlan = (dates: string[]) =>
+    loadSchoolPlan(dates).catch(() => new Map<string, SchoolDayPlan>());
+  const planForWeek = loadPlan([weekStart, weekEnd]);
+
+  const guess = wanted?.trim() ?? "";
+  const speculative =
+    kind === "class" && guess && subjectKey(kind, guess) === guess
+      ? fetchCards(kind, guess, weekStart)
+      : null;
+
   const { resolved, error: resolveError } = await resolveSubjectResult(
     kind,
     wanted,
@@ -932,37 +992,12 @@ export async function getTimetableWeek(options: {
     return { ...empty, error: resolveError ?? timetableUnreachable() };
   }
 
-  //* A naptár hónapjai már a hét kezdetéből megvannak, a kártyákra nem várnak.
-  const weekEnd = addDays(weekStart, 6);
-  const loadPlan = (dates: string[]) =>
-    loadSchoolPlan(dates).catch(() => new Map<string, SchoolDayPlan>());
-  const planForWeek = loadPlan([weekStart, weekEnd]);
-
-  let data: RawCardsResponse;
-  try {
-    const res = await fetch(`${API_BASE}/timetable/cards`, {
-      method: "POST",
-      headers: JEDLIK_POST_HEADERS,
-      //! A HÁROM SZŰRŐBŐL PONTOSAN EGY VAN KITÖLTVE. A végpont mindhármat
-      //! ismeri, és ami üresen marad, arra nem szűkít — két kitöltött mezőből
-      //! nem metszet lesz, hanem kiszámíthatatlan válasz.
-      body: JSON.stringify({
-        class: kind === "class" ? resolved.short : "",
-        classroom: kind === "classroom" ? resolved.short : "",
-        teacher: kind === "teacher" ? resolved.short : "",
-        full: false,
-        fromDate: weekStart,
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      return { ...empty, error: timetableHttp(res.status, res.statusText) };
-    }
-    data = (await res.json()) as RawCardsResponse;
-  } catch (err) {
-    return { ...empty, error: describeTimetableFailure(err) };
-  }
+  const fetched =
+    speculative && resolved.short === guess
+      ? await speculative
+      : await fetchCards(kind, resolved.short, weekStart);
+  if (!fetched.ok) return { ...empty, error: fetched.error };
+  const data = fetched.data;
 
   //! Az API 200-nal is küldhet olyat, amiben nincs se nap, se csengetési rend
   //! (pl. szünet, vagy elrontott osztálynév). Üres rács helyett — amiről nem

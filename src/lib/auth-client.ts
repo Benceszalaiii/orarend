@@ -13,6 +13,7 @@ import { createAuthClient } from "better-auth/react";
 //! VÉGPONT/MEZŐ ALAKJÁT anélkül, hogy a kódját megkapná.
 import type { auth } from "./auth";
 import type { jedlikAd } from "./auth-jedlik";
+import { attachSessionClient, forgetSessionProbe } from "./session";
 
 //! A BÖNGÉSZŐ OLDALA. A `baseURL` szándékosan hiányzik: a kliens ilyenkor az
 //! ÉPPEN betöltött oldal eredetét használja, ami pontosan az, amit akarunk —
@@ -70,7 +71,14 @@ export const authClient = createAuthClient({
   ],
 });
 
-export const { signOut, useSession } = authClient;
+export const { signOut } = authClient;
+
+//! A MUNKAMENETET NEM INNEN OLVASSUK (JDLK-77). A `useSession` a
+//! `lib/session.ts`-ből jön, hogy ez a modul — és vele a passkey és a
+//! WebAuthn kódja — ne üljön minden lap közös csomagjában. Amint ez a modul
+//! mégis betöltődik (`/belepes`, a belépett fiókmenü), a könnyű olvasó
+//! ugyanerre az atomra kötődik, így a belépés újratöltés nélkül látszik.
+attachSessionClient(authClient);
 
 export type SignInResult =
   | { ok: true }
@@ -174,6 +182,9 @@ const SCHOOL_ACCOUNT_REQUIRED_MESSAGE =
 //! A HIBA VISSZAADÁSÁRA UGYANAZ AZ ALAK, MINT AZ AD-BELÉPÉSNÉL (`SignInResult`)
 //! — a `SignInPanel`-nek nem kell tudnia, melyik szolgáltatóval próbálkozott.
 export async function signInWithGoogle(next: string): Promise<SignInResult> {
+  //* A visszatérés egy friss lapbetöltés: az a lap kérdezzen rá a
+  //* munkamenetre akkor is, ha a jelzősüti valamiért nem érkezne meg.
+  forgetSessionProbe();
   const result = await authClient.signIn.social({
     provider: "google",
     callbackURL: next,

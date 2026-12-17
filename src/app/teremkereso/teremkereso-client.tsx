@@ -1,7 +1,7 @@
 "use client";
 
+import { animate, useMotionValue } from "framer-motion";
 import { DoorOpen, Monitor, Search, TriangleAlert } from "lucide-react";
-import { animate, useMotionValue } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CrestField,

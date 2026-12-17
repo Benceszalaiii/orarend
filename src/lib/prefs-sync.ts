@@ -12,6 +12,7 @@ import {
   type SyncedPrefs,
   sanitizePrefs,
 } from "./prefs-shared";
+import { clearStoredPreset } from "./theme-preset-local";
 
 //! ═══════════════════════════════════════════════════════════════════════════
 //! A SZINKRON MENETE
@@ -99,9 +100,14 @@ function toEnvelope(value: unknown): PrefsEnvelope {
   };
 }
 
+//* A `GET` a fiók presetjét is hozza (`themePreset`, JDLK-77). Nem része a
+//* szinkronizált beállításoknak — a választó a fiókba írja, nem ide —, csak
+//* ugyanazzal a kéréssel érkezik, hogy ne kelljen érte egy második.
+type RemoteState = PrefsEnvelope & { themePreset: string | null };
+
 async function fetchRemote(
   signal?: AbortSignal,
-): Promise<PrefsEnvelope | "signed-out" | null> {
+): Promise<RemoteState | "signed-out" | null> {
   try {
     const res = await fetch(ENDPOINT, {
       //! A `no-store` NEM optimalizálás, hanem helyesség: a beállítások
@@ -112,7 +118,12 @@ async function fetchRemote(
     });
     if (res.status === 401) return "signed-out";
     if (!res.ok) return null;
-    return toEnvelope(await res.json());
+    const body: unknown = await res.json();
+    const preset = (body as { themePreset?: unknown } | null)?.themePreset;
+    return {
+      ...toEnvelope(body),
+      themePreset: typeof preset === "string" ? preset : null,
+    };
   } catch {
     //* Hálózati hiba / megszakítás — a hívó ilyenkor egyszerűen nem szinkronizál.
     return null;
@@ -208,6 +219,14 @@ export async function syncPrefs(
   //! várakoztatása nem.
   applyFromSync(merged);
 
+  //! A FIÓK PRESETJE: ha egy másik eszközön választott (vagy törölt) egyet, itt
+  //! hozzuk át. Külön modul, lustán betöltve — a választó szerverakcióját csak
+  //! az a ritka kör húzza be, amelyikben tényleg eltérés van.
+  if (remote.themePreset !== null) {
+    const slug = remote.themePreset;
+    void import("./theme-preset-sync").then((m) => m.reconcilePreset(slug));
+  }
+
   //* Nincs mit feltölteni: a szerver már pontosan ezt tartalmazza.
   if (samePrefs(merged, remote.prefs)) {
     saveSyncMeta({ revision: remote.revision, userId });
@@ -263,4 +282,7 @@ export async function syncPrefs(
  */
 export function forgetSyncState(): void {
   clearSyncMeta();
+  //* A preset a fiókhoz tartozik, nem az eszközhöz: kilépve a beépített
+  //* paletta jön vissza (JDLK-77).
+  clearStoredPreset();
 }

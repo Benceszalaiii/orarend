@@ -1,30 +1,19 @@
 //* ---------------------------------------------------------------------------
-//* TANTÁRGYAK — KI TANÍTJA, KINEK
+//* TANTÁRGYAK, OSZTÁLYOK, TANÁROK — KI MIT TANÍT, KINEK, HETI HÁNY ÓRÁBAN
 //* ---------------------------------------------------------------------------
-//! ITT NINCS SE HÁLÓZAT, SE GYORSÍTÓTÁR. A lekérést a `subjects-source.ts`
-//! végzi; ez a modul csak a teremfoglaltságból (lásd `free-rooms.ts`) rakja
-//! össze, melyik tantárgyat melyik tanár tanítja, és melyik osztálynak.
+//! ITT NINCS SE HÁLÓZAT, SE GYORSÍTÓTÁR, SE ÉPÍTÉS. Ez a modul a böngészőbe is
+//! bekerül: csak a típusok, a keresés és a heti óraszám kiírása áll itt. A
+//! katalógust a `subject-catalog.ts` rakja össze az órarend sablonjából, a
+//! lekérést és a napi gyorsítótárat a `subjects-source.ts` végzi.
 //!
-//! ─── MIÉRT A TERMEK SEPRÉSÉBŐL ─────────────────────────────────────────────
-//! A kérdés („ki tanít fizikát, és kiknek") se az osztály, se a tanár
-//! órarendjéből nem jön ki egy kéréssel: a `timetable/cards` egyszerre egy
-//! alanyra szűr. A TEREM nézete viszont az egyetlen, ahol a kártyán MINDHÁROM
-//! ott áll — tantárgy, tanár (bal sarok) és osztály (jobb sarok) —, és a
-//! teremkereső ezt a 71 kérést amúgy is lefuttatja óránként. Ugyanabból a
-//! pillanatképből dolgozunk, tehát a Jedlikinfo felé ez a lap egyetlen újabb
-//! kérésbe sem kerül.
-//*
-//! A szakkörök is itt vannak: osztály nélküli kártyák, amelyek csak a termek és
-//! a tanárok órarendjében látszanak — egy osztályonkénti seprés pont ezeket
-//! hagyná ki.
-//!
-//! ─── AMIT EZ A MODUL NEM ÁLLÍT ─────────────────────────────────────────────
-//! Egy HÉT képe, nem a tanévé. Az A/B hetes tárgyakért a hívó két egymást
-//! követő hetet ad át, és mi az uniójukat vesszük; ami egyik héten sincs
-//! (egy elmaradt óra, egy szünet miatt), az itt sem lesz. A terem nélküli órát
-//! a terem nézete nem ismeri — ellenőrizve 2026-09-28-án: egy ilyen sincs.
+//! ─── HÁROM NÉZET, EGY ADAT ─────────────────────────────────────────────────
+//! Ugyanazokból a kártyákból három irányból is kérdezni lehet: egy TÁRGYAT ki
+//! tanítja és kinek, egy OSZTÁLYNAK milyen tárgyai vannak és kitől, egy TANÁR
+//! mit tanít és kinek. A három lista egyszerre készül, hogy a lapon a
+//! nézetváltás ne kérjen újra, és a számok a három nézetben egyezzenek.
 
-import type { WeekOccupancy } from "./free-rooms";
+/** Egy hét óraszáma az A és a B héten — a Jedliken kéthetes a ciklus. */
+export type WeekHours = { a: number; b: number };
 
 export type SubjectTeacher = {
   /** A tanár jele (`LM`) — ezzel nyílik a tanári órarend. Üres is lehet. */
@@ -38,6 +27,8 @@ export type SubjectClass = {
   short: string;
   /** A tárgy tanárai ennél az osztálynál, a `teachers` kulcsaival. */
   teachers: string[];
+  /** A heti óraszám csoportonként (lásd `ClassSubject.hours`). */
+  hours: WeekHours[];
 };
 
 export type SubjectEntry = {
@@ -49,124 +40,63 @@ export type SubjectEntry = {
   classes: SubjectClass[];
 };
 
-export type SubjectIndex = {
-  /** A hetek hétfői, amelyekből az index összeállt. */
-  weeks: string[];
-  //! A LEGRÉGEBBI pillanatkép kelte. Két hét közül a régebbi mondja meg,
-  //! mennyire hihet az egész a válasznak.
+export type TeacherRef = { short: string; name: string };
+
+export type ClassSubject = {
+  name: string;
+  short: string;
+  teachers: TeacherRef[];
+  //! CSOPORTONKÉNT, NEM ÖSSZEADVA. A bontott tárgynál (A/B csoport, nyelvi
+  //! csoport) egy diák csak az egyik csoport óráira jár: a 10A két
+  //! programozás-csoportja hetente 5-5 órás, az osztálynak tehát 5, nem 10.
+  //! Az egymástól eltérő minták mind itt állnak (a nagyobb elöl); ha mindegyik
+  //! csoport ugyanannyi órát kap, ez egyetlen elem.
+  hours: WeekHours[];
+};
+
+export type ClassEntry = { short: string; subjects: ClassSubject[] };
+
+export type TeacherLesson = {
+  /** A tárgy teljes neve. */
+  name: string;
+  short: string;
+  hours: WeekHours;
+};
+
+export type TeacherClass = {
+  /** Az osztály jele — üres a szakkörnél, korrepetálásnál, foglalkozásnál. */
+  short: string;
+  /** Ennyi órája van a tanárnak ezzel az osztállyal, minden tárgyat együtt. */
+  hours: WeekHours;
+  lessons: TeacherLesson[];
+};
+
+export type TeacherEntry = {
+  short: string;
+  name: string;
+  //! A TANÁR HETI ÓRASZÁMA SÁVOKBÓL, NEM KÁRTYÁKBÓL. Az összevont óra (két
+  //! osztály egy teremben, egy időben) két kártya, de a tanárnak egy óra.
+  hours: WeekHours;
+  classes: TeacherClass[];
+};
+
+export type SubjectCatalog = {
+  //! A SABLON ÉRVÉNYESSÉGÉNEK ELEJE (`YYYY-MM-DD`). Az iskola új órarendet
+  //! tölthet fel a tanév közben; ez mondja meg, melyikből dolgozunk.
+  validFrom: string | null;
+  /** Epoch ms — mikor készült a seprés. */
   fetchedAt: number;
   subjects: SubjectEntry[];
-  //! A termek, amelyekről legalább egy héten nem jött válasz. Az ő óráik
-  //! hiányozhatnak — ezt a lapnak ki kell mondania, nem elhallgatnia.
+  classes: ClassEntry[];
+  teachers: TeacherEntry[];
+  //! A termek, amelyekről nem jött válasz. Az ő óráik hiányozhatnak — ezt a
+  //! lapnak ki kell mondania, nem elhallgatnia.
   unknown: string[];
 };
 
 //* A tanár kulcsa a jele; ha a forrás nem adott jelet, a neve.
 export function teacherKey(t: { short: string; name: string }): string {
   return t.short || t.name;
-}
-
-function byClass(a: string, b: string): number {
-  return a.localeCompare(b, "hu", { numeric: true });
-}
-
-type Draft = {
-  name: string;
-  shorts: Map<string, number>;
-  teachers: Map<string, { short: string; name: string; classes: Set<string> }>;
-  classes: Map<string, Set<string>>;
-};
-
-export function buildSubjectIndex(
-  occupancies: readonly WeekOccupancy[],
-): SubjectIndex {
-  const drafts = new Map<string, Draft>();
-  const unknown = new Set<string>();
-
-  for (const week of occupancies) {
-    for (const room of week.unknown) unknown.add(room);
-    for (const room of week.rooms) {
-      for (const b of room.bookings) {
-        const name = b.subject.trim();
-        if (!name) continue;
-        const teacher = {
-          short: b.teacherShort.trim(),
-          name: b.teacher.trim(),
-        };
-        const tKey = teacherKey(teacher);
-        const classShort = b.classShort.trim();
-        //* Se tanár, se osztály: egy foglalás, ami senkiről nem mond semmit.
-        if (!tKey && !classShort) continue;
-
-        let draft = drafts.get(name);
-        if (!draft) {
-          draft = {
-            name,
-            shorts: new Map(),
-            teachers: new Map(),
-            classes: new Map(),
-          };
-          drafts.set(name, draft);
-        }
-        const short = b.subjectShort.trim();
-        if (short) draft.shorts.set(short, (draft.shorts.get(short) ?? 0) + 1);
-
-        if (tKey) {
-          let t = draft.teachers.get(tKey);
-          if (!t) {
-            t = { ...teacher, classes: new Set() };
-            draft.teachers.set(tKey, t);
-          }
-          //* Ha egy kártya csak a jelet hozta, egy másik a nevet is, a név
-          //* nyer — a lapon nevet olvasnak, nem monogramot.
-          if (teacher.name && t.name === t.short) t.name = teacher.name;
-          if (classShort) t.classes.add(classShort);
-        }
-        if (classShort) {
-          let c = draft.classes.get(classShort);
-          if (!c) {
-            c = new Set();
-            draft.classes.set(classShort, c);
-          }
-          if (tKey) c.add(tKey);
-        }
-      }
-    }
-  }
-
-  const subjects: SubjectEntry[] = [...drafts.values()].map((d) => {
-    const teachers = [...d.teachers.values()]
-      .map((t) => ({
-        short: t.short,
-        name: t.name || t.short,
-        classes: [...t.classes].sort(byClass),
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name, "hu"));
-    //* A tanárok sorrendje a lapé, ezért az osztálynál is abban állnak.
-    const order = new Map(teachers.map((t, i) => [teacherKey(t), i] as const));
-    const classes = [...d.classes.entries()]
-      .map(([short, ts]) => ({
-        short,
-        teachers: [...ts].sort(
-          (a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0),
-        ),
-      }))
-      .sort((a, b) => byClass(a.short, b.short));
-    const short =
-      [...d.shorts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-    return { name: d.name, short, teachers, classes };
-  });
-  subjects.sort((a, b) => a.name.localeCompare(b.name, "hu"));
-
-  return {
-    weeks: occupancies.map((o) => o.weekStart),
-    fetchedAt: occupancies.reduce(
-      (oldest, o) => Math.min(oldest, o.fetchedAt),
-      Number.POSITIVE_INFINITY,
-    ),
-    subjects,
-    unknown: [...unknown].sort(byClass),
-  };
 }
 
 //! A LAP A NAGY TÁRGYAKKAL KEZD. Ábécérendben a lista eleje a „09. évfolyam
@@ -219,4 +149,122 @@ export function findSubject(
   const needle = foldSearch(name);
   if (!needle) return null;
   return subjects.find((s) => foldSearch(s.name) === needle) ?? null;
+}
+
+//! AZ OSZTÁLY KÉT ÍRÁSMÓDJA. Az órarend a kiválasztott osztályt a Jedlikinfo
+//! jelével menti, egy kézzel írt link „10a"-t vagy „9A"-t is mondhat — ha az
+//! egyik „9A", a másik „09A", az ugyanaz az osztály. Ezért a vezető nullát, a
+//! szóközt, a pontot és a kis-nagybetűt nem nézzük.
+export function classMatchKey(short: string): string {
+  return short
+    .toLocaleUpperCase("hu")
+    .replace(/[\s.]/g, "")
+    .replace(/^0+(?=\d)/, "");
+}
+
+/** Egy osztály a jele alapján (`10a`, `9A`, `13.c` is jó). */
+export function findClass(
+  classes: readonly ClassEntry[],
+  short: string,
+): ClassEntry | null {
+  const needle = classMatchKey(short);
+  if (!needle) return null;
+  return classes.find((c) => classMatchKey(c.short) === needle) ?? null;
+}
+
+/** Egy tanár a jele vagy a teljes neve alapján, kis-nagybetű és ékezet nélkül. */
+export function findTeacher(
+  teachers: readonly TeacherEntry[],
+  query: string,
+): TeacherEntry | null {
+  const needle = foldSearch(query);
+  if (!needle) return null;
+  return (
+    teachers.find((t) => foldSearch(t.short) === needle) ??
+    teachers.find((t) => foldSearch(t.name) === needle) ??
+    null
+  );
+}
+
+//* ---------------------------------------------------------------------------
+//* A HETI ÓRASZÁM KIÍRÁSA
+//* ---------------------------------------------------------------------------
+//! NÉGY ESET VAN, ÉS MIND VALÓDI (a 2026-10-12-es sablonban megszámolva):
+//!  • minden héten ugyanannyi (317 tárgy-osztály pár) → „4";
+//!  • csak az egyik héten (87, főleg a 13. évfolyam iskolai/vállalati hete)
+//!    → „6", alatta „csak B héten";
+//!  • a két héten más (9) → „4 / 2", alatta „A / B hét";
+//!  • csoportonként más (11): a 9. évfolyam programozása az egyik csoportnak
+//!    4+3, a másiknak 3+4 óra, a munkavállalói ismeretek az egyiknek csak az
+//!    A, a másiknak csak a B héten → „3–4", illetve „1" „kéthetente".
+//! Az átlag („3,5 óra") egyikre sem igaz: egy diák soha nem ül fél órát.
+
+export type HoursLabel = {
+  /** A szám, ahogy a sor jobb szélén áll: „4", „4 / 2", „3–4". */
+  value: string;
+  /** Alatta, kicsiben: „óra/hét", „csak B héten", „A / B hét", „kéthetente". */
+  caption: string;
+  /** Egy mondatban, felolvasónak és szövegközi használatra. */
+  text: string;
+};
+
+function distinct(hours: readonly WeekHours[]): WeekHours[] {
+  const seen = new Map<string, WeekHours>();
+  for (const h of hours) seen.set(`${h.a}/${h.b}`, h);
+  return [...seen.values()];
+}
+
+export function hoursLabel(hours: readonly WeekHours[]): HoursLabel {
+  const patterns = distinct(hours);
+  if (patterns.length === 0) {
+    return { value: "–", caption: "óra/hét", text: "nincs órája" };
+  }
+
+  if (patterns.length === 1) {
+    const { a, b } = patterns[0];
+    if (a === b) {
+      return { value: `${a}`, caption: "óra/hét", text: `heti ${a} óra` };
+    }
+    if (a === 0 || b === 0) {
+      const letter = a === 0 ? "B" : "A";
+      const n = a || b;
+      return {
+        value: `${n}`,
+        caption: `csak ${letter} héten`,
+        text: `csak ${letter} héten, ${n} óra`,
+      };
+    }
+    return {
+      value: `${a} / ${b}`,
+      caption: "A / B hét",
+      text: `A héten ${a}, B héten ${b} óra`,
+    };
+  }
+
+  //* Csoportonként más. Ha minden csoport csak az egyik héten jár, és ugyanannyit,
+  //* az kéthetente ennyi óra — csak nem mindenkinek ugyanazon a héten.
+  const alternating = patterns.every((p) => p.a === 0 || p.b === 0);
+  const amounts = new Set(patterns.map((p) => p.a || p.b));
+  if (alternating && amounts.size === 1) {
+    const n = [...amounts][0];
+    return {
+      value: `${n}`,
+      caption: "kéthetente",
+      text: `kéthetente ${n} óra`,
+    };
+  }
+  const values = patterns.flatMap((p) => [p.a, p.b]).filter((n) => n > 0);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  return {
+    value: lo === hi ? `${lo}` : `${lo}–${hi}`,
+    caption: "csoportonként",
+    text: `csoporttól függően heti ${lo === hi ? lo : `${lo}–${hi}`} óra`,
+  };
+}
+
+//* Rendezéshez: a két hét átlaga a legtöbbet kapó csoportnál. Kiírni nem
+//* szabad (lásd fent), sorba rakni igen.
+export function weeklyLoad(hours: readonly WeekHours[]): number {
+  return hours.reduce((max, h) => Math.max(max, (h.a + h.b) / 2), 0);
 }

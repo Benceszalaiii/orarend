@@ -338,6 +338,23 @@ export const PEEK_GAP_MS = 10_000;
 
 export const DISCOVERY_POLL_MS = 4000;
 
+//! ─── A FELFEDEZŐ LISTA RITKUL, HA NEM VÁLTOZIK (JDLK-77) ────────────────────
+//! A `/webrtc` listáját egy nyitva hagyott fül négymásodpercenként kérdezte
+//! — óránként 900 kérés egyetlen diáktól, akkor is, ha egész órán át senki nem
+//! osztott meg semmit. Most minden VÁLTOZATLAN válasz után duplázódik a szünet
+//! (4 → 8 → 16 → 30 mp), és az első változásra, a fül visszatérésére vagy a
+//! frissítés gombra visszaugrik négy másodpercre. Aki épp nézi, annak a lista
+//! ugyanolyan friss; aki elfelejtette nyitva, az alig kérdez.
+export const DISCOVERY_IDLE_MAX_MS = 30_000;
+
+/** A következő kérdés késleltetése `unchanged` egymás utáni változatlan válasz után. */
+export function discoveryDelay(unchanged: number): number {
+  const rounds = Number.isFinite(unchanged)
+    ? Math.max(0, Math.min(Math.floor(unchanged), 8))
+    : 0;
+  return Math.min(DISCOVERY_IDLE_MAX_MS, DISCOVERY_POLL_MS * 2 ** rounds);
+}
+
 //! ─── ELŐBB A HELYI HÁLÓ, CSAK AZTÁN A VILÁG ────────────────────────────────
 //! A NÉZŐK 95%-A UGYANAZON A WIFIN VAN, MINT A MEGOSZTÓ. Ezért az első kör
 //! SZÁNDÉKOSAN STUN NÉLKÜL megy (`iceServers: []`): ilyenkor a böngésző csak a

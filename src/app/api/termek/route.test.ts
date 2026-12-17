@@ -1,7 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import type { FreeRoomsAnswer } from "@/lib/free-rooms";
 import { json, stubFetch } from "@/test/browser";
-import { GET as getSubjects } from "../tantargyak/route";
 import { GET as getRooms } from "./route";
 
 type RoomQuery = {
@@ -60,11 +59,13 @@ afterEach(() => {
   setSystemTime();
 });
 
-test("a teremkereső és a tantárgyak ugyanazt a budapesti A/B pillanatképet használják", async () => {
+//! A TANTÁRGYAK MÁR NEM EBBŐL A PILLANATKÉPBŐL DOLGOZNAK (JDLK-79): az órarend
+//! sablonjából, naponta (lásd `lib/subject-catalog.ts`). Itt csak a
+//! teremkereső budapesti hete marad.
+test("a teremkereső a budapesti hét pillanatképét használja", async () => {
   //* A teremfoglaltság modulszintű cache-e miatt minden eset más hetet használ.
   setSystemTime(new Date("2026-09-20T22:30:00Z"));
   const aWeek = "2026-09-21";
-  const bWeek = "2026-09-28";
   const upstream = serveRooms(({ classroom, fromDate }) => {
     const week = fromDate === aWeek ? "A" : "B";
     if (classroom === "103" && week === "B") {
@@ -114,32 +115,11 @@ test("a teremkereső és a tantárgyak ugyanazt a budapesti A/B pillanatképet h
     unknown: [],
   });
 
-  const subject = await getSubjects(
-    new Request("https://orarend.test/api/tantargyak?tantargy=TORTEnelem"),
-  );
-  expect(subject.status).toBe(200);
-  expect(await subject.json()).toMatchObject({
-    weeks: [aWeek, bWeek],
-    ageMinutes: 0,
-    unknown: ["103"],
-    subject: {
-      name: "Történelem",
-      teachers: [{ short: "MA", name: "Minta Anna", classes: ["12A"] }],
-      classes: [{ short: "12A", teachers: ["MA"] }],
-    },
-  });
-
   const sweeps = upstream.calls
     .filter(({ url }) => url.endsWith("/timetable/cards"))
     .map(({ init }) => JSON.parse(String(init?.body)) as RoomQuery);
-  expect(sweeps.map(({ fromDate }) => fromDate)).toEqual([
-    aWeek,
-    aWeek,
-    aWeek,
-    bWeek,
-    bWeek,
-    bWeek,
-  ]);
+  //* A „most" és a „08:15" ugyanaz a hét: egyetlen seprés, termenként egy kérés.
+  expect(sweeps.map(({ fromDate }) => fromDate)).toEqual([aWeek, aWeek, aWeek]);
 });
 
 test("teljes forráshiba esetén a teremkereső megtartja a korábbi foglaltságot és annak korát", async () => {

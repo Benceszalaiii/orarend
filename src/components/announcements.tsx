@@ -23,7 +23,7 @@ import {
   isBlockExempt,
   type PublicAnnouncement,
 } from "@/lib/announcements";
-import { useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 //! ═══════════════════════════════════════════════════════════════════════════

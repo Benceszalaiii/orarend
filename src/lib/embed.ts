@@ -1,4 +1,10 @@
-import { z } from "zod";
+//! `zod/mini`, NEM `zod` (JDLK-77). A beágyazott rács idegen oldalak
+//! iframe-jében fut, és a teljes Zod egymaga ~50 kB volt a csomagjában. A
+//! mini ugyanazt a szerződést ellenőrzi, csak láncolt metódusok helyett
+//! függvényekkel. Az angol hibaszövegeket (`en`) kifejezetten betöltjük:
+//! nélküle a befogadó `error` üzenete csak „Invalid input" lenne.
+import { en } from "zod/locales";
+import * as z from "zod/mini";
 import { PALETTES, type Palette } from "./appearance";
 import {
   EMBED_COLOR_MAX,
@@ -54,35 +60,43 @@ export type EmbedTheme = (typeof EMBED_THEMES)[number];
 const SUBJECT_KINDS = ["class", "teacher", "classroom"] as const;
 
 //* A befogadó színeinek kulcsai és mintái: `embed-colors.ts`.
+z.config(en());
+
 const color = z
   .string()
-  .trim()
-  .max(EMBED_COLOR_MAX)
-  .regex(
-    EMBED_COLOR_PATTERN,
-    "CSS-szín kell (hex, színfüggvény vagy transparent)",
+  .check(
+    z.trim(),
+    z.maxLength(EMBED_COLOR_MAX),
+    z.regex(
+      EMBED_COLOR_PATTERN,
+      "CSS-szín kell (hex, színfüggvény vagy transparent)",
+    ),
   );
 
-const colorsSchema = z
-  .object(
-    Object.fromEntries(
-      Object.keys(EMBED_COLOR_TOKENS).map((key) => [key, color.optional()]),
-    ) as Record<EmbedColorToken, z.ZodOptional<typeof color>>,
-  )
-  .strict();
+const colorsSchema = z.strictObject(
+  Object.fromEntries(
+    Object.keys(EMBED_COLOR_TOKENS).map((key) => [key, z.optional(color)]),
+  ) as Record<EmbedColorToken, z.ZodMiniOptional<typeof color>>,
+);
 
 const radiusSchema = z
   .string()
-  .trim()
-  .regex(EMBED_RADIUS_PATTERN, "hossz kell (pl. 12px vagy 1rem)");
+  .check(
+    z.trim(),
+    z.regex(EMBED_RADIUS_PATTERN, "hossz kell (pl. 12px vagy 1rem)"),
+  );
 
 const paletteSchema = z.enum(PALETTES);
 
-const text = z.string().trim().min(1).max(TEXT_MAX);
-const optText = z.string().trim().max(TEXT_MAX).optional();
-const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD kell");
-const clock = z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/, "HH:MM kell");
-const period = z.number().int().min(0).max(15);
+const text = z.string().check(z.trim(), z.minLength(1), z.maxLength(TEXT_MAX));
+const optText = z.optional(z.string().check(z.trim(), z.maxLength(TEXT_MAX)));
+const dateKey = z
+  .string()
+  .check(z.regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD kell"));
+const clock = z
+  .string()
+  .check(z.regex(/^([01]?\d|2[0-3]):[0-5]\d$/, "HH:MM kell"));
+const period = z.int().check(z.minimum(0), z.maximum(15));
 
 //! MELYIK ÓRÁRÓL VAN SZÓ. A nap kötelező; az óra a csengetés SZÁMÁVAL
 //! (`period`) vagy a kezdés idejével (`start`) adható meg. A tárgy a bontott
@@ -91,8 +105,8 @@ const period = z.number().int().min(0).max(15);
 //! szól — így egy egész napos elmaradás egyetlen sor.
 const matchSchema = z.object({
   date: dateKey,
-  period: period.optional(),
-  start: clock.optional(),
+  period: z.optional(period),
+  start: z.optional(clock),
   subject: optText,
 });
 
@@ -118,9 +132,9 @@ const changeSchema = z.discriminatedUnion("type", [
     .object({
       type: z.literal("add"),
       date: dateKey,
-      period: period.optional(),
-      start: clock.optional(),
-      end: clock.optional(),
+      period: z.optional(period),
+      start: z.optional(clock),
+      end: z.optional(clock),
       subject: text,
       subjectShort: optText,
       teacher: optText,
@@ -128,33 +142,42 @@ const changeSchema = z.discriminatedUnion("type", [
       room: optText,
       note: optText,
     })
-    .refine((a) => a.period !== undefined || (a.start && a.end), {
-      message: "Új órához `period` vagy `start` + `end` kell",
-    }),
+    .check(
+      z.refine((a) => a.period !== undefined || Boolean(a.start && a.end), {
+        error: "Új órához `period` vagy `start` + `end` kell",
+      }),
+    ),
 ]);
 
 export type EmbedChange = z.infer<typeof changeSchema>;
 
-const changesSchema = z.array(changeSchema).max(EMBED_MAX_CHANGES);
+const changesSchema = z
+  .array(changeSchema)
+  .check(z.maxLength(EMBED_MAX_CHANGES));
 
 const configPatchSchema = z
   .object({
-    class: text.optional(),
-    teacher: text.optional(),
-    classroom: text.optional(),
-    week: dateKey.optional(),
-    theme: z.enum(EMBED_THEMES).optional(),
-    toolbar: z.boolean().optional(),
-    themePicker: z.boolean().optional(),
-    changes: changesSchema.optional(),
-    colors: colorsSchema.optional(),
-    palette: paletteSchema.optional(),
-    radius: radiusSchema.optional(),
+    class: z.optional(text),
+    teacher: z.optional(text),
+    classroom: z.optional(text),
+    week: z.optional(dateKey),
+    theme: z.optional(z.enum(EMBED_THEMES)),
+    toolbar: z.optional(z.boolean()),
+    themePicker: z.optional(z.boolean()),
+    changes: z.optional(changesSchema),
+    colors: z.optional(colorsSchema),
+    palette: z.optional(paletteSchema),
+    radius: z.optional(radiusSchema),
   })
-  .refine((c) => SUBJECT_KINDS.filter((k) => c[k] !== undefined).length <= 1, {
-    message:
-      "Egyszerre csak egy alany adható meg (class / teacher / classroom)",
-  });
+  .check(
+    z.refine(
+      (c) => SUBJECT_KINDS.filter((k) => c[k] !== undefined).length <= 1,
+      {
+        error:
+          "Egyszerre csak egy alany adható meg (class / teacher / classroom)",
+      },
+    ),
+  );
 
 export type EmbedConfigPatch = z.infer<typeof configPatchSchema>;
 
@@ -197,7 +220,7 @@ export const DEFAULT_EMBED_CONFIG: EmbedConfig = {
   radius: null,
 };
 
-function zodMessage(error: z.ZodError): string {
+function zodMessage(error: z.core.$ZodError): string {
   return error.issues
     .slice(0, 3)
     .map((i) =>

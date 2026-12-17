@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSession } from "./auth-client";
+import { useSession } from "./session";
 import { newPeerId, sanitizeNickname } from "./webrtc-shared";
 import type { Me } from "./webrtc-signal";
 

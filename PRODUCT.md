@@ -85,6 +85,13 @@ Two mechanisms a generic timetable viewer could not truthfully copy:
   it cannot describe an individual student. Reading the aggregate needs the
   `STATS_KEY` header; without it the endpoint answers 404. If Redis is absent
   the app behaves exactly as before, it just does not count.
+- **Static first, for cost and speed (JDLK-77).** Public pages are prerendered
+  and served from the CDN; the root layout never reads headers, cookies or the
+  session. Personal state (signed-in status, the account's theme) is resolved
+  in the browser, and a device that never signed in sends no auth request at
+  all. Vercel Hobby's function-invocation and CDN-request limits are a hard
+  ceiling (screen sharing was locked after it ate them), so every new
+  per-page-view or polling server call needs a reason and a cache.
 - **Language is Hungarian**, throughout UI and source comments. Not localized.
 - **Dark only.** `colorScheme: "dark"` is set inline on `<html>`; the light
   palette exists solely for print.

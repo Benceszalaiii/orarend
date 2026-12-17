@@ -1,6 +1,6 @@
 "use client";
 
-import { useMotionValue } from "motion/react";
+import { useMotionValue } from "framer-motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   addDaysKey,

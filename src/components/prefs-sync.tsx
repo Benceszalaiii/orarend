@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useSession } from "@/lib/auth-client";
 import { onPrefsChanged } from "@/lib/prefs-events";
 import {
   forgetSyncState,
   isApplyingSyncedPrefs,
   syncPrefs,
 } from "@/lib/prefs-sync";
+import { useSession } from "@/lib/session";
 
 //! ═══════════════════════════════════════════════════════════════════════════
 //! A SZINKRON MOTORJA — LÁTHATATLAN KOMPONENS

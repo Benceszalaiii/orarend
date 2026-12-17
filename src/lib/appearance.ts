@@ -4,6 +4,7 @@ import {
   EMBED_RADIUS_PATTERN,
 } from "./embed-colors";
 import { notifyPrefsChanged } from "./prefs-events";
+import { presetScript } from "./theme-preset-local";
 
 //! ═══════════════════════════════════════════════════════════════════════════
 //! A MEGJELENÉS — VILÁGOS/SÖTÉT ÉS A TANTÁRGYSZÍNEK KÉPLETE
@@ -493,6 +494,10 @@ export function appearanceScript(): string {
     "var r=document.documentElement;",
     'r.classList.toggle("dark",d);r.dataset.theme=t;r.dataset.palette=p;',
     'r.style.colorScheme=d?"dark":"light";',
+    //! A FIÓK PRESETJE IS ITT KERÜL A LAPRA (JDLK-77), ugyanebben a festés
+    //! előtti körben — korábban a szerver ágyazta be, és ettől minden lap
+    //! kérésenként renderelt. Lásd `lib/theme-preset-local.ts`.
+    presetScript(),
     "}catch(e){}})()",
   ].join("");
 }

@@ -1,12 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Geist } from "next/font/google";
+import { Geist, Lexend, Petit_Formal_Script } from "next/font/google";
 import { Announcements } from "@/components/announcements";
 import { AppearanceScript } from "@/components/appearance/appearance-script";
-import { ThemeStyle } from "@/components/appearance/theme-style";
 import { CalendarSync } from "@/components/calendar-sync";
 import { OutsideEmbed } from "@/components/chrome/outside-embed";
 import { PrefsSync } from "@/components/prefs-sync";
@@ -15,27 +13,37 @@ import { PushSync } from "@/components/pwa/push-sync";
 import { RegisterSW } from "@/components/register-sw";
 import { cn } from "@/lib/utils";
 
+//! CSAK A `latin` RÉSZHALMAZ ELŐTÖLTÉSE (JDLK-77, mérve). A `subsets` nem azt
+//! dönti el, mely betűk léteznek — a `@font-face` minden részhalmazra kikerül,
+//! az ő/ű a `latin-ext`-ből így is Geistben jelenik meg —, hanem hogy melyik
+//! fájl kap `preload`-ot. A `latin-ext` előtöltése egy újabb 16 kB-os, magas
+//! prioritású letöltés volt az első festés előtt: a Lighthouse mobilos FCP-je
+//! ~0,3 mp-cel romlott tőle a `/orarend`-en.
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 //* A DEKORÁCIÓS BETŰ. Csak ott szólal meg, ahol a `font-script` osztály
 //* kimondja — a törzsszöveg marad a rendszerbetűn.
-//! NINCS ELŐTÖLTVE: 166 kB-os TTF, és a lap nagy részén egy betű sem íródik
-//! vele. `preload: false` mellett a böngésző csak akkor tölti le, ha tényleg
-//! rajzol vele; a `swap` addig a `cursive` tartalékkal ír.
-const petitFormalScript = localFont({
-  src: "../../public/PetitFormalScript-Regular.ttf",
+//! NINCS ELŐTÖLTVE: a lap nagy részén egy betű sem íródik vele. `preload:
+//! false` mellett a böngésző csak akkor tölti le, ha tényleg rajzol vele; a
+//! `swap` addig a `cursive` tartalékkal ír.
+//*
+//! A `next/font/google` TÖLTI, NEM A `public/` TTF-JE (JDLK-77): ugyanaz a
+//! betű, de woff2-ben és csak a latin/latin-ext jelekkel — a 166 kB-os TTF
+//! helyett néhány tíz kB. A fájl a build során a saját tartományunkra kerül,
+//! a látogató böngészője a Google-höz nem fordul.
+const petitFormalScript = Petit_Formal_Script({
+  subsets: ["latin", "latin-ext"],
   weight: "400",
-  style: "normal",
   display: "swap",
   preload: false,
   fallback: ["cursive"],
   variable: "--font-petit-formal-script",
 });
 
-const jakartaSans = localFont({
-  src: "../../public/Lexend-VariableFont_wght.ttf",
-  weight: "100 700",
-  style: "normal",
+//* A megjelenítő betű (`--font-display`). Ugyanaz az elv, mint fent: a
+//* 174 kB-os változtatható TTF helyett woff2 részhalmazok.
+const jakartaSans = Lexend({
+  subsets: ["latin", "latin-ext"],
   display: "swap",
   preload: false,
   fallback: ["sans-serif"],
@@ -141,12 +149,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             //! fordító elnyeli: ennek a LEFORDÍTOTT kimenetben kell megmaradnia,
             //! hogy a döntés utólag is visszaolvasható legyen a laprol. */}
 
-        {/*//! A BELÉPETT FELHASZNÁLÓ tweakcn-PALETTÁJA. Szerveroldalon dől el,
-            //! mert harmadik féltől jövő CSS-t kell hozzá szűrni — a
-            //! világos/sötét és a tantárgyszínek NEM ezen az úton járnak (lásd
-            //! `components/appearance/theme-style.tsx`). Aki nem választott,
-            //! annál ez `null`-t ad: se lekérés, se beágyazott stílus. */}
-        <ThemeStyle />
+        {/*//! ITT NINCS SZERVEROLDALI OLVASÁS, ÉS EZ A LAP KÖLTSÉGÉNEK A KULCSA
+            //! (JDLK-77). A belépett felhasználó tweakcn-palettáját korábban egy
+            //! szerverkomponens ágyazta be ide, munkamenetet olvasva — ettől a
+            //! lap EGYETLEN oldala sem lehetett statikus. A preset most a
+            //! böngészőben lakik, és a festés előtti szkript teszi ki (lásd
+            //! `lib/theme-preset-local.ts`). Ami ebbe a layoutba `headers()`-t,
+            //! `cookies()`-t vagy munkamenetet hoz, az MINDEN lapot újra
+            //! kérésenként renderelt, CDN nélküli lappá tesz. */}
 
         {/*//! AZ ÜZEMELTETŐ KÖZLEMÉNYEI (`/admin`). A tartalom ELŐTT, hogy a sáv
             //! a lap tetején álljon; a buborék és a teljes lapos hiba `fixed`. */}
@@ -164,12 +174,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             //! gyökérben, mert a lap MINDEN nézetéből lehet beállítást
             //! módosítani, és mindegyiket ugyanaz a kör kell hogy felvigye.
             //*
-            //! ÁRA EGY KÉRÉS OLDALBETÖLTÉSENKÉNT: a munkamenet lekérdezése
-            //! (`/api/auth/get-session`) a be nem jelentkezett látogatónál is
-            //! lefut egyszer. A fiókgombbal KÖZÖS ez az egy kérés (a Better Auth
-            //! kliense összevonja őket), és pár száz bájt — ezért fér bele.
-            //! Aki nincs bejelentkezve, annál ezen az egy kérésen túl semmi nem
-            //! történik: se szinkron, se további hálózati forgalom. */}
+            //! BELÉPÉS NÉLKÜL EGYETLEN KÉRÉST SEM INDÍT (JDLK-77). A munkamenetet
+            //! a `lib/session.ts` olvassa: jelzősüti nélkül meg sem kérdezi a
+            //! szervert, és a belépés kódját le sem tölti. Belépve egy
+            //! munkamenet-lekérdezés és egy szinkronkör megy ki. */}
           <PrefsSync />
           {/*//! A NAPTÁR-LINK FRISSEN TARTÁSA. Ugyanaz a helye és ugyanaz az
             //! indoka, mint a beállítás-szinkronnak: a csoportbontás-döntés a lap

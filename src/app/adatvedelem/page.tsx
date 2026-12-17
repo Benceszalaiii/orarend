@@ -14,7 +14,7 @@ export default function AdatvedelemPage() {
         Adatvédelmi tájékoztató
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Utolsó frissítés: 2026. december 11.
+        Utolsó frissítés: 2026. december 17.
       </p>
 
       <div className="mt-8 flex flex-col gap-8 text-sm leading-relaxed text-muted-strong">
@@ -326,6 +326,29 @@ export default function AdatvedelemPage() {
             Az osztályodat minden belépéskor újra megkérdezzük az iskola
             rendszerétől, hogy egy átsorolás után se maradjon rajtad a régi.
           </p>
+          {/*//! A BELÉPÉS JELZŐSÜTIJE ÉS A TÉMA HELYI MÁSOLATA (JDLK-77:
+                //! `auth-hint.ts`, `theme-preset-local.ts`). Ha a süti valaha
+                //! mást tartalmaz egy „1"-esnél, vagy a téma a kijelentkezés
+                //! után is megmarad, ez a bekezdés hazudik. */}
+          <p>
+            A munkamenet sütije mellé belépéskor egy második, tartalom nélküli
+            jelzősüti is kerül (
+            <span className="font-medium text-foreground">
+              orarend_auth_hint
+            </span>
+            ). Egyetlen „1”-est tárol, és csak annyit mond a lapnak, hogy ebben
+            a böngészőben van belépett fiók, tehát érdemes a munkamenetre
+            rákérdeznie — nélküle a lap belépés nélküli látogatóként meg sem
+            kérdezi a szervert. Nem azonosít, nem ad hozzáférést semmihez (a
+            szerver mindig a valódi munkamenetet ellenőrzi), legfeljebb 30 napig
+            él, és kijelentkezéskor törlődik. Ha a fiókodhoz egyedi témát
+            választottál, annak színei a helyi tárolóba is bekerülnek (
+            <span className="font-medium text-foreground">
+              orarend:theme-preset:v1
+            </span>
+            ), hogy a lap már az első pillanattól a te színeidben jelenjen meg;
+            kijelentkezéskor ez is törlődik.
+          </p>
           <p>
             Belépés után a saját órarend-beállításaid (osztály, összevont
             csoportbontások, duális beosztás, utoljára megnyitott nézet, a
@@ -547,9 +570,20 @@ export default function AdatvedelemPage() {
                 //! kéréssel elmegy, tehát nem sorolható a fenti mondat alá. A
                 //! szakasz ezért megnevezi a sütit, megmondja, mi van benne,
                 //! meddig él, és mi történik, ha nincs. */}
+          {/*//! A BELÉPÉS-PRÓBA JELE (JDLK-77, `session.ts`). Minden
+                //! látogatónál keletkezik, ezért ide tartozik, nem a belépéshez. */}
           <p>
-            Egyetlen kivétel az utoljára megnyitott nézet, amely a localStorage
-            mellett egy sütiben is eltárolódik (
+            A lap egy technikai jelet is tart itt (
+            <span className="font-medium text-foreground">
+              orarend:auth-probe:v1
+            </span>
+            ): azt, hogy ezen az eszközön egyszer már megnézte, van-e belépett
+            fiók. Így belépés nélkül a későbbi látogatásoknál meg sem kérdezi a
+            szervert. Rólad semmit nem tartalmaz, és nem küldjük el sehova.
+          </p>
+          <p>
+            A beállítások közül egyetlen kivétel az utoljára megnyitott nézet,
+            amely a localStorage mellett egy sütiben is eltárolódik (
             <span className="font-medium text-foreground">
               orarend_last_view_v2
             </span>

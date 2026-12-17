@@ -525,13 +525,43 @@ describe("getTimetableWeek", () => {
     expect(fiz).toMatchObject({ groupColumn: 1, groupCount: 2 });
   });
 
-  test("ismeretlen alany: hibás hét, lekérés nélkül", async () => {
+  //! A KANONIKUS JEL KÁRTYÁI A LISTÁVAL EGYÜTT INDULNAK (JDLK-70, JDLK-77), de
+  //! ismeretlen alanynál a válaszuk nem kerülhet a rácsra: a hét hibás marad.
+  test("ismeretlen alany: hibás hét, az előre indított kártyák eldobva", async () => {
     const { calls } = jedlik();
     const week = await getTimetableWeek({ class: "99Z" });
     expect(week.ok).toBe(false);
     expect(week.error?.kind).toBe("unknown-class");
     expect(week.error?.message).toContain("„99Z”");
-    expect(calls.some((c) => c.url.endsWith("timetable/cards"))).toBe(false);
+    expect(week.lessons).toEqual([]);
+    expect(week.days).toEqual([]);
+    const cardCalls = calls.filter((c) => c.url.endsWith("timetable/cards"));
+    expect(cardCalls.length).toBeLessThanOrEqual(1);
+  });
+
+  test("ismert, kanonikus jel: a kártyák a listával egy időben, egyszer", async () => {
+    const order: string[] = [];
+    const { calls } = jedlik((url) => {
+      order.push(url.split("/").at(-1) ?? "");
+      return undefined;
+    });
+    const week = await getTimetableWeek({ class: "12A" });
+    expect(week.ok).toBe(true);
+    const cardCalls = calls.filter((c) => c.url.endsWith("timetable/cards"));
+    expect(cardCalls.length).toBe(1);
+    expect(JSON.parse(String(cardCalls[0].init?.body)).class).toBe("12A");
+    //* A kártyák kérése nem várja meg a lista válaszát: előbb indul.
+    expect(order.indexOf("cards")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("cards")).toBeLessThan(order.indexOf("classes"));
+  });
+
+  test("nem kanonikus bevitel: nincs előre indított kérés, a feloldott jel megy", async () => {
+    const { calls } = jedlik();
+    const week = await getTimetableWeek({ class: " 9.b " });
+    expect(week.ok).toBe(true);
+    const cardCalls = calls.filter((c) => c.url.endsWith("timetable/cards"));
+    expect(cardCalls.length).toBe(1);
+    expect(JSON.parse(String(cardCalls[0].init?.body)).class).toBe("09B");
   });
 
   test("hiányzó alany", async () => {

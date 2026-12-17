@@ -34,13 +34,13 @@ import { subjectStoreKey } from "@/lib/timetable";
 //! egyáltalán valami, amit érdemes próbálgatni. A visszavont link ugyanezt a
 //! választ kapja, tehát abból sem derül ki, hogy LÉTEZETT.
 //!
-//! ─── AMI MIATT EZ A VÉGPONT ÁTMEGY AZ AI-ROBOT KAPUN ───────────────────────
-//! A `proxy.ts` minden `/api` kérést megszűr (lásd `lib/ai-bots.ts`), de a
-//! naptár-lekérők egyetlen tiltott névre sem illeszkednek: a Google
-//! `Google-Calendar-Importer`-ként, az Apple `CalendarAgent`-ként, az Outlook a
-//! saját nevén jön, és a `User-Agent` nélküli kérést a szűrő szándékosan
-//! átengedi. Ha valaha egy általános szó („bot") kerülne a névsorba, EZ az a
-//! funkció, ami némán elhalna tőle.
+//! ─── NE KERÜLJÖN ELÉ ROBOTSZŰRŐ ───────────────────────────────────────────
+//! A `proxy.ts` régen minden `/api` kérést megszűrt AI-robotnévre; ez megszűnt
+//! (JDLK-77). Ha valaha mégis `User-Agent`-szűrés kerülne ide, vigyázat: a
+//! naptár-lekérők idegen néven jönnek (a Google `Google-Calendar-Importer`-ként,
+//! az Apple `CalendarAgent`-ként, az Outlook a saját nevén, néha `User-Agent`
+//! nélkül). Egy általános szó („bot") egy névsorban EZT a funkciót némítaná el
+//! elsőként.
 //! ═══════════════════════════════════════════════════════════════════════════
 
 //* A frissítés a válasz UTÁN fut (`after`), de ugyanebben a meghívásban: a felső

@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 
 //! A GYÖKÉR NINCS ITT, MERT NEM LAP, HANEM ÚT (JDLK-68): a `/` mindenkit
-//! továbbküld (`proxy.ts`), és átirányító címet nem küldünk be a keresőnek.
+//! továbbküld (`next.config.ts`, `redirects`), és átirányító címet nem küldünk
+//! be a keresőnek.
 //! Az első helyen az `/orarend` áll — ide vezet a `/`, és itt fogadja az új
 //! látogatót az osztály- és tanárválasztó. A nyitólap a `/terminal`-on él,
 //! saját kanonikus címmel (a `/home` oda irányít, ezért nincs itt).

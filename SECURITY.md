@@ -39,9 +39,35 @@ válaszolunk; a javításig kérjük, ne hozd nyilvánosságra.
 
 ## Robotok
 
-Az AI-robotokat a `robots.txt` kéri, a `src/proxy.ts` pedig 403-mal be is
-tartatja (közös névsor: `src/lib/ai-bots.ts`). Kivétel az `/llms.txt` és a
-nyilvános `/api`.
+Az AI-robotokat a `robots.txt` kéri (közös névsor: `src/lib/ai-bots.ts`);
+kivétel az `/llms.txt` és a nyilvános `/api`. A kérést **nem tartatjuk be**
+403-mal: a lapok statikusak és nyilvánosak, a lap AI-támogatású funkciókat is
+kínál, és a kikényszerítés minden oldalbetöltést egy függvényhívássá tett
+(JDLK-77). Tűzfalszabály sem pótolja.
+
+## Sebesség kontra frissesség (JDLK-77)
+
+A költség és a sebesség miatt néhány döntés tudatosan cserél frissességet
+kevesebb szerverhívásra. Egyik sem ad jogot és nem kerül meg ellenőrzést:
+
+- **`orarend_auth_hint` süti.** Belépéskor kerül ki, tartalma `1`, 30 napig
+  él, kijelentkezéskor törlődik; nem `httpOnly`, mert a böngésző olvassa. Csak
+  azt dönti el, hogy a lap rákérdez-e a munkamenetre — a szerver minden
+  védett kérésnél a valódi munkamenetet ellenőrzi. Hamisítva legfeljebb egy
+  fölösleges `get-session` hívás lesz belőle.
+- **A fiók témája a helyi tárolóban** (`orarend:theme-preset:v1`). A CSS a
+  saját szerverünk tisztított kimenete (`getThemePreviewCss`), legfeljebb
+  32 KB, `<style>` szövegként kerül a lapra (szkriptet nem futtathat), az
+  `/embed` alatt nem. Kijelentkezéskor törlődik.
+- **A képernyőmegosztás listája** (`GET /api/webrtc/streams`) 2 másodpercig a
+  CDN-ről jön (+4 s elavult kiszolgálás). Nyilvános adat, munkamenetet nem
+  olvas; az ára, hogy egy új vagy leállított megosztás pár másodperccel
+  később jelenik meg vagy tűnik el.
+- **A megosztó tanári jele** a szívverésben (`teacherForHeartbeat`)
+  felhasználónként 5 percig a futó példány memóriájából jön. Egy visszavont
+  tanári jog így legfeljebb 5 percig még „élő” jelzést tehet a diákok
+  óráira; a tanári írások (`requireTeacher`) továbbra is minden alkalommal
+  az adatbázist kérdezik.
 
 ## A Jedlikinfo-átjáró (`/api/jedlik/*`)
 
@@ -51,7 +77,7 @@ A böngésző a Jedlikinfót a saját címünkön át éri el (`next.config.ts`
 - **Csak az órarend olvasása megy át.** `GET`/`HEAD` a `timetable/*` és a
   `hallmanagement/` útra, `POST` kizárólag a `timetable/cards`-ra. Minden más
   — a Jedlikinfo `login` végpontja is — 404, még a továbbítás előtt
-  (`src/proxy.ts`). Így senki nem próbálgathat iskolai jelszavakat a mi
+  (`src/proxy.ts`; a proxy már csak az `/api/jedlik/*` kéréseken fut). Így senki nem próbálgathat iskolai jelszavakat a mi
   címünkről, a belépés sebességkorlátját megkerülve.
 - **Süti nem megy az iskolához.** A továbbított kérésből a `Cookie` és az
   `Authorization` fejléc kimarad: a jedlik.info sütijei (a belépett

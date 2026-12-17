@@ -15,8 +15,12 @@
 //!   Google és az Apple a rendes keresőrobotjával jár, és abból olvassa ki,
 //!   hogy a tartalom mehet-e a modellbe. Ezért van két lista.
 //!
-//! - `proxy.ts` — a BETARTATÁS. Aki a kiírt szabályt figyelmen kívül hagyja,
-//!   403-at kap, még a lap kirajzolása előtt.
+//! - `proxy.ts` — VOLT a betartatás: aki a kiírt szabályt figyelmen kívül
+//!   hagyta, 403-at kapott a lapokon. MEGSZŰNT (JDLK-77): a proxy ehhez a
+//!   lap MINDEN kérése elé beállt, és ettől egyetlen lap sem jöhetett a
+//!   CDN-ről. Az alkalmazás AI-asszisztenseknek is szól (`/llms.txt`, a
+//!   nyílt `/api`), ezért a kemény kapu nem tér vissza máshol sem — se a
+//!   Vercel tűzfalán, se itt. A `robots.txt` szabálya marad.
 //!
 //! MIÉRT KÜLÖN FÁJLBAN, ÉS NEM A `proxy.ts`-BEN: hogy tesztelhető legyen. Ez
 //! tiszta függvény, se hálózat, se kérés, se `server-only` import — a
@@ -103,7 +107,7 @@ const USER_TRIGGERED_AGENTS = [
 //! robots.txt-ből dönti el, mehet-e a begyűjtött szöveg a Gemini tanításába.
 //! Ugyanez az Applebot-Extended és az Apple Intelligence viszonya.
 //!
-//! EZEKET TEHÁT TILOS A `proxy.ts` LISTÁJÁBA TENNI. Aki a „Googlebot" vagy az
+//! EZEKET TEHÁT TILOS A FELISMERÉSI LISTÁBA TENNI. Aki a „Googlebot" vagy az
 //! „Applebot" nevet kezdi el szűrni a kérésekben, az a KERESŐT zárja ki, nem az
 //! AI-t — pont a fordítottját annak, amit akar.
 const ROBOTS_TXT_ONLY_TOKENS = [
@@ -111,7 +115,7 @@ const ROBOTS_TXT_ONLY_TOKENS = [
   "Applebot-Extended",
 ] as const;
 
-//! A `proxy.ts` ebből dolgozik: akit ténylegesen elzavarunk a kapuban.
+//! A felismert robotok (`isAiBotUserAgent`). Kapu már nem épül rá (JDLK-77).
 export const BLOCKED_AI_USER_AGENTS: readonly string[] = [
   ...TRAINING_CRAWLERS,
   ...AI_SEARCH_CRAWLERS,
@@ -127,8 +131,7 @@ export const DISALLOWED_AI_ROBOTS_TOKENS: readonly string[] = [
 
 //! ─── AMI A GÉPNEK SZÓL ─────────────────────────────────────────────────────
 //! A `/llms.txt` MINDENKINEK nyitva, mint a `robots.txt`: csak leírás, és aki
-//! nem olvashatja el, sosem tudja meg, hogy van mit kérnie. Nem is megy át a
-//! `proxy.ts`-en (lásd a matcher-t).
+//! nem olvashatja el, sosem tudja meg, hogy van mit kérnie.
 export const LLM_DOC_PATH = "/llms.txt";
 
 //! AZ EGÉSZ `/api` MINDEN AI-ROBOTNAK NYITVA. Ezt kifejezetten gépnek írtuk: a
@@ -170,14 +173,4 @@ export function isAiBotUserAgent(
   if (!userAgent) return false;
   const haystack = userAgent.toLowerCase();
   return NEEDLES.some((needle) => haystack.includes(needle));
-}
-
-//! A KAPU KÉRDÉSE NEM AZ, HOGY ROBOT-E, HANEM HOGY IDE JÖHET-E. Az `/api`-n
-//! (a naptár-feed kivételével) bármelyik AI-robot átmehet, a lapokon egyik sem.
-export function isBlockedAiRequest(
-  userAgent: string | undefined | null,
-  pathname: string,
-): boolean {
-  if (!userAgent || !isAiBotUserAgent(userAgent)) return false;
-  return !isOpenForAi(pathname);
 }

@@ -30,12 +30,53 @@ export type TeacherActor = {
 export async function requireTeacher(): Promise<TeacherActor | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
+  return teacherOf(session.user.id);
+}
+
+async function teacherOf(userId: string): Promise<TeacherActor | null> {
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: userId },
     select: { id: true, isTeacher: true, teacherName: true, name: true },
   });
   if (!user?.isTeacher) return null;
   return { id: user.id, short: await resolveTeacherShort(user) };
+}
+
+//! ─── A MEGOSZTÓ SZÍVVERÉSE: ÖT PERCIG EMLÉKSZÜNK (JDLK-77) ─────────────────
+//! A képernyőmegosztás 30 másodpercenként jelentkezik (`/api/webrtc/streams`),
+//! és minden jelentkezés újra feloldotta a tanári jelet: adatbázis-sor plusz a
+//! Jedlikinfo tanárlistája. Egy 45 perces óra így 90 adatbázis-kör volt egy
+//! olyan kérdésre, aminek a válasza az óra alatt nem változik.
+//*
+//! MOST FELHASZNÁLÓNKÉNT ÖT PERCIG ÉL A VÁLASZ, a futó példány memóriájában.
+//! A kulcs a MUNKAMENET felhasználója — nem a megosztás vagy a postaláda
+//! azonosítója, mert azok a listában nyilvánosak. Az ára: egy visszavont
+//! tanári jog legfeljebb öt percig még látszik az „élő" jelzésben. A tanári
+//! írásokat (terem címe, órai link) ez NEM érinti: azok a `requireTeacher`-t
+//! hívják, minden alkalommal az adatbázisból.
+const HEARTBEAT_TEACHER_TTL_MS = 5 * 60_000;
+const HEARTBEAT_TEACHER_MAX = 500;
+const heartbeatTeachers = new Map<
+  string,
+  { actor: TeacherActor | null; at: number }
+>();
+
+export async function teacherForHeartbeat(): Promise<TeacherActor | null> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return null;
+  const userId = session.user.id;
+  const hit = heartbeatTeachers.get(userId);
+  if (hit && Date.now() - hit.at < HEARTBEAT_TEACHER_TTL_MS) return hit.actor;
+  const actor = await teacherOf(userId);
+  //* Egyszerű korlát: ha betelt, a legrégebbi bejegyzés megy (a `Map`
+  //* beszúrási sorrendet tart).
+  if (heartbeatTeachers.size >= HEARTBEAT_TEACHER_MAX) {
+    const oldest = heartbeatTeachers.keys().next().value;
+    if (oldest !== undefined) heartbeatTeachers.delete(oldest);
+  }
+  heartbeatTeachers.delete(userId);
+  heartbeatTeachers.set(userId, { actor, at: Date.now() });
+  return actor;
 }
 
 //! KÉT ÚT A JELIG, MINDKETTŐ PONTOS EGYEZÉS.

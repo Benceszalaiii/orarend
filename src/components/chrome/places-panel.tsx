@@ -1,14 +1,14 @@
 "use client";
 
-import { Check } from "lucide-react";
 import {
   animate,
   type MotionValue,
-  motion,
+  m,
   useMotionValue,
   useReducedMotion,
   useTransform,
-} from "motion/react";
+} from "framer-motion";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import {
   type KeyboardEvent,
@@ -23,6 +23,7 @@ import {
 import { sheetItem } from "@/components/chrome/chrome-sheet";
 import { launchFlight, PLACES, type Place } from "@/components/chrome/places";
 import { launchPour } from "@/components/chrome/pour";
+import { MotionFeatures } from "@/components/motion-features";
 import { cn } from "@/lib/utils";
 
 //! ═══════════════════════════════════════════════════════════════════════════
@@ -315,160 +316,162 @@ export function PlacesPanel({
   const caseColor = floating ? "var(--background)" : "var(--card)";
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a billentyűk a benne álló hivatkozások között járnak; a doboz maga nem vezérlő
-    <div
-      ref={panelRef}
-      id={panelId}
-      onKeyDown={onKeyDown}
-      onBlur={(event) => {
-        const next = event.relatedTarget as Node | null;
-        if (next && !navRef.current?.contains(next)) onClose();
-      }}
-      className="absolute right-0 z-[1] w-[min(17.5rem,calc(100vw-1.5rem))]"
-      style={{ top: `calc(100% + ${GAP}px)` }}
-    >
-      {geo && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0"
-          style={{
-            top: -LAYER_TOP,
-            //! AZ ÁRNYÉK A SZŰRŐLÁNC VÉGÉN ÜL, NEM A KÜLSŐ DOBOZON. Amíg a
-            //! `drop-shadow` a buborék dobozán volt, a böngésző minden
-            //! képkockán az EGÉSZ dobozt (vágott sorokkal együtt) újraárnyékolta,
-            //! és a kivágás változásakor az előző képkocka árnyéka csíkokban
-            //! ottmaradt — „a keret a régi helyén". Itt csak a csepp alakja vet
-            //! árnyékot, és a réteg saját kompozitor-rétegen fut (`LAYER`),
-            //! tehát egészében rajzolódik újra, nem foltokban.
-            filter: reduced ? SHADOW : `url(#${filterId}) ${SHADOW}`,
-            ...LAYER,
-          }}
-        >
-          <svg aria-hidden="true" width="0" height="0" className="absolute">
-            <defs>
-              <filter
-                id={filterId}
-                x="-15%"
-                y="-15%"
-                width="130%"
-                height="130%"
-                colorInterpolationFilters="sRGB"
-              >
-                <feGaussianBlur
-                  in="SourceGraphic"
-                  stdDeviation="5"
-                  result="blur"
-                />
-                <feColorMatrix
-                  in="blur"
-                  mode="matrix"
-                  values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"
-                  result="goo"
-                />
-                <feComposite in="SourceGraphic" in2="goo" operator="atop" />
-              </filter>
-            </defs>
-          </svg>
-
-          {/*//* A csepp a tok alján, és a nyak, ami belőle lefolyik. */}
-          <motion.div
-            className="absolute top-0 h-4 w-8 rounded-full"
+    <MotionFeatures>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a billentyűk a benne álló hivatkozások között járnak; a doboz maga nem vezérlő */}
+      <div
+        ref={panelRef}
+        id={panelId}
+        onKeyDown={onKeyDown}
+        onBlur={(event) => {
+          const next = event.relatedTarget as Node | null;
+          if (next && !navRef.current?.contains(next)) onClose();
+        }}
+        className="absolute right-0 z-[1] w-[min(17.5rem,calc(100vw-1.5rem))]"
+        style={{ top: `calc(100% + ${GAP}px)` }}
+      >
+        {geo && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0"
             style={{
-              left: geo.ox - 16,
-              background: caseColor,
-              scale: dropScale,
+              top: -LAYER_TOP,
+              //! AZ ÁRNYÉK A SZŰRŐLÁNC VÉGÉN ÜL, NEM A KÜLSŐ DOBOZON. Amíg a
+              //! `drop-shadow` a buborék dobozán volt, a böngésző minden
+              //! képkockán az EGÉSZ dobozt (vágott sorokkal együtt) újraárnyékolta,
+              //! és a kivágás változásakor az előző képkocka árnyéka csíkokban
+              //! ottmaradt — „a keret a régi helyén". Itt csak a csepp alakja vet
+              //! árnyékot, és a réteg saját kompozitor-rétegen fut (`LAYER`),
+              //! tehát egészében rajzolódik újra, nem foltokban.
+              filter: reduced ? SHADOW : `url(#${filterId}) ${SHADOW}`,
+              ...LAYER,
             }}
-          />
-          <motion.div
-            className="absolute rounded-full"
-            style={{
-              top: 4,
-              left: geo.ox,
-              height: LAYER_TOP + 6,
-              width: neckW,
-              x: "-50%",
-              scaleY: neckScaleY,
-              originY: 0,
-              background: caseColor,
-            }}
-          />
+          >
+            <svg aria-hidden="true" width="0" height="0" className="absolute">
+              <defs>
+                <filter
+                  id={filterId}
+                  x="-15%"
+                  y="-15%"
+                  width="130%"
+                  height="130%"
+                  colorInterpolationFilters="sRGB"
+                >
+                  <feGaussianBlur
+                    in="SourceGraphic"
+                    stdDeviation="5"
+                    result="blur"
+                  />
+                  <feColorMatrix
+                    in="blur"
+                    mode="matrix"
+                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"
+                    result="goo"
+                  />
+                  <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+                </filter>
+              </defs>
+            </svg>
 
-          {/*//* A test. */}
-          <motion.div
-            className="absolute"
-            style={{
-              top: LAYER_TOP,
-              left: bodyX,
-              width: bodyW,
-              height: bodyH,
-              borderRadius: bodyR,
-              background: caseColor,
-            }}
-          />
-        </div>
-      )}
+            {/*//* A csepp a tok alján, és a nyak, ami belőle lefolyik. */}
+            <m.div
+              className="absolute top-0 h-4 w-8 rounded-full"
+              style={{
+                left: geo.ox - 16,
+                background: caseColor,
+                scale: dropScale,
+              }}
+            />
+            <m.div
+              className="absolute rounded-full"
+              style={{
+                top: 4,
+                left: geo.ox,
+                height: LAYER_TOP + 6,
+                width: neckW,
+                x: "-50%",
+                scaleY: neckScaleY,
+                originY: 0,
+                background: caseColor,
+              }}
+            />
 
-      {/*//! A KIEMELÉS SAJÁT SZŰRT RÉTEGBEN ÉL, NEM A TESTÉBEN. A goo-szűrő az
+            {/*//* A test. */}
+            <m.div
+              className="absolute"
+              style={{
+                top: LAYER_TOP,
+                left: bodyX,
+                width: bodyW,
+                height: bodyH,
+                borderRadius: bodyR,
+                background: caseColor,
+              }}
+            />
+          </div>
+        )}
+
+        {/*//! A KIEMELÉS SAJÁT SZŰRT RÉTEGBEN ÉL, NEM A TESTÉBEN. A goo-szűrő az
           //! átlátszóságon küszöböl: a tömör test fölött a leszakadó csepp nem
           //! tudna elvékonyodni, csak összemenni. Átlátszó alapon viszont
           //! ugyanúgy nyúlik és szakad, mint a váltó folyadéka. */}
-      {geo && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{
-            filter: reduced ? INK_SHADOW : `url(#${filterId}) ${INK_SHADOW}`,
-            ...LAYER,
-          }}
-        >
-          <RowLiquid
-            panelRef={panelRef}
-            target={target}
-            top={liqTop}
-            bottom={liqBottom}
-            reduced={reduced}
-            fade={fade}
-          />
-        </div>
-      )}
-
-      <motion.div
-        style={{ clipPath: contentClip, opacity: fade }}
-        className={cn(
-          "relative p-1.5",
-          floating ? "text-foreground" : "text-card-foreground",
-        )}
-      >
-        <motion.ul
-          aria-label="Helyek"
-          initial={reduced ? false : "hidden"}
-          animate="shown"
-          variants={{
-            shown: {
-              transition: { staggerChildren: 0.05, delayChildren: 0.12 },
-            },
-          }}
-          onPointerLeave={() => hoverTo(null, LEAVE_DELAY)}
-          className="flex flex-col gap-0.5"
-        >
-          {PLACES.map((place, i) => (
-            <PlaceRow
-              key={place.id}
-              index={i}
-              place={place}
-              current={current?.id === place.id}
-              divided={place.id === "home"}
+        {geo && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              filter: reduced ? INK_SHADOW : `url(#${filterId}) ${INK_SHADOW}`,
+              ...LAYER,
+            }}
+          >
+            <RowLiquid
+              panelRef={panelRef}
+              target={target}
+              top={liqTop}
+              bottom={liqBottom}
               reduced={reduced}
-              liquidTop={liqTop}
-              liquidBottom={liqBottom}
-              onHover={hoverTo}
-              cellRef={triggerRef}
-              onPick={() => onClose()}
+              fade={fade}
             />
-          ))}
-        </motion.ul>
-      </motion.div>
-    </div>
+          </div>
+        )}
+
+        <m.div
+          style={{ clipPath: contentClip, opacity: fade }}
+          className={cn(
+            "relative p-1.5",
+            floating ? "text-foreground" : "text-card-foreground",
+          )}
+        >
+          <m.ul
+            aria-label="Helyek"
+            initial={reduced ? false : "hidden"}
+            animate="shown"
+            variants={{
+              shown: {
+                transition: { staggerChildren: 0.05, delayChildren: 0.12 },
+              },
+            }}
+            onPointerLeave={() => hoverTo(null, LEAVE_DELAY)}
+            className="flex flex-col gap-0.5"
+          >
+            {PLACES.map((place, i) => (
+              <PlaceRow
+                key={place.id}
+                index={i}
+                place={place}
+                current={current?.id === place.id}
+                divided={place.id === "home"}
+                reduced={reduced}
+                liquidTop={liqTop}
+                liquidBottom={liqBottom}
+                onHover={hoverTo}
+                cellRef={triggerRef}
+                onPick={() => onClose()}
+              />
+            ))}
+          </m.ul>
+        </m.div>
+      </div>
+    </MotionFeatures>
   );
 }
 
@@ -582,7 +585,7 @@ function RowLiquid({
   return (
     <>
       {remnants.map((rm) => (
-        <motion.div
+        <m.div
           key={rm.id}
           className="absolute inset-x-1.5 rounded-xl bg-foreground"
           style={{
@@ -598,7 +601,7 @@ function RowLiquid({
           }
         />
       ))}
-      <motion.div
+      <m.div
         className="absolute inset-x-1.5 top-0 rounded-xl bg-foreground"
         style={{
           y: top,
@@ -721,7 +724,7 @@ function PlaceRow({
   return (
     //* Minden sor külön csepp: fentről csöppen a helyére, egy leheletnyi
     //* elmosásból élesedve — a sorrend a folyás iránya.
-    <motion.li
+    <m.li
       variants={
         reduced
           ? undefined
@@ -792,14 +795,14 @@ function PlaceRow({
         <span aria-hidden className="contents">
           {body(false)}
         </span>
-        <motion.span
+        <m.span
           aria-hidden
           className="pointer-events-none absolute inset-0 flex items-center gap-2.5 px-2.5 py-1.5"
           style={{ clipPath: inkClip }}
         >
           {body(true)}
-        </motion.span>
+        </m.span>
       </Link>
-    </motion.li>
+    </m.li>
   );
 }

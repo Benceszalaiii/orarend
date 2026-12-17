@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
-import { LAST_VIEW_COOKIE } from "@/lib/last-view";
 import { config, proxy } from "./proxy";
 
 function request(
@@ -24,88 +23,6 @@ function request(
 
 const BROWSER =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36";
-
-describe("proxy", () => {
-  test("AI-robot: 403, bármely úton", async () => {
-    for (const path of ["/", "/orarend", "/api/naptar/abc.ics"]) {
-      const res = proxy(
-        request(path, {
-          ua: "Mozilla/5.0 (compatible; GPTBot/1.1; +https://openai.com/gptbot)",
-        }),
-      );
-      expect(res.status).toBe(403);
-      expect(res.headers.get("vary")).toBe("User-Agent");
-      expect(res.headers.get("cache-control")).toBe("private, no-store");
-      expect(await res.text()).toContain("robots.txt");
-    }
-  });
-
-  //! AZ `/api` MINDEN AI-ROBOTNAK NYITVA — a tanító-, a kereső- és az ember
-  //! indította robotnak is. A lapok és a naptár-feed továbbra is 403.
-  test("bármely AI-robot eléri az API-t, de a lapokat nem", () => {
-    for (const ua of [
-      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)",
-      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
-      "Mozilla/5.0 (compatible; GPTBot/1.1; +https://openai.com/gptbot)",
-      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)",
-      "Mozilla/5.0 (compatible; PerplexityBot/1.0)",
-    ]) {
-      expect(proxy(request("/api/orarend?osztaly=13C", { ua })).status).toBe(
-        200,
-      );
-      expect(proxy(request("/api/termek", { ua })).status).toBe(200);
-      expect(proxy(request("/api/kozlemenyek", { ua })).status).toBe(200);
-      expect(proxy(request("/orarend", { ua })).status).toBe(403);
-      expect(proxy(request("/api/naptar/abc.ics", { ua })).status).toBe(403);
-      expect(proxy(request("/api/naptar", { ua })).status).toBe(403);
-    }
-  });
-
-  test("a `/` a legutóbbi nézetre visz, gyorsítótár nélkül", () => {
-    const res = proxy(
-      request("/", { ua: BROWSER, cookie: `${LAST_VIEW_COOKIE}=/ma` }),
-    );
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("https://orarend.test/ma");
-    expect(res.headers.get("cache-control")).toBe("private, no-store");
-  });
-
-  //! JDLK-68: SÜTI NÉLKÜL SINCS NYITÓLAP. Az első látogató is az órarendre
-  //! megy, ahol a választó fogadja — az ismeretlen vagy idegen címet tartalmazó
-  //! süti pedig nem vihet máshova, csak oda.
-  test("süti nélkül vagy ismeretlen nézettel az `/orarend`-re visz", () => {
-    for (const cookie of [
-      undefined,
-      `${LAST_VIEW_COOKIE}=/admin`,
-      `${LAST_VIEW_COOKIE}=https://evil.test`,
-    ]) {
-      const res = proxy(request("/", { ua: BROWSER, cookie }));
-      expect(res.status).toBe(307);
-      expect(res.headers.get("location")).toBe("https://orarend.test/orarend");
-      expect(res.headers.get("cache-control")).toBe("private, no-store");
-    }
-  });
-
-  test("a `/` a lekérdezést is továbbviszi", () => {
-    const res = proxy(request("/?class=10A", { ua: BROWSER }));
-    expect(res.headers.get("location")).toBe(
-      "https://orarend.test/orarend?class=10A",
-    );
-  });
-
-  test("más úton a süti nem irányít át", () => {
-    for (const path of ["/orarend", "/terminal", "/home"]) {
-      const res = proxy(
-        request(path, { ua: BROWSER, cookie: `${LAST_VIEW_COOKIE}=/ma` }),
-      );
-      expect(res.headers.get("location")).toBeNull();
-    }
-  });
-
-  test("felhasználói azonosító nélkül is átmegy", () => {
-    expect(proxy(request("/orarend")).status).toBe(200);
-  });
-});
 
 describe("Jedlikinfo-átjáró", () => {
   const SESSION =
@@ -163,20 +80,24 @@ describe("Jedlikinfo-átjáró", () => {
   });
 });
 
+//! A PROXY CSAK AZ ÁTJÁRÓN FUT (JDLK-77). Ha a matcher valaha visszatágulna a
+//! lapokra, minden statikus lap újra függvényhívás lenne a Vercelen — ez a
+//! teszt ezt őrzi.
 describe("matcher", () => {
   const pattern = new RegExp(`^${config.matcher[0]}$`);
   test.each([
-    ["/", true],
-    ["/orarend", true],
-    ["/api/naptar/abc.ics", true],
+    ["/", false],
+    ["/orarend", false],
+    ["/ma", false],
+    ["/api/naptar/abc.ics", false],
+    ["/api/orarend", false],
+    ["/api/webrtc/signal", false],
+    ["/api/auth/get-session", false],
     ["/_next/static/chunk.js", false],
     ["/robots.txt", false],
-    ["/llms.txt", false],
-    ["/api/orarend", true],
     ["/api/jedlik/timetable/classes", true],
-    ["/sw.js", false],
-    ["/icon.png", false],
-    ["/manifest.webmanifest", false],
+    ["/api/jedlik/timetable/cards", true],
+    ["/api/jedlik/hallmanagement/", true],
   ])("%s → %p", (path, matched) => {
     expect(pattern.test(path)).toBe(matched);
   });

@@ -1,7 +1,7 @@
 "use client";
 
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { ChevronLeft, List } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type KeyboardEvent,
   useEffect,
@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { MotionFeatures } from "@/components/motion-features";
 import { ALPHABET, type PickGroup, pickGroups } from "@/lib/subject-groups";
 import type { TimetableSubject, TimetableSubjectKind } from "@/lib/timetable";
 import { cn } from "@/lib/utils";
@@ -310,83 +311,85 @@ export function SubjectQuickPick({
   }
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          ref={panelRef}
-          id={panelId}
-          role="dialog"
-          aria-label="Kit nézel"
-          onKeyDown={onKeyDown}
-          initial={reduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-          transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
-          style={{ transformOrigin: "top right", maxWidth: maxW }}
-          className={cn(
-            //! `absolute` a váltóhoz képest, nem portál: a buborék a ragadós
-            //! fejléccel együtt mozog, és a sor „kívülre koppintás" szabálya
-            //! (lásd `standing-line.tsx`) sem csukja be.
-            "absolute top-[calc(100%+0.5rem)] right-0 z-30 w-[min(25rem,calc(100vw-1rem))] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-[0_24px_48px_-20px_oklch(0_0_0/0.85)] ring-1 ring-border",
-          )}
-        >
-          <div className="flex min-h-11 items-center gap-2 border-b border-border/70 py-1.5 pr-1.5 pl-3">
-            {group ? (
-              <>
-                <button
-                  type="button"
-                  onClick={back}
-                  className="-ml-1.5 flex h-8 items-center gap-0.5 rounded-lg pr-2 pl-1 text-sm font-semibold hover:bg-foreground/[0.08] focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <ChevronLeft className="size-4" aria-hidden />
-                  Vissza
-                </button>
-                <span className="min-w-0 truncate text-sm text-muted-foreground">
-                  <span className="font-semibold text-foreground">
-                    {group.label}
-                  </span>
-                  {" · "}
-                  {group.items.length}{" "}
-                  {spec.kind === "teacher" ? "tanár" : "terem"}
-                </span>
-              </>
-            ) : (
-              <span className="min-w-0 truncate text-xs text-muted-foreground">
-                Most:{" "}
-                <span className="font-semibold text-foreground">
-                  {current ? current.name || current.short : "—"}
-                </span>
-              </span>
+    <MotionFeatures>
+      <AnimatePresence>
+        {open && (
+          <m.div
+            ref={panelRef}
+            id={panelId}
+            role="dialog"
+            aria-label="Kit nézel"
+            onKeyDown={onKeyDown}
+            initial={reduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.25, 1, 0.5, 1] }}
+            style={{ transformOrigin: "top right", maxWidth: maxW }}
+            className={cn(
+              //! `absolute` a váltóhoz képest, nem portál: a buborék a ragadós
+              //! fejléccel együtt mozog, és a sor „kívülre koppintás" szabálya
+              //! (lásd `standing-line.tsx`) sem csukja be.
+              "absolute top-[calc(100%+0.5rem)] right-0 z-30 w-[min(25rem,calc(100vw-1rem))] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-[0_24px_48px_-20px_oklch(0_0_0/0.85)] ring-1 ring-border",
             )}
-            <button
-              type="button"
-              onClick={onLegacy}
-              aria-label="Hagyományos lista"
-              title="A böngésző saját listája, gyorsválasztás nélkül"
-              className="ml-auto flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11.5px] font-semibold text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <List className="size-3.5" aria-hidden />
-              Hagyományos lista
-            </button>
-          </div>
-          <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-            <motion.div
-              key={step ?? "root"}
-              ref={bodyRef}
-              initial={
-                reduced || !twoStep ? false : { opacity: 0, x: dir * 12 }
-              }
-              animate={{ opacity: 1, x: 0 }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, x: dir * -12 }}
-              transition={{ duration: 0.16, ease: [0.25, 1, 0.5, 1] }}
-              className="p-2"
-            >
-              {body}
-            </motion.div>
-          </AnimatePresence>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          >
+            <div className="flex min-h-11 items-center gap-2 border-b border-border/70 py-1.5 pr-1.5 pl-3">
+              {group ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={back}
+                    className="-ml-1.5 flex h-8 items-center gap-0.5 rounded-lg pr-2 pl-1 text-sm font-semibold hover:bg-foreground/[0.08] focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <ChevronLeft className="size-4" aria-hidden />
+                    Vissza
+                  </button>
+                  <span className="min-w-0 truncate text-sm text-muted-foreground">
+                    <span className="font-semibold text-foreground">
+                      {group.label}
+                    </span>
+                    {" · "}
+                    {group.items.length}{" "}
+                    {spec.kind === "teacher" ? "tanár" : "terem"}
+                  </span>
+                </>
+              ) : (
+                <span className="min-w-0 truncate text-xs text-muted-foreground">
+                  Most:{" "}
+                  <span className="font-semibold text-foreground">
+                    {current ? current.name || current.short : "—"}
+                  </span>
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={onLegacy}
+                aria-label="Hagyományos lista"
+                title="A böngésző saját listája, gyorsválasztás nélkül"
+                className="ml-auto flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11.5px] font-semibold text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <List className="size-3.5" aria-hidden />
+                Hagyományos lista
+              </button>
+            </div>
+            <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+              <m.div
+                key={step ?? "root"}
+                ref={bodyRef}
+                initial={
+                  reduced || !twoStep ? false : { opacity: 0, x: dir * 12 }
+                }
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, x: dir * -12 }}
+                transition={{ duration: 0.16, ease: [0.25, 1, 0.5, 1] }}
+                className="p-2"
+              >
+                {body}
+              </m.div>
+            </AnimatePresence>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </MotionFeatures>
   );
 }
 
@@ -414,32 +417,34 @@ export function QuickPickToast({
   }, [open, onDismiss]);
   if (!mounted) return null;
   return createPortal(
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          role="status"
-          aria-live="polite"
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: reduced ? 0 : 8 }}
-          transition={{ duration: 0.2, ease: [0.25, 1, 0.5, 1] }}
-          className="fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex w-max max-w-[min(30rem,calc(100vw-2rem))] items-center gap-3 rounded-xl bg-foreground py-2.5 pr-2.5 pl-3.5 text-[13.5px] leading-snug text-background shadow-[0_18px_40px_-16px_oklch(0_0_0/0.6)]"
-        >
-          <p className="text-pretty">
-            Hagyományos listára váltottál. A gyorsválasztást a{" "}
-            <b className="font-semibold">Testreszabásban</b> kapcsolhatod
-            vissza.
-          </p>
-          <button
-            type="button"
-            onClick={onUndo}
-            className="h-8 shrink-0 rounded-lg bg-background/15 px-2.5 text-[13px] font-semibold hover:bg-background/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+    <MotionFeatures>
+      <AnimatePresence>
+        {open && (
+          <m.div
+            role="status"
+            aria-live="polite"
+            initial={reduced ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reduced ? 0 : 8 }}
+            transition={{ duration: 0.2, ease: [0.25, 1, 0.5, 1] }}
+            className="fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex w-max max-w-[min(30rem,calc(100vw-2rem))] items-center gap-3 rounded-xl bg-foreground py-2.5 pr-2.5 pl-3.5 text-[13.5px] leading-snug text-background shadow-[0_18px_40px_-16px_oklch(0_0_0/0.6)]"
           >
-            Visszavonás
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>,
+            <p className="text-pretty">
+              Hagyományos listára váltottál. A gyorsválasztást a{" "}
+              <b className="font-semibold">Testreszabásban</b> kapcsolhatod
+              vissza.
+            </p>
+            <button
+              type="button"
+              onClick={onUndo}
+              className="h-8 shrink-0 rounded-lg bg-background/15 px-2.5 text-[13px] font-semibold hover:bg-background/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+            >
+              Visszavonás
+            </button>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </MotionFeatures>,
     document.body,
   );
 }

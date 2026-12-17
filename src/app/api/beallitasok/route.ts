@@ -51,7 +51,15 @@ export async function GET() {
   const userId = await currentUserId();
   if (!userId) return unauthorized();
 
-  const row = await prisma.preference.findUnique({ where: { userId } });
+  //* A fiók presetje ugyanezzel a körrel megy le (JDLK-77): a lap HTML-je már
+  //* nem tudja, ki van belépve, így az eszköz innen tudja meg, ha egy másik
+  //* gépen választottak (lásd `lib/theme-preset-sync.ts`).
+  const [row, me] = await Promise.all([
+    prisma.preference.findUnique({ where: { userId } }),
+    prisma.user
+      .findUnique({ where: { id: userId }, select: { themePreset: true } })
+      .catch(() => null),
+  ]);
 
   const envelope: PrefsEnvelope = row
     ? {
@@ -68,7 +76,9 @@ export async function GET() {
       //* csomag, nulladik verzió.
       { prefs: sanitizePrefs(null), revision: 0, updatedAt: null };
 
-  return json(envelope);
+  //* `null` (nem `""`), ha a lekérés elbukott: a kliens ilyenkor nem nyúl a
+  //* tárolt presethez, nem törli egy átmeneti hiba miatt.
+  return json({ ...envelope, themePreset: me ? (me.themePreset ?? "") : null });
 }
 
 export async function PUT(req: NextRequest) {

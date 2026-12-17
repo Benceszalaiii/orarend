@@ -309,14 +309,14 @@ export async function getThemePresetCss(slug: string): Promise<string> {
 }
 
 /**
- * UGYANAZ a preset, de ELŐNÉZETRE: a választó ezt injektálja futásidőben,
- * amíg a felhasználó a listán lépked.
+ * UGYANAZ a preset, de A BÖNGÉSZŐNEK: a választó ezt injektálja futásidőben,
+ * amíg a felhasználó a listán lépked, ÉS ezt tárolja el a mentett presetként
+ * (`lib/theme-preset-local.ts`, JDLK-77).
  *
- * A különbség egyetlen dolog: a SÚLY. A mentett preset `<style>`-ja a `<body>`
- * elején ül (`components/appearance/theme-style.tsx`), az előnézeti blokkot
- * viszont a kliens a `<head>`-be teszi — vagyis dokumentum-sorrendben ELŐBB.
- * Azonos specifikusság mellett a mentett blokk nyerne, és az előnézet néma
- * maradna. A duplázott szelektor (`:root:root`, `.dark.dark`) ugyanazt az
+ * A különbség egyetlen dolog: a SÚLY. Mindkét blokk a `<head>`-be kerül, a
+ * mentett már a festés előtti szkriptből — vagyis dokumentum-sorrendben a
+ * `globals.css` ELŐTT. Azonos specifikusság mellett a `globals.css` nyerne,
+ * és a preset néma maradna. A duplázott szelektor (`:root:root`, `.dark.dark`) ugyanazt az
  * elemet célozza, csak eggyel nagyobb súllyal — így az előnézet a beszúrás
  * helyétől FÜGGETLENÜL érvényesül.
  *

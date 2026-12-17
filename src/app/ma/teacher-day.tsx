@@ -23,7 +23,7 @@ import { MovedThisWeek, WeekPulse } from "@/components/ma/week-panels";
 import { NotificationMenu } from "@/components/pwa/notification-menu";
 import { minLabel, rangeLabel } from "@/components/timetable/shared";
 import { JiLoader } from "@/components/ui/ji-loader";
-import { useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/session";
 import {
   fetchTimetableTeachers,
   loadCachedTeacher,

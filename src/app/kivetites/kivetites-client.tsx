@@ -9,7 +9,7 @@ import {
   Pencil,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { CrestField, PAGE_CHROME } from "@/components/chrome/page-field";
 import { SITE_BAR_MAX, StandingLine } from "@/components/chrome/standing-line";
@@ -23,7 +23,6 @@ import {
 } from "@/components/timetable/screentask-viewer";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { useSession } from "@/lib/auth-client";
 import {
   extrasKey,
   formatScreenAddress,
@@ -33,6 +32,7 @@ import {
   sharedScreenFor,
 } from "@/lib/lesson-extras";
 import { useLessonExtras } from "@/lib/lesson-extras-store";
+import { useSession } from "@/lib/session";
 import {
   refreshSharedExtras,
   saveRoomScreen,
@@ -62,6 +62,14 @@ const LOST_RECHECK_MS = 60_000;
 
 const DARK_BUTTON =
   "text-white/80 hover:bg-white/10 hover:text-white dark:hover:bg-white/10";
+
+//* `?tanar=` — az órarendből érkezve: a diák saját (tartalék) címét ehhez a
+//* tanárhoz keressük. Közvetlen (QR-kódos) megnyitásnál nincs, és nem is
+//* kell. A böngészőben olvassuk, hogy a lap statikus maradhasson (JDLK-77).
+export function KivetitesRoomFromUrl({ room }: { room: string }) {
+  const tanar = useSearchParams().get("tanar");
+  return <KivetitesRoom room={room} teacher={tanar || null} />;
+}
 
 export function KivetitesRoom({
   room,

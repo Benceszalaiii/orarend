@@ -7,7 +7,6 @@ import { CalendarFeedMenu } from "@/components/timetable/calendar-feed-menu";
 import { DualSetupButton } from "@/components/timetable/dual-menu";
 import { focusMondayKey } from "@/components/timetable/shared";
 import { JiLoader } from "@/components/ui/ji-loader";
-import { useSession } from "@/lib/auth-client";
 import {
   type DualSchedule,
   dualStatusFor,
@@ -16,6 +15,7 @@ import {
   loadDualSchedule,
   saveDualSchedule,
 } from "@/lib/dual-schedule";
+import { useSession } from "@/lib/session";
 import {
   buildTimetableView,
   describeTimetableFailure,

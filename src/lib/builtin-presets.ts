@@ -5,7 +5,7 @@ import type { PresetTokens, ThemePreset } from "./theme-presets";
 //! ═══════════════════════════════════════════════════════════════════════════
 //! UGYANAZ A CSATORNA, MINT A TWEAKCN-PRESETEKÉ: a „Felület" listában
 //! jelennek meg, a felhasználó sorába kerülnek (`User.themePreset`), és a
-//! szerver ágyazza be őket (`components/appearance/theme-style.tsx`). A
+//! böngésző teszi ki őket (`lib/theme-preset-local.ts`). A
 //! különbség annyi, hogy ezeknek a tokenjei NEM hálózatról jönnek, hanem
 //! innen — tehát nincs külső kérés, és nincs mit gyorsítótárazni.
 //*
