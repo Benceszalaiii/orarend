@@ -101,10 +101,10 @@ describe("isAiBotUserAgent", () => {
 });
 
 describe("robots.txt névsor", () => {
-  //! AMIT A KAPUBAN ELZAVARUNK, AZT KI IS KELL ÍRNI. Ha a `proxy.ts` szigorúbb
-  //! lenne a `robots.txt`-nél, olyan robotot kapnánk el 403-mal, akinek soha
-  //! nem szóltunk — ez a teszt garantálja, hogy a kiírt szabály sosem marad el
-  //! a betartatás mögött.
+  //! AMIT FELISMERÜNK, AZT KI IS KELL ÍRNI. A 403-as kapu megszűnt (JDLK-77),
+  //! de a felismert névsor és a `robots.txt` továbbra sem csúszhat szét: ha
+  //! valaha bármi a felismerésre épülne, csak olyan robotot érinthetne, akinek
+  //! a `robots.txt`-ben szóltunk.
   test("mindenki benne van, akit a kapuban is elzavarunk", () => {
     for (const agent of BLOCKED_AI_USER_AGENTS) {
       expect(DISALLOWED_AI_ROBOTS_TOKENS).toContain(agent);
@@ -113,7 +113,7 @@ describe("robots.txt névsor", () => {
 
   //! A JELÖLŐK CSAK ITT LÉTEZNEK. A Google-Extended és az Applebot-Extended
   //! mögött nincs kérés, amit el lehetne kapni — ha valaha átkerülnének a
-  //! `proxy.ts` listájába, a részsztringes egyezés a RENDES Googlebotot és
+  //! felismerési listába, a részsztringes egyezés a RENDES Googlebotot és
   //! Applebotot zárná ki. Ez a teszt pont ezt a lépést akadályozza meg.
   test("a jelölők a robots.txt-ben vannak, a kapuban nem", () => {
     for (const token of ["Google-Extended", "Applebot-Extended"]) {

@@ -27,7 +27,6 @@ import { usePathname } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { useSession } from "@/lib/auth-client";
 import {
   classKeys,
   extrasKey,
@@ -66,6 +65,7 @@ import {
   SCHOOL_HOST_PREFIX,
   thirdOctetCandidates,
 } from "@/lib/screen-discovery";
+import { useSession } from "@/lib/session";
 import {
   addTeacherLink,
   removeRoomScreen,

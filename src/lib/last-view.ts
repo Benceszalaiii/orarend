@@ -6,7 +6,7 @@
 //! a nyitóoldal nem dönthet a diák helyett — oda visz vissza, ahol legutóbb
 //! járt. Amíg nincs ilyen emlék (első nyitás, privát mód, törölt tárhely), a
 //! `/` az `/orarend`-re visz (`DEFAULT_VIEW`), ahol az első megnyitás
-//! választója kérdezi meg, kié az órarend (JDLK-68, `proxy.ts`).
+//! választója kérdezi meg, kié az órarend (JDLK-68, `next.config.ts`).
 //*
 //! AZ EMLÉK KÉT HELYEN ÁLL, ÉS EZ NEM MÁSOLÁS, HANEM KÉT KÜLÖNBÖZŐ MUNKA:
 //*
@@ -16,7 +16,7 @@
 //! - süti (`v2`): ugyanaz az egy adat, de olyan alakban, amit a szerver is
 //!   olvas. Enélkül a `/` nem tudná még a kirajzolás ELŐTT eldönteni, hogy
 //!   hova küldjön tovább — a döntés a böngészőbe csúszna, és a régi villanó
-//!   átirányítás jönne vissza (`proxy.ts`).
+//!   átirányítás jönne vissza (`next.config.ts`, `redirects`).
 //*
 //! MIÉRT `v2`, ÉS MIÉRT NEM OLVASSUK A RÉGIT? Mert a régi jelölő MÁS KÉRDÉSRE
 //! válaszolt: „melyik nézetben járt utoljára" — abból nem következik, hogy

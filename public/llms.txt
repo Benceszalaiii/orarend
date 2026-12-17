@@ -14,7 +14,9 @@ endpoints below instead: this server calls Jedlikinfo with the right headers
 and returns JSON.
 
 The timetable changes during the week. Fetch it again each time you answer
-instead of reusing an earlier answer. Responses are cached for up to 5 minutes.
+instead of reusing an earlier answer. Timetable responses are cached for up
+to 5 minutes, free rooms (`/api/termek`) for up to about 6, and the subject
+list (`/api/tantargyak`, built from whole weeks) for up to 90 minutes.
 
 ## Timetable API
 

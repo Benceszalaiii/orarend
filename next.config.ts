@@ -2,6 +2,24 @@ import type { NextConfig } from "next";
 
 const JEDLIK_API = "https://jedlikinfo.jedlik.eu/api/api";
 
+//! ─── A `/` NEM LAP, HANEM ÚT (JDLK-68, JDLK-77) ────────────────────────────
+//! Aki már járt valamelyik nézetben, oda kerül vissza, ahol legutóbb járt
+//! (süti); mindenki más az `/orarend`-re. Ez korábban a `proxy.ts`-ben élt — és
+//! emiatt a proxy MINDEN kérés elé beállt. Itt a Vercel útválasztója dönt róla
+//! a CDN-en, függvényhívás nélkül.
+//*
+//! A SÜTI NEVE ÉS A NÉZETEK A `lib/last-view.ts`-BŐL JÖNNEK — itt kézzel
+//! ismételve, mert a konfiguráció nem tölthet be alkalmazáskódot. Hogy ne
+//! csúszhassanak szét, a `next-config.test.ts` összeveti a kettőt.
+//*
+//! MIÉRT 307 ÉS NEM 301 (`permanent: false`): mert ez az átirányítás
+//! SZEMÉLYES, a sütin múlik. Egy állandót a böngésző eltenne, és aki később a
+//! `/ma`-t szokta meg, azt is örökre az `/orarend`-re küldené. A lekérdezés
+//! (`/?class=10A`) magától továbbmegy.
+export const LAST_VIEW_COOKIE_NAME = "orarend_last_view_v2";
+export const REMEMBERED_VIEWS = ["/ma", "/tanari"] as const;
+export const DEFAULT_VIEW_ROUTE = "/orarend";
+
 const nextConfig: NextConfig = {
   //* FEJLESZTÉS TELEFONRÓL, TAILSCALE-EN VAGY A HELYI HÁLÓN (`bence-2.local`,
   //* a port nem számít). A dev szerver alapból csak a
@@ -59,13 +77,56 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "public, max-age=3600" },
         ],
       },
+      //! ─── A `public/` FÁJLJAI NE KÉRDEZZENEK VISSZA MINDEN MEGNYITÁSKOR ────
+      //! A Vercel a `public/` fájljait alapból `max-age=0, must-revalidate`-tel
+      //! adja ki: a böngésző MINDEN használatkor rákérdez, és minden kérdés egy
+      //! CDN-kérés a havi keretből (JDLK-77). Ezek a fájlok csak kiadással
+      //! változnak.
+      //*
+      //* A tanév statikus fájljai (Wrapped): egy óráig frissek, utána még egy
+      //* napig a régi is jó, amíg a háttérben frissül.
+      {
+        source: "/wrapped-data/:file*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      //* A jel és az ikonok: egy nap. Egy új ikon így legkésőbb másnap kiér.
+      {
+        source: "/brand/:file*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+    ];
+  },
+  async redirects() {
+    return [
+      ...REMEMBERED_VIEWS.map((view) => ({
+        source: "/",
+        has: [
+          { type: "cookie" as const, key: LAST_VIEW_COOKIE_NAME, value: view },
+        ],
+        destination: view,
+        permanent: false,
+      })),
+      { source: "/", destination: DEFAULT_VIEW_ROUTE, permanent: false },
     ];
   },
   async rewrites() {
     return [
       {
-        source: "/api/jedlik/:path*",
-        destination: `${JEDLIK_API}/:path*`,
+        //! `:path+`, NEM `:path*`: legalább egy szegmens kell. Így a csupasz
+        //! `/api/jedlik` nem megy ki az iskolához — minden, ami kimegy, a
+        //! `proxy.ts` kapuján is átment (a matchere ugyanezt a kört fedi).
+        source: "/api/jedlik/:path+",
+        destination: `${JEDLIK_API}/:path+`,
       },
     ];
   },

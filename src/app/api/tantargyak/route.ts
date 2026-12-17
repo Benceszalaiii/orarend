@@ -13,6 +13,14 @@ import { loadSubjectIndex } from "@/lib/subjects-source";
 //* `?tantargy=<név>` — egy tárgy pontos neve (kis-nagybetű, ékezet mindegy).
 //* `?kereses=<szöveg>` — a tárgyak, amelyek nevében vagy jelében ez szerepel.
 
+//! ─── A CDN TARTJA, NEM A FÜGGVÉNY (JDLK-77) ────────────────────────────────
+//! A tantárgylista az e heti és a jövő heti órarendből épül, és ugyanaz
+//! mindenkinek: fél óráig a CDN adja ki (címenként, tehát keresésenként is),
+//! utána még egy óráig a régi is jó, amíg a háttérben frissül.
+const FRESH = "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600";
+//* A 404 (nincs ilyen tantárgy) is ugyanilyen sokáig igaz.
+const FAILING = "public, max-age=0, s-maxage=15";
+
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
 
@@ -24,7 +32,7 @@ export async function GET(request: Request) {
       {
         error: "A Jedlikinfo API-ból most nem sikerült lekérni a tantárgyakat.",
       },
-      { status: 503 },
+      { status: 503, headers: { "Cache-Control": FAILING } },
     );
   }
 
@@ -44,22 +52,28 @@ export async function GET(request: Request) {
           error:
             "Nincs ilyen nevű tantárgy az e heti és a jövő heti órarendben. A `kereses` paraméterrel vagy paraméter nélkül a teljes lista kérhető.",
         },
-        { status: 404 },
+        { status: 404, headers: { "Cache-Control": FRESH } },
       );
     }
-    return jsonUtf8({
-      weeks: index.weeks,
-      fetchedAt: index.fetchedAt,
-      ageMinutes,
-      unknown: index.unknown,
-      subject,
-    });
+    return jsonUtf8(
+      {
+        weeks: index.weeks,
+        fetchedAt: index.fetchedAt,
+        ageMinutes,
+        unknown: index.unknown,
+        subject,
+      },
+      { headers: { "Cache-Control": FRESH } },
+    );
   }
 
   const query = params.get("kereses") ?? "";
-  return jsonUtf8({
-    ...index,
-    subjects: filterSubjects(index.subjects, query),
-    ageMinutes,
-  });
+  return jsonUtf8(
+    {
+      ...index,
+      subjects: filterSubjects(index.subjects, query),
+      ageMinutes,
+    },
+    { headers: { "Cache-Control": FRESH } },
+  );
 }

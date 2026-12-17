@@ -1,4 +1,4 @@
-import { animate, frame, motionValue } from "motion/react";
+import { animate, frame, motionValue } from "framer-motion";
 import type { PlaceId } from "@/components/chrome/places";
 
 //! ═══════════════════════════════════════════════════════════════════════════

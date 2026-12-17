@@ -57,7 +57,7 @@ import { cn } from "@/lib/utils";
 //! ═══════════════════════════════════════════════════════════════════════════
 //! AZ ELSŐ MEGNYITÁS LAPJA (JDLK-68) — AZ ISKOLA MOST
 //! ═══════════════════════════════════════════════════════════════════════════
-//! A `/` egyenesen az `/orarend`-re visz (`proxy.ts`). Aki itt még sosem
+//! A `/` egyenesen az `/orarend`-re visz (`next.config.ts`). Aki itt még sosem
 //! választott, az nem egy idegen osztály hetét kapja, hanem ezt a lapot.
 //*
 //! KÉT FÜL, EGY TÁBLA (a felhasználó döntése, 2026-12-07). „Osztályok" és

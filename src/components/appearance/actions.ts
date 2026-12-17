@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
@@ -39,8 +38,8 @@ async function viewerId(): Promise<string | null> {
  *
  * //! A VÁLASZTÓ KLIENS, EZÉRT KELL EZ AZ AKCIÓ. A lapot a `StandingLine`
  * //! rendereli, ami `"use client"` — ott nem lehet közvetlenül adatbázist
- * //! olvasni. A lapba ágyazott `<style>` (`theme-style.tsx`) ettől
- * //! függetlenül szerveroldalon dől el; ez csak a KIJELÖLÉST mutatja meg.
+ * //! olvasni. A lapra a festés előtti szkript teszi ki a tárolt presetet
+ * //! (`lib/theme-preset-local.ts`); ez csak a KIJELÖLÉST mutatja meg.
  */
 export async function getViewerPresetAction(): Promise<string> {
   const userId = await viewerId();
@@ -80,8 +79,14 @@ export async function getThemePreviewCssAction(slug: string): Promise<string> {
  * A választott tweakcn preset mentése a felhasználóhoz.
  *
  * A `null`/`DEFAULT_PRESET` a beépített palettát jelenti.
+ *
+ * A visszatérési érték a mentett preset CSS-e (`""` a beépített palettánál):
+ * a választó ezt teszi a böngésző tárolójába és a lapra (JDLK-77), egyetlen
+ * körben.
  */
-export async function setThemePresetAction(slug: string | null): Promise<void> {
+export async function setThemePresetAction(
+  slug: string | null,
+): Promise<string> {
   const userId = await viewerId();
   if (!userId) {
     throw new Error("Először jelentkezz be.");
@@ -93,8 +98,7 @@ export async function setThemePresetAction(slug: string | null): Promise<void> {
       where: { id: userId },
       data: { themePreset: null },
     });
-    revalidatePath("/", "layout");
-    return;
+    return "";
   }
 
   //! KÉT LÉPCSŐS ELLENŐRZÉS, ÉS MINDKETTŐ KELL. Az alaki (`isValidPresetSlug`)
@@ -119,9 +123,9 @@ export async function setThemePresetAction(slug: string | null): Promise<void> {
     data: { themePreset: slug },
   });
 
-  //! A PRESET A GYÖKÉRELRENDEZÉSBEN RENDEREL (`ThemeStyle`), ezért a layout
-  //! szintjén kell érvényteleníteni — `revalidatePath("/")` önmagában csak a
-  //! kezdőlapot ürítené, és a többi lapon a régi paletta maradna a
-  //! kliensoldali router-gyorsítótárban.
-  revalidatePath("/", "layout");
+  //! NINCS `revalidatePath`. A preset már nem a lap HTML-jében ül, hanem a
+  //! böngészőben (`lib/theme-preset-local.ts`); a régi, layout-szintű
+  //! érvénytelenítés ma MINDEN statikus lapot újragyártatna a CDN-en egyetlen
+  //! diák palettaváltása miatt.
+  return getThemePreviewCss(slug);
 }

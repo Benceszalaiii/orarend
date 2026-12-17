@@ -20,6 +20,7 @@ import {
   paletteSwatchColor,
   type Theme,
 } from "@/lib/appearance";
+import { PRESET_STYLE_ATTR, saveStoredPreset } from "@/lib/theme-preset-local";
 import type { ThemePreset } from "@/lib/theme-presets";
 import { cn } from "@/lib/utils";
 import {
@@ -90,11 +91,11 @@ function PaletteSwatch({
   );
 }
 
-//* A lapba ágyazott, MENTETT preset blokkja (`theme-style.tsx`). Az előnézet
-//* idejére kikapcsoljuk; modulszintű függvény, hogy ne kelljen horog-függőségnek
-//* felvenni.
+//* A MENTETT preset blokkja (a festés előtti szkript teszi ki, lásd
+//* `lib/theme-preset-local.ts`). Az előnézet idejére kikapcsoljuk;
+//* modulszintű függvény, hogy ne kelljen horog-függőségnek felvenni.
 const savedPresetStyle = () =>
-  document.querySelector<HTMLStyleElement>("style[data-theme-preset]");
+  document.querySelector<HTMLStyleElement>(`style[${PRESET_STYLE_ATTR}]`);
 
 //! ─── A PRESET-VÁLASZTÓ ─────────────────────────────────────────────────────
 //! Belépéshez kötött, és ez nem korlátozás, hanem következmény: a preset CSS-e
@@ -175,7 +176,10 @@ function PresetPicker() {
     async (slug: string) => {
       setPending(true);
       try {
-        await setThemePresetAction(slug || null);
+        const css = await setThemePresetAction(slug || null);
+        //* A böngészőbe is: innen teszi ki a festés előtti szkript minden
+        //* további lapon (JDLK-77).
+        saveStoredPreset(slug, css);
         setCurrent(slug);
       } finally {
         //! AZ ELŐNÉZET LEBONTÁSA A MENTÉS UTÁN JÖN. Fordítva egy pillanatra

@@ -41,6 +41,7 @@ import { canShareScreen, canWatch, hasWideFallback } from "@/lib/webrtc-peer";
 import { afterFailure, Pump } from "@/lib/webrtc-poll";
 import {
   DISCOVERY_POLL_MS,
+  discoveryDelay,
   MAX_NICKNAME_LENGTH,
   MAX_PASSWORD_LENGTH,
   MAX_TITLE_LENGTH,
@@ -472,9 +473,12 @@ function useStreamList(active: boolean): StreamListState {
   //! forgás egy rövid, FIX ideig mindenképp látszik.
   const [spinning, setSpinning] = useState(false);
   const pump = useRef<Pump | null>(null);
+  //* Hány egymás utáni válasz hozta ugyanazt a listát (lásd `discoveryDelay`).
+  const unchanged = useRef(0);
 
   const refresh = useCallback(() => {
     setSpinning(true);
+    unchanged.current = 0;
     //! EZ KORÁBBAN NEM CSINÁLT SEMMIT. A régi változat egy refet léptetett és
     //! újrarajzolt — de a lekérdező effekt függőségei üresek voltak, tehát a
     //! kérés SOHA nem indult újra. A gomb megnyomható volt, forgott volna is,
@@ -502,6 +506,7 @@ function useStreamList(active: boolean): StreamListState {
     const controller = new AbortController();
     let failures = 0;
     let fetchedAt = 0;
+    let lastSeen = "";
     let resume: ReturnType<typeof setTimeout> | undefined;
     const hidden = () => document.visibilityState === "hidden";
     let first = true;
@@ -520,9 +525,12 @@ function useStreamList(active: boolean): StreamListState {
       }
       failures = 0;
       fetchedAt = Date.now();
+      const seen = JSON.stringify(list.streams);
+      unchanged.current = seen === lastSeen ? unchanged.current + 1 : 0;
+      lastSeen = seen;
       setStreams(list.streams);
       setDistributed(list.distributed);
-      return hidden() ? null : DISCOVERY_POLL_MS;
+      return hidden() ? null : discoveryDelay(unchanged.current);
     });
     pump.current = mail;
     mail.restart();
@@ -530,6 +538,8 @@ function useStreamList(active: boolean): StreamListState {
     const onVisibility = () => {
       clearTimeout(resume);
       if (hidden()) return;
+      //* Aki visszanéz, annak ismét friss a lista: a ritkítás újraindul.
+      unchanged.current = 0;
       const due = fetchedAt + DISCOVERY_POLL_MS - Date.now();
       if (due <= 0) mail.restart();
       else resume = setTimeout(() => mail.restart(), due);

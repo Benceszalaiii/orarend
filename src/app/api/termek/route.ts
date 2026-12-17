@@ -19,6 +19,18 @@ import { mondayOf } from "@/lib/timetable";
 //* Nyilvános végpont, mint maga az órarend: nincs benne semmi, ami egy diákról
 //* szólna — csak az, hogy melyik teremben van óra.
 
+//! ─── A CDN TARTJA, NEM A FÜGGVÉNY (JDLK-77) ────────────────────────────────
+//! Eddig minden kérés függvényhívás volt a Vercelen, pedig a válasz a cím
+//! (`nap`, `ido`) és egy óránként frissülő foglaltság függvénye. Egy
+//! percig a CDN adja ki ugyanazt mindenkinek, aki ugyanarra a napra és
+//! időpontra kérdez; utána még öt percig a régi is jó, amíg a háttérben
+//! frissül. A paraméter nélküli kérés (`most`) így legfeljebb egy-két
+//! percet késhet — a lap maga is ötpercenként frissít.
+const FRESH = "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
+//* Hiba (az iskola API-ja nem válaszolt): rövid ideig, hogy a következő
+//* kérdező hamar újra próbálhassa, de egy roham ne essen át az iskolára.
+const FAILING = "public, max-age=0, s-maxage=15";
+
 const TIME_PATTERN = /^(\d{1,2}):(\d{2})$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -94,20 +106,23 @@ export async function GET(request: Request) {
         error:
           "A Jedlikinfo API-ból most nem sikerült lekérni a teremfoglaltságot.",
       },
-      { status: 503 },
+      { status: 503, headers: { "Cache-Control": FAILING } },
     );
   }
 
   const answer = freeRoomsAt(occupancy, dateKey, minute);
 
-  return jsonUtf8({
-    ...answer,
-    //! MENNYIRE RÉGI EZ A VÁLASZ. A pillanatkép óránként frissül, és egy
-    //! sikertelen seprés után LEJÁRT példányt is kiszolgálunk — ezt elhallgatni
-    //! rosszabb volna, mint kiírni. A hívó ebből tudja, mennyire hihet neki.
-    ageMinutes: Math.max(
-      0,
-      Math.floor((Date.now() - answer.fetchedAt) / 60_000),
-    ),
-  });
+  return jsonUtf8(
+    {
+      ...answer,
+      //! MENNYIRE RÉGI EZ A VÁLASZ. A pillanatkép óránként frissül, és egy
+      //! sikertelen seprés után LEJÁRT példányt is kiszolgálunk — ezt elhallgatni
+      //! rosszabb volna, mint kiírni. A hívó ebből tudja, mennyire hihet neki.
+      ageMinutes: Math.max(
+        0,
+        Math.floor((Date.now() - answer.fetchedAt) / 60_000),
+      ),
+    },
+    { headers: { "Cache-Control": FRESH } },
+  );
 }

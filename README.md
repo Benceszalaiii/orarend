@@ -225,7 +225,8 @@ fekvő lapra is kinyomtatható.
 ## Mire épül
 
 - [Next.js 16](https://nextjs.org) (App Router) + React 19
-- Tailwind CSS 4, Radix UI primitívek, `motion`, `sonner`
+- Tailwind CSS 4, Radix UI primitívek, `framer-motion` (`m.*` +
+  `LazyMotion`, lásd `components/motion-features.tsx`), `sonner`
 - TypeScript, [Biome](https://biomejs.dev) linthez és formázáshoz
 - [Bun](https://bun.sh) csomagkezelőnek
 - Az órarend vendégként is működik; az opcionális iskolai belépést Better Auth +
@@ -246,6 +247,17 @@ fekvő lapra is kinyomtatható.
   nézetenként. A belépéshez
   kötött lapok (`/admin`, `/statisztika`, `/belepes`) továbbra is előbb a
   hálózatot kérdezik.
+- **Statikus lapok, kevés függvényhívás.** A nyilvános lapok (`/orarend`,
+  `/ma`, `/terminal`, `/wrapped`, `/embed`, …) a buildkor készülnek el, és a
+  CDN-ről jönnek; a gyökér-layout ezért soha nem olvashat fejlécet, sütit vagy
+  munkamenetet. Ami személyes, az a böngészőben dől el: a belépett állapot
+  (`lib/session.ts`) csak akkor kérdez a szerverre, ha a `orarend_auth_hint`
+  süti szerint van mit (`lib/auth-hint.ts`), a fiókhoz választott téma pedig a
+  helyi tárolóból festődik ki az első képkocka előtt
+  (`lib/theme-preset-local.ts`). A `/` átirányítása a `next.config.ts`-ben él
+  (sütiből, függvény nélkül), a `src/proxy.ts` pedig már csak az
+  `/api/jedlik/*` kapuja. A `termek` és a `tantargyak` válaszát a CDN tartja
+  (`s-maxage`), a képernyőmegosztás listáját két másodpercig.
 
 ## Indítás
 
@@ -278,8 +290,8 @@ térképlink eltűnik (lásd *Mit tud*: Iskolatérkép, Útvonal ide).
 
 ## Honnan jönnek az adatok
 
-Az órarendnek nincs saját szervere. A `next.config.ts` az `/api/jedlik/:path*`
-kéréseket átírja a `https://jedlikinfo.jedlik.eu/api/api/:path*` címre, és a
+Az órarendnek nincs saját szervere. A `next.config.ts` az `/api/jedlik/:path+`
+kéréseket átírja a `https://jedlikinfo.jedlik.eu/api/api/:path+` címre, és a
 kliens ezt a proxyt hívja. Átmenni csak az alábbi olvasó végpontok (és a
 `timetable/*` többi `GET`-je, pl. `calendarplan`, `ringsystem`) tudnak, süti
 nélkül — a kaput a `src/proxy.ts` tartja, lásd `SECURITY.md`:
@@ -597,6 +609,9 @@ src/
     docs-nav.ts         az olvasnivalók lapjai és szakaszaik (az oldalsáv és a címsorok forrása)
     changelog.ts        a Változások lap bejegyzései
     timetable.ts        API-kliens, típusok, hibafajták
+    session.ts          könnyű `useSession` — a Better Auth kliensét csak belépett eszközön tölti be
+    auth-hint.ts        a belépés jelzősütije (`orarend_auth_hint`): kell-e egyáltalán kérdezni
+    theme-preset-local.ts a fiók témájának helyi másolata + a festés előtti szkript része
     timetable-merge.ts  ütközések klaszterezése, csoportbontás feloldása
     embed.ts            a beágyazás szerződése: cím, üzenetek, óraváltozások
     glance.ts           a `/glance` adata, váza és stílusa (a rács tokenjei, kézzel áthozva)

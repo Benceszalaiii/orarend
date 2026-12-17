@@ -1,5 +1,5 @@
 "use client";
-import { hu } from "date-fns/locale/hu";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   BellRing,
@@ -15,7 +15,6 @@ import {
   Merge,
   UnfoldVertical,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import {
   type TouchEvent as ReactTouchEvent,
@@ -38,9 +37,13 @@ import {
 } from "@/components/chrome/chrome-sheet";
 import { SITE_BAR_MAX, StandingLine } from "@/components/chrome/standing-line";
 import { StaleNote } from "@/components/ma/day-status";
+import { MotionFeatures } from "@/components/motion-features";
 import { DeveloperLink, SiteFooterLinks } from "@/components/site-footer";
+import {
+  useWarmWeekCalendar,
+  WeekCalendar,
+} from "@/components/timetable/week-calendar-lazy";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { Kbd } from "@/components/ui/kbd";
 import {
   Popover,
@@ -963,6 +966,9 @@ export function TimetableCalendar({
   //* A magában álló bontott óra a teljes oszlopot kapja (lásd `layoutDay`).
   fillColumns?: boolean;
 }) {
+  //* A hétválasztó naptár darabja üresjáratban jön le (lásd
+  //* `week-calendar-lazy.tsx`), nem az első kép előtt.
+  useWarmWeekCalendar();
   const [rawView, setView] = useState<TimetableView>(initialView);
   const view = useMemo(
     () => (adjustView ? adjustView(rawView) : rawView),
@@ -2981,9 +2987,8 @@ export function TimetableCalendar({
                   : "Vissza a mai hétre (T)",
                 onStep: (delta) => step(delta),
                 weekPicker: (close) => (
-                  <Calendar
+                  <WeekCalendar
                     mode="single"
-                    locale={hu}
                     selected={dateFromKey(weekStart)}
                     defaultMonth={dateFromKey(weekStart)}
                     showOutsideDays
@@ -3041,9 +3046,8 @@ export function TimetableCalendar({
                         )
                       }
                     >
-                      <Calendar
+                      <WeekCalendar
                         mode="single"
-                        locale={hu}
                         selected={dateFromKey(weekStart)}
                         defaultMonth={dateFromKey(weekStart)}
                         showOutsideDays
@@ -3467,48 +3471,49 @@ export function TimetableCalendar({
                   : undefined,
               )}
             >
-              <motion.div
-                key={`${weekStart}-${selectedSubject}`}
-                //! Ahol view transition fut, ott EZ NEM: két belépő mozdulat
-                //! egymáson zajos. A Motion marad a tartalék (Firefox, beágyazott
-                //! nézet), a morf pedig az elsődleges.
-                initial={
-                  animateGrid && !reduce && !canMorph
-                    ? { opacity: 0, y: 8, scale: 0.992 }
-                    : false
-                }
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.32, ease: EASE }}
-                //! NINCS MINIMÁLIS SZÉLESSÉG, beágyazva sem: a rács annyi napot
-                //! mutat, amennyi kifér (`cols`), tehát a napok mindig a keret
-                //! szélességét osztják el — vízszintes görgetés sehol.
-                className="origin-top"
-              >
-                {/*//! FEJLÉC SOR — CSAK BEÁGYAZVA. A teljes nézetben a
+              <MotionFeatures>
+                <m.div
+                  key={`${weekStart}-${selectedSubject}`}
+                  //! Ahol view transition fut, ott EZ NEM: két belépő mozdulat
+                  //! egymáson zajos. A Motion marad a tartalék (Firefox, beágyazott
+                  //! nézet), a morf pedig az elsődleges.
+                  initial={
+                    animateGrid && !reduce && !canMorph
+                      ? { opacity: 0, y: 8, scale: 0.992 }
+                      : false
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.32, ease: EASE }}
+                  //! NINCS MINIMÁLIS SZÉLESSÉG, beágyazva sem: a rács annyi napot
+                  //! mutat, amennyi kifér (`cols`), tehát a napok mindig a keret
+                  //! szélességét osztják el — vízszintes görgetés sehol.
+                  className="origin-top"
+                >
+                  {/*//! FEJLÉC SOR — CSAK BEÁGYAZVA. A teljes nézetben a
                     //! nap-fejléc a görgetődobozon KÍVÜLRE költözött (lásd a
                     //! ragadó blokkot fentebb): odabent a függőleges görgetéskor
                     //! elúszna. A beágyazott kártya rácsa nem ragad sehol, ott
                     //! ez marad a fejléc. */}
-                {!fullscreen && !(windowed && cols === 1) && (
-                  <div className="flex border-b border-border bg-card">
-                    <div
-                      className="relative z-10 w-12 shrink-0 bg-card"
-                      aria-hidden
-                    />
-                    {gridDays.map((d, i) =>
-                      inWindow(i) ? (
-                        <DayHeadCell
-                          key={d.dateKey}
-                          day={d}
-                          paging={false}
-                          dualStatus={dualOf(d.dayOfWeek)}
-                        />
-                      ) : null,
-                    )}
-                  </div>
-                )}
+                  {!fullscreen && !(windowed && cols === 1) && (
+                    <div className="flex border-b border-border bg-card">
+                      <div
+                        className="relative z-10 w-12 shrink-0 bg-card"
+                        aria-hidden
+                      />
+                      {gridDays.map((d, i) =>
+                        inWindow(i) ? (
+                          <DayHeadCell
+                            key={d.dateKey}
+                            day={d}
+                            paging={false}
+                            dualStatus={dualOf(d.dayOfWeek)}
+                          />
+                        ) : null,
+                      )}
+                    </div>
+                  )}
 
-                {/*//! Test: idősáv + naposzlopok.
+                  {/*//! Test: idősáv + naposzlopok.
                     //! `w-max` LAPOZÓS MÓDBAN KÖTELEZŐ. Egy vízszintes
                     //! görgetődobozban a blokk-szintű gyerek szélessége a
                     //! DOBOZÉ marad (egy képernyőnyi), a nap-oszlopok pedig
@@ -3519,214 +3524,255 @@ export function TimetableCalendar({
                     //! átfogja, tehát a tapadásnak végig van hova ragadnia.
                     //! (Mellékhaszon: a nap-vonal `inset-x-0`-ja is az egész
                     //! héten fut végig, nem csak a látható képernyőn.) */}
-                <div
-                  ref={gridRef}
-                  className={cn(
-                    "relative flex bg-muted/25",
-                    //* Nem lapozós módban a napok `flex-1`-gyel osztoznak a
-                    //* lapon — ott a `max-content` összehúzná őket.
-                    paging && "w-max",
-                  )}
-                >
-                  {/* Idősáv (órák sorszáma + kezdés) */}
                   <div
-                    data-tt-gutter
+                    ref={gridRef}
                     className={cn(
-                      "z-20 w-12 shrink-0 border-r border-border bg-card",
-                      //! `sticky left-0`: a natív tapadás a görgetéssel EGY
-                      //! szálon mozog, tehát képkockára pontos — lásd
-                      //! `pinLeft`. Csak lapozós módban: máshol nincs
-                      //! vízszintes görgetés, viszont van `relative`-ra
-                      //! szoruló, abszolút pozíciójú óraszám benne.
-                      paging ? "sticky left-0" : "relative",
+                      "relative flex bg-muted/25",
+                      //* Nem lapozós módban a napok `flex-1`-gyel osztoznak a
+                      //* lapon — ott a `max-content` összehúzná őket.
+                      paging && "w-max",
                     )}
-                    style={{ height }}
-                    aria-hidden
                   >
-                    {gridPeriods.map((p) => (
-                      <div
-                        key={p.number}
-                        className="absolute inset-x-0 flex flex-col items-end pr-2 leading-none"
-                        style={{ top: top(p.startMin) }}
-                      >
-                        <span className="text-[13px] font-bold text-foreground/70">
-                          {p.number}
-                        </span>
-                        <span className="mt-0.5 text-[10px] tabular-nums text-muted-strong">
-                          {minLabel(p.startMin)}
-                        </span>
-                      </div>
-                    ))}
-                    {/*//* A pontos idő a RAGADÓ sávon ül: vízszintes görgetés
+                    {/* Idősáv (órák sorszáma + kezdés) */}
+                    <div
+                      data-tt-gutter
+                      className={cn(
+                        "z-20 w-12 shrink-0 border-r border-border bg-card",
+                        //! `sticky left-0`: a natív tapadás a görgetéssel EGY
+                        //! szálon mozog, tehát képkockára pontos — lásd
+                        //! `pinLeft`. Csak lapozós módban: máshol nincs
+                        //! vízszintes görgetés, viszont van `relative`-ra
+                        //! szoruló, abszolút pozíciójú óraszám benne.
+                        paging ? "sticky left-0" : "relative",
+                      )}
+                      style={{ height }}
+                      aria-hidden
+                    >
+                      {gridPeriods.map((p) => (
+                        <div
+                          key={p.number}
+                          className="absolute inset-x-0 flex flex-col items-end pr-2 leading-none"
+                          style={{ top: top(p.startMin) }}
+                        >
+                          <span className="text-[13px] font-bold text-foreground/70">
+                            {p.number}
+                          </span>
+                          <span className="mt-0.5 text-[10px] tabular-nums text-muted-strong">
+                            {minLabel(p.startMin)}
+                          </span>
+                        </div>
+                      ))}
+                      {/*//* A pontos idő a RAGADÓ sávon ül: vízszintes görgetés
                         //* közben (mobil nap-lapozás) is a helyén marad. */}
-                    {showRuler && nowMin !== null && (
-                      <span
-                        data-now-dot
-                        className="absolute right-1 z-10 -translate-y-1/2 rounded-[4px] bg-brand px-1 py-px text-[9px] font-bold leading-[1.35] tabular-nums text-brand-foreground"
-                        style={{ top: top(nowMin) }}
-                      >
-                        {minLabel(nowMin)}
-                      </span>
-                    )}
-                  </div>
+                      {showRuler && nowMin !== null && (
+                        <span
+                          data-now-dot
+                          className="absolute right-1 z-10 -translate-y-1/2 rounded-[4px] bg-brand px-1 py-px text-[9px] font-bold leading-[1.35] tabular-nums text-brand-foreground"
+                          style={{ top: top(nowMin) }}
+                        >
+                          {minLabel(nowMin)}
+                        </span>
+                      )}
+                    </div>
 
-                  {/*//! A HÉT SZINTVONALA. A tömör piros vonal továbbra is CSAK a
+                    {/*//! A HÉT SZINTVONALA. A tömör piros vonal továbbra is CSAK a
                       //! mai oszlopban van (az jelenti, hogy „most"); ez a halvány
                       //! szaggatott vonal az egész héten átfut, és azt mondja meg,
                       //! hol tart a NAP — így a hétfői oszlopra nézve is látod,
                       //! hogy a mostani napszakban mi szokott lenni. */}
-                  {showRuler && nowMin !== null && (
-                    <div
-                      className="pointer-events-none absolute inset-x-0 z-[4] border-t border-dashed border-brand/25"
-                      style={{ top: top(nowMin) }}
-                      aria-hidden
-                    />
-                  )}
-
-                  {gridDays.map((d, dayIndex) => {
-                    if (!inWindow(dayIndex)) return null;
-                    const resolved = resolvedDays.get(d.dayOfWeek) ?? {
-                      runs: [],
-                      ghosts: [],
-                      conflicts: [],
-                    };
-                    const dayEvents = events.filter(
-                      (e) => e.dayOfWeek === d.dayOfWeek,
-                    );
-                    //* Rendes napon ez ugyanaz a tömb, amit a gutter mutat —
-                    //* eltérő csengetésnél a nap saját vonalai.
-                    const dayLines =
-                      periodsOf(d) === periods
-                        ? { rows: gridPeriods, last: lastPeriodEnd }
-                        : linesFor(periodsOf(d));
-                    const items = layoutDay(
-                      resolved.runs,
-                      resolved.ghosts,
-                      dayEvents,
-                      fillColumns,
-                    );
-                    const showNow =
-                      d.isToday &&
-                      nowMin !== null &&
-                      nowMin >= dayStart &&
-                      nowMin <= dayEnd;
-                    return (
+                    {showRuler && nowMin !== null && (
                       <div
-                        key={d.dateKey}
-                        ref={(el) => {
-                          dayRefs.current[dayIndex] = el;
-                        }}
-                        className={cn(
-                          "relative min-w-0 border-l border-border/70",
-                          fullscreen
-                            ? paging
-                              ? //! `snap-always`: egér és érintőpad mellett ez
-                                //! tartja meg az „egy lépés = egy nap"
-                                //! szabályt. Érintésre NEM elég — a mobil
-                                //! WebKit a saját lendülete közben átfut
-                                //! rajta —, ott a húzást mi visszük.
-                                "shrink-0 snap-start snap-always"
-                              : "flex-1 shrink"
-                            : "flex-1",
-                          d.isToday && "bg-primary/[0.05]",
-                        )}
-                        style={{ ...colStyle, height }}
-                      >
-                        {/*//! A DUÁLIS OSZLOP SÁVOZOTT, NEM SZÍNEZETT. Egy tömör
+                        className="pointer-events-none absolute inset-x-0 z-[4] border-t border-dashed border-brand/25"
+                        style={{ top: top(nowMin) }}
+                        aria-hidden
+                      />
+                    )}
+
+                    {gridDays.map((d, dayIndex) => {
+                      if (!inWindow(dayIndex)) return null;
+                      const resolved = resolvedDays.get(d.dayOfWeek) ?? {
+                        runs: [],
+                        ghosts: [],
+                        conflicts: [],
+                      };
+                      const dayEvents = events.filter(
+                        (e) => e.dayOfWeek === d.dayOfWeek,
+                      );
+                      //* Rendes napon ez ugyanaz a tömb, amit a gutter mutat —
+                      //* eltérő csengetésnél a nap saját vonalai.
+                      const dayLines =
+                        periodsOf(d) === periods
+                          ? { rows: gridPeriods, last: lastPeriodEnd }
+                          : linesFor(periodsOf(d));
+                      const items = layoutDay(
+                        resolved.runs,
+                        resolved.ghosts,
+                        dayEvents,
+                        fillColumns,
+                      );
+                      const showNow =
+                        d.isToday &&
+                        nowMin !== null &&
+                        nowMin >= dayStart &&
+                        nowMin <= dayEnd;
+                      return (
+                        <div
+                          key={d.dateKey}
+                          ref={(el) => {
+                            dayRefs.current[dayIndex] = el;
+                          }}
+                          className={cn(
+                            "relative min-w-0 border-l border-border/70",
+                            fullscreen
+                              ? paging
+                                ? //! `snap-always`: egér és érintőpad mellett ez
+                                  //! tartja meg az „egy lépés = egy nap"
+                                  //! szabályt. Érintésre NEM elég — a mobil
+                                  //! WebKit a saját lendülete közben átfut
+                                  //! rajta —, ott a húzást mi visszük.
+                                  "shrink-0 snap-start snap-always"
+                                : "flex-1 shrink"
+                              : "flex-1",
+                            d.isToday && "bg-primary/[0.05]",
+                          )}
+                          style={{ ...colStyle, height }}
+                        >
+                          {/*//! A DUÁLIS OSZLOP SÁVOZOTT, NEM SZÍNEZETT. Egy tömör
                             //! alapszín-tint itt összekeverhető lenne a mai nap
                             //! már meglévő tintjével (`bg-primary/[0.05]`) — a
                             //! rézsútos sávozás viszont semmi mással nem
                             //! téveszthető össze, és a mai + duális nap is
                             //! egyértelmű marad. Elsőként áll a sorban, tehát a
                             //! vonalak és a kártyák fölé rajzolódnak. */}
-                        {dualOf(d.dayOfWeek) === "dual" && (
-                          <div
-                            className="pointer-events-none absolute inset-0"
-                            style={{
-                              backgroundImage:
-                                "repeating-linear-gradient(135deg, color-mix(in oklab, var(--primary) 9%, transparent) 0 5px, transparent 5px 11px)",
-                            }}
-                            aria-hidden
-                          />
-                        )}
+                          {dualOf(d.dayOfWeek) === "dual" && (
+                            <div
+                              className="pointer-events-none absolute inset-0"
+                              style={{
+                                backgroundImage:
+                                  "repeating-linear-gradient(135deg, color-mix(in oklab, var(--primary) 9%, transparent) 0 5px, transparent 5px 11px)",
+                              }}
+                              aria-hidden
+                            />
+                          )}
 
-                        {/*//* Negyedórás vonalak — csak nagyítva jönnek elő. */}
-                        {zoomable && (
-                          <div
-                            className="tt-ticks pointer-events-none absolute inset-0"
-                            style={
-                              {
-                                "--tick-offset": tickOffset,
-                              } as React.CSSProperties
-                            }
-                            aria-hidden
-                          />
-                        )}
+                          {/*//* Negyedórás vonalak — csak nagyítva jönnek elő. */}
+                          {zoomable && (
+                            <div
+                              className="tt-ticks pointer-events-none absolute inset-0"
+                              style={
+                                {
+                                  "--tick-offset": tickOffset,
+                                } as React.CSSProperties
+                              }
+                              aria-hidden
+                            />
+                          )}
 
-                        {/*//* Óra-elválasztó vonalak. Rendes napon a gutter
+                          {/*//* Óra-elválasztó vonalak. Rendes napon a gutter
                             //* időcímkéivel egy vonalban; rövidített napon a
                             //* nap saját csengetése szerint — ott a gutterhez
                             //* képesti eltérés maga az információ. */}
-                        {dayLines.rows.map((p) => (
-                          <div
-                            key={p.number}
-                            className={cn(
-                              "pointer-events-none absolute inset-x-0 border-t",
-                              d.bells
-                                ? "border-dashed border-brand/35"
-                                : "border-border/45",
-                            )}
-                            style={{ top: top(p.startMin) }}
-                          />
-                        ))}
-                        {dayLines.last !== null && (
-                          <div
-                            className={cn(
-                              "pointer-events-none absolute inset-x-0 border-t",
-                              d.bells
-                                ? "border-dashed border-brand/35"
-                                : "border-border/45",
-                            )}
-                            style={{ top: top(dayLines.last) }}
-                          />
-                        )}
+                          {dayLines.rows.map((p) => (
+                            <div
+                              key={p.number}
+                              className={cn(
+                                "pointer-events-none absolute inset-x-0 border-t",
+                                d.bells
+                                  ? "border-dashed border-brand/35"
+                                  : "border-border/45",
+                              )}
+                              style={{ top: top(p.startMin) }}
+                            />
+                          ))}
+                          {dayLines.last !== null && (
+                            <div
+                              className={cn(
+                                "pointer-events-none absolute inset-x-0 border-t",
+                                d.bells
+                                  ? "border-dashed border-brand/35"
+                                  : "border-border/45",
+                              )}
+                              style={{ top: top(dayLines.last) }}
+                            />
+                          )}
 
-                        {/* Kártyák */}
-                        <AnimatePresence initial={false}>
-                          {items.map((it) => {
-                            //! A `--dur` A KÁRTYA SAJÁT HOSSZA PERCBEN. Ebből
-                            //! és a `--ppm`-ből számolja a CSS a kártya
-                            //! magasságát — és vele azt is, mennyit mond a
-                            //! kártya (`globals.css`, „A KÁRTYA SŰRŰSÉGE").
-                            const dur = it.endMin - it.startMin;
-                            const style = {
-                              top: top(it.startMin, 1.5),
-                              height: `max(18px, ${len(dur, -3)})`,
-                              width: `calc(${100 / it.lanes}% - 3px)`,
-                              left: `calc(${(100 / it.lanes) * it.lane}% + 1px)`,
-                              "--dur": dur,
-                            } as React.CSSProperties;
-                            //* A gesztus előtti (elfogadott) magasság — csak a
-                            //* néhány nem folyamatos döntéshez (jelvény mérete).
-                            const heightPx = Math.max(dur * pxPerMin - 3, 18);
-                            //! IDŐ-MORFOLÓGIA — csak a MAI oszlopban értelmes:
-                            //! máshol a „lefutott" jelentés nem létezik.
-                            const onToday =
-                              fullscreen && d.isToday && nowMin !== null;
-                            const past = onToday && it.endMin <= nowMin;
-                            const active =
-                              onToday &&
-                              it.startMin <= nowMin &&
-                              nowMin < it.endMin;
-                            const dayLabel = `${d.name} ${d.dateLabel}`;
-                            if (it.event) {
-                              const event = it.event;
+                          {/* Kártyák */}
+                          <AnimatePresence initial={false}>
+                            {items.map((it) => {
+                              //! A `--dur` A KÁRTYA SAJÁT HOSSZA PERCBEN. Ebből
+                              //! és a `--ppm`-ből számolja a CSS a kártya
+                              //! magasságát — és vele azt is, mennyit mond a
+                              //! kártya (`globals.css`, „A KÁRTYA SŰRŰSÉGE").
+                              const dur = it.endMin - it.startMin;
+                              const style = {
+                                top: top(it.startMin, 1.5),
+                                height: `max(18px, ${len(dur, -3)})`,
+                                width: `calc(${100 / it.lanes}% - 3px)`,
+                                left: `calc(${(100 / it.lanes) * it.lane}% + 1px)`,
+                                "--dur": dur,
+                              } as React.CSSProperties;
+                              //* A gesztus előtti (elfogadott) magasság — csak a
+                              //* néhány nem folyamatos döntéshez (jelvény mérete).
+                              const heightPx = Math.max(dur * pxPerMin - 3, 18);
+                              //! IDŐ-MORFOLÓGIA — csak a MAI oszlopban értelmes:
+                              //! máshol a „lefutott" jelentés nem létezik.
+                              const onToday =
+                                fullscreen && d.isToday && nowMin !== null;
+                              const past = onToday && it.endMin <= nowMin;
+                              const active =
+                                onToday &&
+                                it.startMin <= nowMin &&
+                                nowMin < it.endMin;
+                              const dayLabel = `${d.name} ${d.dateLabel}`;
+                              if (it.event) {
+                                const event = it.event;
+                                return (
+                                  <EventCard
+                                    key={it.key}
+                                    event={event}
+                                    style={style}
+                                    heightPx={heightPx}
+                                    past={past}
+                                    active={active}
+                                    roomFirst={fullscreen}
+                                    registerCard={
+                                      fullscreen
+                                        ? (el) => registerCard(it.key, el)
+                                        : undefined
+                                    }
+                                    onOpen={
+                                      fullscreen
+                                        ? () =>
+                                            openFocus({
+                                              kind: "event",
+                                              key: it.key,
+                                              event,
+                                              dayLabel,
+                                            })
+                                        : undefined
+                                    }
+                                  />
+                                );
+                              }
+                              if (it.ghost) {
+                                return (
+                                  <GhostCard
+                                    key={it.key}
+                                    ghost={it.ghost}
+                                    style={style}
+                                    heightPx={heightPx}
+                                    onUndo={undoByIdentity}
+                                  />
+                                );
+                              }
+                              const run = it.run as LessonRun;
                               return (
-                                <EventCard
+                                <LessonBlock
                                   key={it.key}
-                                  event={event}
+                                  run={run}
                                   style={style}
-                                  heightPx={heightPx}
+                                  pxPerMin={pxPerMin}
+                                  reduce={Boolean(reduce)}
                                   past={past}
                                   active={active}
                                   roomFirst={fullscreen}
@@ -3739,120 +3785,80 @@ export function TimetableCalendar({
                                     fullscreen
                                       ? () =>
                                           openFocus({
-                                            kind: "event",
+                                            kind: "lesson",
                                             key: it.key,
-                                            event,
+                                            run,
                                             dayLabel,
                                           })
+                                      : onLessonClick
+                                        ? () => onLessonClick(run)
+                                        : undefined
+                                  }
+                                  muted={
+                                    hoveredSubject !== null &&
+                                    (run.lesson.subjectShort ||
+                                      run.lesson.subject) !== hoveredSubject
+                                  }
+                                  onHoverChange={
+                                    canHover
+                                      ? (subject, hovering) =>
+                                          setHoveredSubject((cur) =>
+                                            hovering
+                                              ? subject
+                                              : cur === subject
+                                                ? null
+                                                : cur,
+                                          )
                                       : undefined
                                   }
+                                  onUndoMerge={undoByIdentity}
                                 />
                               );
-                            }
-                            if (it.ghost) {
-                              return (
-                                <GhostCard
-                                  key={it.key}
-                                  ghost={it.ghost}
-                                  style={style}
-                                  heightPx={heightPx}
-                                  onUndo={undoByIdentity}
-                                />
-                              );
-                            }
-                            const run = it.run as LessonRun;
-                            return (
-                              <LessonBlock
-                                key={it.key}
-                                run={run}
-                                style={style}
-                                pxPerMin={pxPerMin}
-                                reduce={Boolean(reduce)}
-                                past={past}
-                                active={active}
-                                roomFirst={fullscreen}
-                                registerCard={
-                                  fullscreen
-                                    ? (el) => registerCard(it.key, el)
-                                    : undefined
-                                }
-                                onOpen={
-                                  fullscreen
-                                    ? () =>
-                                        openFocus({
-                                          kind: "lesson",
-                                          key: it.key,
-                                          run,
-                                          dayLabel,
-                                        })
-                                    : onLessonClick
-                                      ? () => onLessonClick(run)
-                                      : undefined
-                                }
-                                muted={
-                                  hoveredSubject !== null &&
-                                  (run.lesson.subjectShort ||
-                                    run.lesson.subject) !== hoveredSubject
-                                }
-                                onHoverChange={
-                                  canHover
-                                    ? (subject, hovering) =>
-                                        setHoveredSubject((cur) =>
-                                          hovering
-                                            ? subject
-                                            : cur === subject
-                                              ? null
-                                              : cur,
-                                        )
-                                    : undefined
-                                }
-                                onUndoMerge={undoByIdentity}
-                              />
-                            );
-                          })}
-                        </AnimatePresence>
+                            })}
+                          </AnimatePresence>
 
-                        {/* Feloldatlan ütközések: az összevonás gombja */}
-                        {/*//! Szűretlenül nincs: ott minden ütközés
+                          {/* Feloldatlan ütközések: az összevonás gombja */}
+                          {/*//! Szűretlenül nincs: ott minden ütközés
                             //! „feloldatlan", és egy itt hozott döntés a
                             //! háttérben várakozó szűrésekhez íródna. */}
-                        {/*//! Beágyazva sincs: ott minden csoport látszik,
+                          {/*//! Beágyazva sincs: ott minden csoport látszik,
                             //! és döntést nincs hova menteni (`ephemeral`). */}
-                        {!glancing &&
-                          !ephemeral &&
-                          resolved.conflicts.map((cluster) => (
-                            <MergeButton
-                              key={`${d.dateKey}-${cluster.key}-${cluster.startMin}`}
-                              cluster={cluster}
-                              dayName={d.name}
-                              center={top(
-                                (cluster.startMin + cluster.endMin) / 2,
-                              )}
-                              onChoose={choose}
-                            />
-                          ))}
+                          {!glancing &&
+                            !ephemeral &&
+                            resolved.conflicts.map((cluster) => (
+                              <MergeButton
+                                key={`${d.dateKey}-${cluster.key}-${cluster.startMin}`}
+                                cluster={cluster}
+                                dayName={d.name}
+                                center={top(
+                                  (cluster.startMin + cluster.endMin) / 2,
+                                )}
+                                onChoose={choose}
+                              />
+                            ))}
 
-                        {/* "Most" vonal */}
-                        {showNow && nowMin !== null && (
-                          <div
-                            className="pointer-events-none absolute inset-x-0 z-10 flex items-center"
-                            style={{ top: top(nowMin) }}
-                            aria-hidden
-                          >
-                            <span className="relative -ml-[3px] flex size-1.5">
-                              {!reduce && (
-                                <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand/50" />
-                              )}
-                              <span className="relative inline-flex size-1.5 rounded-full bg-brand" />
-                            </span>
-                            <span className="h-px flex-1 bg-brand/70" />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </motion.div>
+                          {/* "Most" vonal */}
+                          {showNow && nowMin !== null && (
+                            <div
+                              className="pointer-events-none absolute inset-x-0 z-10 flex items-center"
+                              style={{ top: top(nowMin) }}
+                              aria-hidden
+                            >
+                              <span className="relative -ml-[3px] flex size-1.5">
+                                {!reduce && (
+                                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand/50" />
+                                )}
+                                <span className="relative inline-flex size-1.5 rounded-full bg-brand" />
+                              </span>
+                              <span className="h-px flex-1 bg-brand/70" />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </m.div>
+              </MotionFeatures>
             </div>
           </div>
 

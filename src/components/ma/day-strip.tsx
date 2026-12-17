@@ -1,6 +1,7 @@
 "use client";
 
-import { type MotionValue, motion, useTransform } from "motion/react";
+import { type MotionValue, m, useTransform } from "framer-motion";
+import { MotionFeatures } from "@/components/motion-features";
 import { shortDayName } from "@/components/timetable/shared";
 import type { DualStatus } from "@/lib/dualis";
 import { cn } from "@/lib/utils";
@@ -57,80 +58,82 @@ export function DayStrip({
   const shift = useTransform(progress, (p) => `${p * 100}%`);
 
   return (
-    <div
-      role="tablist"
-      aria-label="A hét napjai"
-      className={cn("relative flex w-full items-stretch", className)}
-    >
-      <motion.span
-        aria-hidden
-        style={{ x: shift, width: `${100 / count}%` }}
-        className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-foreground/10"
-      />
-      {days.map((day, i) => {
-        const active = i === index;
-        const isToday = day.dateKey === todayDateKey;
-        return (
-          <button
-            key={day.dateKey}
-            type="button"
-            role="tab"
-            id={`day-tab-${i}`}
-            aria-controls={`day-panel-${i}`}
-            aria-selected={active}
-            //* A nem aktív fülek kiesnek a tabulátor-sorból: a nyilak lapoznak
-            //* köztük, ahogy a fülsávoknál szokás.
-            tabIndex={active ? 0 : -1}
-            onClick={() => onPick(i)}
-            onKeyDown={(event) => {
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
-                return;
-              event.preventDefault();
-              const next = Math.min(
-                Math.max(i + (event.key === "ArrowRight" ? 1 : -1), 0),
-                count - 1,
-              );
-              onPick(next);
-              document.getElementById(`day-tab-${next}`)?.focus();
-            }}
-            className={cn(
-              "relative z-10 flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1 py-2",
-              //! A LÁTHATÓ PIRULA KICSI, A CÉLPONT NEM. A projekt saját szabálya
-              //! (`.touch-target`) 44 képpontot ír elő durva mutatóeszközön; a
-              //! fül viszont 32 képpont magas, mert egy 44 képpontos sáv a
-              //! telefon képernyőjének további 1,5%-át venné el ÁLLANDÓAN. A
-              //! megoldás nem a pirula hizlalása: egy láthatatlan réteg nyúlik
-              //! ki fölé-alá a fejléc SAJÁT térközébe, ahol amúgy sincs semmi.
-              //! Így a fül 44 képpontról fogható, miközben 32-t foglal.
-              "after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']",
-              "text-xs font-semibold transition-colors duration-150",
-              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
-              active
-                ? "text-foreground"
-                : "text-muted-strong hover:text-foreground",
-              //* A duális nap a hét MÁSIK fajta napja — a napsáv ezt ugyanazzal
-              //* a színnel mondja, mint a heti panel sora.
-              !active && day.dual === "dual" && "text-primary/75",
-            )}
-          >
-            {/*//* A szem a rövidítést látja, a felolvasó a teljes nevet. */}
-            <span aria-hidden className="truncate">
-              {shortDayName(day.name)}
-            </span>
-            <span className="sr-only">{day.name}</span>
-            {isToday && (
-              <>
-                {/*//* Piros csak élő szerepben: a mai nap jelzése. */}
-                <span
-                  className="size-1 shrink-0 rounded-full bg-brand"
-                  aria-hidden
-                />
-                <span className="sr-only">(ma)</span>
-              </>
-            )}
-          </button>
-        );
-      })}
-    </div>
+    <MotionFeatures>
+      <div
+        role="tablist"
+        aria-label="A hét napjai"
+        className={cn("relative flex w-full items-stretch", className)}
+      >
+        <m.span
+          aria-hidden
+          style={{ x: shift, width: `${100 / count}%` }}
+          className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-foreground/10"
+        />
+        {days.map((day, i) => {
+          const active = i === index;
+          const isToday = day.dateKey === todayDateKey;
+          return (
+            <button
+              key={day.dateKey}
+              type="button"
+              role="tab"
+              id={`day-tab-${i}`}
+              aria-controls={`day-panel-${i}`}
+              aria-selected={active}
+              //* A nem aktív fülek kiesnek a tabulátor-sorból: a nyilak lapoznak
+              //* köztük, ahogy a fülsávoknál szokás.
+              tabIndex={active ? 0 : -1}
+              onClick={() => onPick(i)}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+                  return;
+                event.preventDefault();
+                const next = Math.min(
+                  Math.max(i + (event.key === "ArrowRight" ? 1 : -1), 0),
+                  count - 1,
+                );
+                onPick(next);
+                document.getElementById(`day-tab-${next}`)?.focus();
+              }}
+              className={cn(
+                "relative z-10 flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-1 py-2",
+                //! A LÁTHATÓ PIRULA KICSI, A CÉLPONT NEM. A projekt saját szabálya
+                //! (`.touch-target`) 44 képpontot ír elő durva mutatóeszközön; a
+                //! fül viszont 32 képpont magas, mert egy 44 képpontos sáv a
+                //! telefon képernyőjének további 1,5%-át venné el ÁLLANDÓAN. A
+                //! megoldás nem a pirula hizlalása: egy láthatatlan réteg nyúlik
+                //! ki fölé-alá a fejléc SAJÁT térközébe, ahol amúgy sincs semmi.
+                //! Így a fül 44 képpontról fogható, miközben 32-t foglal.
+                "after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']",
+                "text-xs font-semibold transition-colors duration-150",
+                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+                active
+                  ? "text-foreground"
+                  : "text-muted-strong hover:text-foreground",
+                //* A duális nap a hét MÁSIK fajta napja — a napsáv ezt ugyanazzal
+                //* a színnel mondja, mint a heti panel sora.
+                !active && day.dual === "dual" && "text-primary/75",
+              )}
+            >
+              {/*//* A szem a rövidítést látja, a felolvasó a teljes nevet. */}
+              <span aria-hidden className="truncate">
+                {shortDayName(day.name)}
+              </span>
+              <span className="sr-only">{day.name}</span>
+              {isToday && (
+                <>
+                  {/*//* Piros csak élő szerepben: a mai nap jelzése. */}
+                  <span
+                    className="size-1 shrink-0 rounded-full bg-brand"
+                    aria-hidden
+                  />
+                  <span className="sr-only">(ma)</span>
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </MotionFeatures>
   );
 }

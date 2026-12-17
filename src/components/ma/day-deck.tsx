@@ -3,11 +3,11 @@
 import {
   animate,
   type MotionValue,
-  motion,
+  m,
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
-} from "motion/react";
+} from "framer-motion";
 import {
   useCallback,
   useEffect,
@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { MotionFeatures } from "@/components/motion-features";
 import { cn } from "@/lib/utils";
 
 //* ---------------------------------------------------------------------------
@@ -364,43 +365,45 @@ export function DayDeck({
   };
 
   return (
-    <motion.div
-      ref={viewportRef}
-      style={{ height, touchAction: "pan-y" }}
-      className={cn("relative overflow-hidden", className)}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerFinish}
-      onPointerCancel={onPointerFinish}
-      onKeyDown={onKeyDown}
-    >
-      <motion.div className="absolute inset-x-0 top-0" style={{ x }}>
-        {keys.map((key, i) => (
-          <div
-            key={key}
-            ref={(el) => {
-              panelsRef.current[i] = el;
-            }}
-            role="tabpanel"
-            id={`day-panel-${i}`}
-            aria-labelledby={`day-tab-${i}`}
-            //! A HÁTTÉRBEN ÁLLÓ NAPOK NEM LÉTEZNEK — se a tabulátornak, se a
-            //! képernyőolvasónak. Az `inert` mindkettőt egyszerre intézi el;
-            //! `aria-hidden` egyedül csak az olvasót zárná ki, a fókusz
-            //! továbbra is beleszaladna egy láthatatlan nap gombjaiba.
-            inert={i !== index}
-            className={cn(
-              "absolute top-0 w-full",
-              //* Húzás közben a szövegkijelölés a mozdulat ellen dolgozik —
-              //* nyugalomban viszont a diáké a terem száma, ki lehessen másolni.
-              dragging && "select-none",
-            )}
-            style={{ left: `${i * 100}%` }}
-          >
-            {renderPanel(i)}
-          </div>
-        ))}
-      </motion.div>
-    </motion.div>
+    <MotionFeatures>
+      <m.div
+        ref={viewportRef}
+        style={{ height, touchAction: "pan-y" }}
+        className={cn("relative overflow-hidden", className)}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerFinish}
+        onPointerCancel={onPointerFinish}
+        onKeyDown={onKeyDown}
+      >
+        <m.div className="absolute inset-x-0 top-0" style={{ x }}>
+          {keys.map((key, i) => (
+            <div
+              key={key}
+              ref={(el) => {
+                panelsRef.current[i] = el;
+              }}
+              role="tabpanel"
+              id={`day-panel-${i}`}
+              aria-labelledby={`day-tab-${i}`}
+              //! A HÁTTÉRBEN ÁLLÓ NAPOK NEM LÉTEZNEK — se a tabulátornak, se a
+              //! képernyőolvasónak. Az `inert` mindkettőt egyszerre intézi el;
+              //! `aria-hidden` egyedül csak az olvasót zárná ki, a fókusz
+              //! továbbra is beleszaladna egy láthatatlan nap gombjaiba.
+              inert={i !== index}
+              className={cn(
+                "absolute top-0 w-full",
+                //* Húzás közben a szövegkijelölés a mozdulat ellen dolgozik —
+                //* nyugalomban viszont a diáké a terem száma, ki lehessen másolni.
+                dragging && "select-none",
+              )}
+              style={{ left: `${i * 100}%` }}
+            >
+              {renderPanel(i)}
+            </div>
+          ))}
+        </m.div>
+      </m.div>
+    </MotionFeatures>
   );
 }

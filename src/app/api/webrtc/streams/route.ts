@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { requireTeacher } from "@/lib/classroom-store";
+import { teacherForHeartbeat } from "@/lib/classroom-store";
 import { resolveIdentity } from "@/lib/webrtc-identity";
 import {
   isPeerId,
@@ -28,7 +28,7 @@ import {
 //! ─── A TANÁRI JELET A SZERVER ADJA ─────────────────────────────────────────
 //! Ha a megosztó tanár, a bejegyzés megkapja a JELÉT is — ettől jelenik meg az
 //! „élő" jelzés a diákok óráin (lásd `webrtc-live.ts`). A jelet a
-//! `requireTeacher` oldja fel az ADATBÁZISBÓL és a Jedlikinfo tanárlistájából;
+//! `teacherForHeartbeat` oldja fel az ADATBÁZISBÓL és a Jedlikinfo tanárlistájából;
 //! a kérés törzséből SOHA. Enélkül bárki bármelyik tanár óráira tehetne
 //! „most élőben" jelzést — a diákok órarendjére, a tanár tudta nélkül.
 //! ═══════════════════════════════════════════════════════════════════════════
@@ -37,8 +37,8 @@ export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 4 * 1024;
 
-//* A lista pillanatkép, és tíz másodperc múlva már nem az — köztes
-//* gyorsítótár sosem teheti el.
+//* Az írások válasza személyes (a saját bejegyzésed, a saját ládád): köztes
+//* gyorsítótár sosem teheti el. A LISTA más — lásd a `GET`-et.
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, {
     status,
@@ -72,9 +72,26 @@ async function readBody(
   return json({ error: "invalid-json" }, 400);
 }
 
+//! ─── A LISTÁT A CDN ADJA KI, NEM A FÜGGVÉNY (JDLK-77) ──────────────────────
+//! Ezt a címet kérdezi minden nyitott `/webrtc` fül ÉS minden kinyitott
+//! órakártya „élő" jelzése (`webrtc-live.ts`). Amíg minden kérdés egy
+//! függvényhívás volt, harminc diák egy osztályteremben másodpercenként
+//! nyolcat jelentett — ez ette fel a havi keretet. A válasz mindenkinek
+//! ugyanaz (nem olvas munkamenetet), tehát a CDN két másodpercig bárkinek
+//! kiadhatja ugyanazt, és még négyig a régit, amíg a háttérben frissül.
+//*
+//! AMI ENNEK AZ ÁRA: egy új megosztás legfeljebb ~6 másodperc múlva tűnik fel
+//! a listán, egy leállított ugyanennyi ideig még látszik (csatlakozáskor a
+//! jelzőcsatorna úgyis `no-stream`-mel felel). A böngésző maga nem teheti el
+//! (`max-age=0`): a fül minden kérdése a CDN-ig elmegy.
+const LIST_CACHE = "public, max-age=0, s-maxage=2, stale-while-revalidate=4";
+
 export async function GET() {
   const streams = await listStreams();
-  return json({ streams, distributed: webrtcStoreDistributed() });
+  return NextResponse.json(
+    { streams, distributed: webrtcStoreDistributed() },
+    { headers: { "Cache-Control": LIST_CACHE } },
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -104,11 +121,11 @@ export async function POST(req: NextRequest) {
   //* felküldhető, és semmi nem múlik rajta.
   const viewers = Number(body.viewers);
 
-  //! A TANÁRI JEL FELOLDÁSA MINDEN SZÍVVERÉSNÉL ÚJRA MEGTÖRTÉNIK. Így egy
-  //! visszavont tanári jog a megosztás alatt is érvényre jut: a jelzés a
-  //! következő szívverésnél eltűnik a diákok óráiról. A lekérdezés ára egy
-  //! indexelt sor 15 másodpercenként, megosztásonként.
-  const teacher = await requireTeacher();
+  //! A TANÁRI JELET A SZÍVVERÉS ÖT PERCENKÉNT OLDJA FEL ÚJRA (JDLK-77, lásd
+  //! `teacherForHeartbeat`). Egy visszavont tanári jog így legfeljebb öt
+  //! percig látszik még a diákok óráin; korábban minden szívverés (30 mp) egy
+  //! adatbázis-kör volt ugyanarra a válaszra.
+  const teacher = await teacherForHeartbeat();
 
   const stream: StreamSummary & { updatedAt: number } = {
     id,

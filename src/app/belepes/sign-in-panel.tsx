@@ -20,8 +20,8 @@ import {
   linkGoogleAccount,
   signInWithGoogle,
   signInWithSchool,
-  useSession,
 } from "@/lib/auth-client";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 //! ─── A BELÉPŐ ŰRLAP ─────────────────────────────────────────────────────────

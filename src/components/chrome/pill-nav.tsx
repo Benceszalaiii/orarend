@@ -1,6 +1,13 @@
 "use client";
 
 import {
+  animate,
+  type MotionValue,
+  m,
+  useMotionValue,
+  useReducedMotion,
+} from "framer-motion";
+import {
   ChevronDown,
   Compass,
   DoorOpen,
@@ -8,13 +15,6 @@ import {
   type LucideIcon,
   Presentation,
 } from "lucide-react";
-import {
-  animate,
-  type MotionValue,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -45,6 +45,7 @@ import {
   SubjectQuickPick,
 } from "@/components/chrome/subject-quick-pick";
 import { useWideChrome } from "@/components/chrome/use-wide-chrome";
+import { MotionFeatures } from "@/components/motion-features";
 import {
   DEFAULT_IDENTITY,
   type Identity,
@@ -459,7 +460,7 @@ function LiquidLayer({
       style={{ filter: `url(#${filterId}) ${shadow}` }}
     >
       {remnants.map((rm) => (
-        <motion.div
+        <m.div
           key={rm.id}
           className={cn("absolute top-0 left-0 h-full rounded-full", rm.blob)}
           style={{ x: rm.l, width: rm.r - rm.l, originX: rm.dir > 0 ? 1 : 0 }}
@@ -471,7 +472,7 @@ function LiquidLayer({
           }
         />
       ))}
-      <motion.div
+      <m.div
         className={cn("absolute top-0 left-0 h-full rounded-full", blob)}
         style={{ x: left, width, scaleY }}
       />
@@ -679,7 +680,7 @@ function RoleSwitch({
                 selected && !canPick && "cursor-default",
               )}
             >
-              <motion.span
+              <m.span
                 key={selected ? `${id}-${flips}` : id}
                 aria-hidden
                 className="flex"
@@ -692,8 +693,8 @@ function RoleSwitch({
                 transition={ROLL}
               >
                 <Icon className="size-4 shrink-0" strokeWidth={2.25} />
-              </motion.span>
-              <motion.span
+              </m.span>
+              <m.span
                 aria-hidden
                 initial={
                   fromRole
@@ -748,7 +749,7 @@ function RoleSwitch({
                     />
                   )}
                 </span>
-              </motion.span>
+              </m.span>
             </button>
             {/*//! HAGYOMÁNYOS MÓDBAN A VALÓDI `<select>` FEKSZIK AZ AKTÍV
                 //! SZEREPEN, átlátszón: a koppintás a böngésző saját listáját
@@ -863,19 +864,19 @@ function InkLabel({
 
   return (
     <span ref={ref} className="relative flex">
-      <motion.span
+      <m.span
         className={cn("flex items-center text-foreground", className)}
         style={{ clipPath: baseClip }}
       >
         {label}
-      </motion.span>
-      <motion.span
+      </m.span>
+      <m.span
         aria-hidden
         className="pointer-events-none absolute inset-0 flex items-center text-background"
         style={{ clipPath: inkClip }}
       >
         {label}
-      </motion.span>
+      </m.span>
     </span>
   );
 }
@@ -1183,208 +1184,99 @@ export function PillNav({
   const PlaceIcon = (!wide && place?.Icon) || Compass;
 
   return (
-    <nav
-      ref={navRef}
-      data-pill-nav
-      data-floating={floating || undefined}
-      aria-label="Nézetek"
-      onPointerDown={squash}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onPointerLeave={release}
-      className={cn(
-        //! `z-20`: A BUBORÉK A VÁLTÓ FÁJÁBAN ÉL, tehát a váltó rétegével
-        //! együtt fedi a sort követő testvéreket — a sáv műveletsorát és a
-        //! napsávot. Enélkül azok a buborék FÖLÉ rajzolódtak.
-        "relative isolate z-20 inline-flex h-10 shrink-0 touch-manipulation select-none items-stretch rounded-full p-1 [-webkit-tap-highlight-color:transparent]",
-        //! NINCS KÖRVONAL. A tok egy hajszálvonallal keretezve „kiemelt"
-        //! gombbá vált a sorban, és a belőle kicsorduló nyakat is elvágta:
-        //! a folyadék a vonalon át nem olvadhat a tokba. A tok a színével
-        //! válik el, nem egy kerettel.
-        floating ? "bg-background" : "bg-card",
-        className,
-      )}
-    >
-      <GooFilter id={filterId} />
-      {activeView && (
-        //! ALAKVÁLTÁSKOR A FOLYADÉK ÚJRA ÁLL FEL, NEM ÁTFOLYIK. A hidratálás
-        //! után (és ablakméretezéskor) a cellák sora kicserélődik — a régi
-        //! cella helyéről átfolyni egy már nem létező cellából folyna.
-        <div
-          key={wide ? "wide" : "narrow"}
-          className="pointer-events-none absolute inset-1"
-        >
-          <LiquidLayer
-            order={order}
-            activeKey={activeView}
-            fromKey={fromView}
-            hoverKey={hoverView}
-            itemsRef={itemsRef}
-            filterId={filterId}
-            blob="bg-foreground"
-            shadow="drop-shadow(0 2px 4px oklch(0 0 0 / 0.3))"
-            press={press}
-            left={liquidLeft}
-            right={liquidRight}
-            restExtra={6}
-            seed={pour}
-          />
-        </div>
-      )}
-      <div ref={rowRef} className="relative flex items-stretch">
-        {VIEWS.map(({ id, label, title }) => {
-          const active = id === activeView;
-          const wasActive = fromView ? id === fromView : active;
-          return (
-            <div
-              key={id}
-              ref={(el) => {
-                if (el) itemsRef.current.set(id, el);
-                else itemsRef.current.delete(id);
-              }}
-              data-pn-cell={id}
-              data-active={active || undefined}
-              className="relative flex items-center"
-            >
-              <Link
-                href={id === "today" ? "/ma" : weekHref}
-                title={title}
-                aria-current={active ? "page" : undefined}
-                onPointerEnter={(e) =>
-                  e.pointerType === "mouse" && setHoverView(id)
-                }
-                onPointerLeave={() => setHoverView(null)}
-                className={cn(
-                  "group relative flex h-full items-center rounded-full pr-2 pl-3 text-sm font-semibold tracking-[-0.01em] outline-none sm:pl-3.5",
-                  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  active && "cursor-default",
-                )}
-              >
-                <InkLabel
-                  label={label}
-                  rowRef={rowRef}
-                  left={liquidLeft}
-                  right={liquidRight}
-                  liquid={Boolean(activeView)}
-                  className={cn(
-                    "transition-opacity duration-200 motion-reduce:transition-none",
-                    //! SÖTÉT TOKON A TELJES FEHÉR KIABÁL. A rámutatás ott
-                    //! csak halkan erősödhet; világos tokon a teljes erő marad.
-                    idleInk(active),
-                  )}
-                />
-              </Link>
-              <motion.div
-                initial={
-                  fromView
-                    ? {
-                        width: wasActive ? "auto" : 6,
-                        opacity: wasActive ? 1 : 0,
-                      }
-                    : false
-                }
-                animate={{
-                  width: active ? "auto" : 6,
-                  opacity: active ? 1 : 0,
+    <MotionFeatures>
+      <nav
+        ref={navRef}
+        data-pill-nav
+        data-floating={floating || undefined}
+        aria-label="Nézetek"
+        onPointerDown={squash}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onPointerLeave={release}
+        className={cn(
+          //! `z-20`: A BUBORÉK A VÁLTÓ FÁJÁBAN ÉL, tehát a váltó rétegével
+          //! együtt fedi a sort követő testvéreket — a sáv műveletsorát és a
+          //! napsávot. Enélkül azok a buborék FÖLÉ rajzolódtak.
+          "relative isolate z-20 inline-flex h-10 shrink-0 touch-manipulation select-none items-stretch rounded-full p-1 [-webkit-tap-highlight-color:transparent]",
+          //! NINCS KÖRVONAL. A tok egy hajszálvonallal keretezve „kiemelt"
+          //! gombbá vált a sorban, és a belőle kicsorduló nyakat is elvágta:
+          //! a folyadék a vonalon át nem olvadhat a tokba. A tok a színével
+          //! válik el, nem egy kerettel.
+          floating ? "bg-background" : "bg-card",
+          className,
+        )}
+      >
+        <GooFilter id={filterId} />
+        {activeView && (
+          //! ALAKVÁLTÁSKOR A FOLYADÉK ÚJRA ÁLL FEL, NEM ÁTFOLYIK. A hidratálás
+          //! után (és ablakméretezéskor) a cellák sora kicserélődik — a régi
+          //! cella helyéről átfolyni egy már nem létező cellából folyna.
+          <div
+            key={wide ? "wide" : "narrow"}
+            className="pointer-events-none absolute inset-1"
+          >
+            <LiquidLayer
+              order={order}
+              activeKey={activeView}
+              fromKey={fromView}
+              hoverKey={hoverView}
+              itemsRef={itemsRef}
+              filterId={filterId}
+              blob="bg-foreground"
+              shadow="drop-shadow(0 2px 4px oklch(0 0 0 / 0.3))"
+              press={press}
+              left={liquidLeft}
+              right={liquidRight}
+              restExtra={6}
+              seed={pour}
+            />
+          </div>
+        )}
+        <div ref={rowRef} className="relative flex items-stretch">
+          {VIEWS.map(({ id, label, title }) => {
+            const active = id === activeView;
+            const wasActive = fromView ? id === fromView : active;
+            return (
+              <div
+                key={id}
+                ref={(el) => {
+                  if (el) itemsRef.current.set(id, el);
+                  else itemsRef.current.delete(id);
                 }}
-                transition={
-                  reduced
-                    ? INSTANT
-                    : {
-                        width: COLLAPSE,
-                        opacity: active
-                          ? { duration: 0.22, delay: 0.14 }
-                          : { duration: 0.1 },
-                      }
-                }
-                className="flex h-full items-center [overflow-x:clip]"
+                data-pn-cell={id}
+                data-active={active || undefined}
+                className="relative flex items-center"
               >
-                <div data-liquid-extra className="shrink-0 pr-1">
-                  <RoleSwitch
-                    role={role}
-                    keys={ROLE_KEYS_OF[id]}
-                    fromRole={fromRole}
-                    onToggle={pickRole}
-                    filterId={filterId}
-                    hidden={!active}
-                    picker={active ? rolePicker : null}
-                    quick={quick}
-                    open={pickOpen}
-                    onOpen={() => {
-                      setPlacesOpen(false);
-                      setPickOpen((v) => !v);
-                    }}
-                    pickId={pickId}
-                    triggerRef={active ? pickTriggerRef : undefined}
-                    selectRef={active ? nativeRef : undefined}
-                  />
-                </div>
-              </motion.div>
-            </div>
-          );
-        })}
-
-        {/*//! ─── SÁV-ALAKBAN A HELYEK SAJÁT CELLÁT KAPNAK ─────────────────────
-            //! Asztalon az eszköztár második sora eddig MÁSODSZOR is kirakta
-            //! a helyeket, pirulaként — ugyanaz a hat hivatkozás két helyen, a
-            //! váltóban egy buborék mögött, alatta ikonsorként. Most egy helyen
-            //! állnak: a váltóban, ikonnyi cellákként, és a folyadék egyenesen
-            //! arra folyik, ahol állsz. A név a buborékban áll (`RailTips`,
-            //! gyorsbillentyűvel), az aktív cellán kiírva.
-            //*
-            //! TELEFONON MARAD AZ IRÁNYTŰ. Hat ikon 375 px-en a sor elől venné
-            //! el a helyet — ott a buborék a jó válasz (lásd lentebb).
-            //*
-            //! A TESTRESZABÓ ITT A VÁLTÓT RÖVIDÍTI. Ami rejtett, nem kap cellát
-            //! (kivéve, ha épp ott állsz), és az iránytű visszajön a végére: a
-            //! buborék a rejtett helyek útja marad. */}
-        {inline.map((p) => {
-          const active = p.id === activeView;
-          const wasActive = fromView ? p.id === fromView : active;
-          return (
-            <div
-              key={p.id}
-              ref={(el) => {
-                if (el) itemsRef.current.set(p.id, el);
-                else itemsRef.current.delete(p.id);
-              }}
-              data-pn-cell={p.id}
-              data-active={active || undefined}
-              className="relative flex items-center"
-            >
-              <Link
-                href={p.href}
-                referrerPolicy={p.id === "map" ? "no-referrer" : undefined}
-                aria-label={p.label}
-                aria-current={active ? "page" : undefined}
-                data-tip={p.label}
-                data-tip-hint={p.hint}
-                data-key={p.hotkey}
-                onPointerEnter={(e) =>
-                  e.pointerType === "mouse" && setHoverView(p.id)
-                }
-                onPointerLeave={() => setHoverView(null)}
-                className={cn(
-                  "group relative flex h-full items-center rounded-full pr-1 pl-2.5 text-sm font-semibold tracking-[-0.01em] outline-none",
-                  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  active && "cursor-default",
-                )}
-              >
-                <InkLabel
-                  label={
-                    <p.Icon aria-hidden className="size-4" strokeWidth={2.25} />
+                <Link
+                  href={id === "today" ? "/ma" : weekHref}
+                  title={title}
+                  aria-current={active ? "page" : undefined}
+                  onPointerEnter={(e) =>
+                    e.pointerType === "mouse" && setHoverView(id)
                   }
-                  rowRef={rowRef}
-                  left={liquidLeft}
-                  right={liquidRight}
-                  liquid
+                  onPointerLeave={() => setHoverView(null)}
                   className={cn(
-                    "transition-opacity duration-200 motion-reduce:transition-none",
-                    idleInk(active),
+                    "group relative flex h-full items-center rounded-full pr-2 pl-3 text-sm font-semibold tracking-[-0.01em] outline-none sm:pl-3.5",
+                    "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    active && "cursor-default",
                   )}
-                />
-                <motion.span
-                  aria-hidden
+                >
+                  <InkLabel
+                    label={label}
+                    rowRef={rowRef}
+                    left={liquidLeft}
+                    right={liquidRight}
+                    liquid={Boolean(activeView)}
+                    className={cn(
+                      "transition-opacity duration-200 motion-reduce:transition-none",
+                      //! SÖTÉT TOKON A TELJES FEHÉR KIABÁL. A rámutatás ott
+                      //! csak halkan erősödhet; világos tokon a teljes erő marad.
+                      idleInk(active),
+                    )}
+                  />
+                </Link>
+                <m.div
                   initial={
                     fromView
                       ? {
@@ -1409,24 +1301,138 @@ export function PillNav({
                   }
                   className="flex h-full items-center [overflow-x:clip]"
                 >
-                  <span data-liquid-extra className="block w-max min-w-1.5">
-                    <span className="block px-1.5">
-                      <InkLabel
-                        label={p.label}
-                        rowRef={rowRef}
-                        left={liquidLeft}
-                        right={liquidRight}
-                        liquid={active}
-                      />
-                    </span>
-                  </span>
-                </motion.span>
-              </Link>
-            </div>
-          );
-        })}
+                  <div data-liquid-extra className="shrink-0 pr-1">
+                    <RoleSwitch
+                      role={role}
+                      keys={ROLE_KEYS_OF[id]}
+                      fromRole={fromRole}
+                      onToggle={pickRole}
+                      filterId={filterId}
+                      hidden={!active}
+                      picker={active ? rolePicker : null}
+                      quick={quick}
+                      open={pickOpen}
+                      onOpen={() => {
+                        setPlacesOpen(false);
+                        setPickOpen((v) => !v);
+                      }}
+                      pickId={pickId}
+                      triggerRef={active ? pickTriggerRef : undefined}
+                      selectRef={active ? nativeRef : undefined}
+                    />
+                  </div>
+                </m.div>
+              </div>
+            );
+          })}
 
-        {/*//! ─── A HELYEK CELLÁJA ─────────────────────────────────────────
+          {/*//! ─── SÁV-ALAKBAN A HELYEK SAJÁT CELLÁT KAPNAK ─────────────────────
+            //! Asztalon az eszköztár második sora eddig MÁSODSZOR is kirakta
+            //! a helyeket, pirulaként — ugyanaz a hat hivatkozás két helyen, a
+            //! váltóban egy buborék mögött, alatta ikonsorként. Most egy helyen
+            //! állnak: a váltóban, ikonnyi cellákként, és a folyadék egyenesen
+            //! arra folyik, ahol állsz. A név a buborékban áll (`RailTips`,
+            //! gyorsbillentyűvel), az aktív cellán kiírva.
+            //*
+            //! TELEFONON MARAD AZ IRÁNYTŰ. Hat ikon 375 px-en a sor elől venné
+            //! el a helyet — ott a buborék a jó válasz (lásd lentebb).
+            //*
+            //! A TESTRESZABÓ ITT A VÁLTÓT RÖVIDÍTI. Ami rejtett, nem kap cellát
+            //! (kivéve, ha épp ott állsz), és az iránytű visszajön a végére: a
+            //! buborék a rejtett helyek útja marad. */}
+          {inline.map((p) => {
+            const active = p.id === activeView;
+            const wasActive = fromView ? p.id === fromView : active;
+            return (
+              <div
+                key={p.id}
+                ref={(el) => {
+                  if (el) itemsRef.current.set(p.id, el);
+                  else itemsRef.current.delete(p.id);
+                }}
+                data-pn-cell={p.id}
+                data-active={active || undefined}
+                className="relative flex items-center"
+              >
+                <Link
+                  href={p.href}
+                  referrerPolicy={p.id === "map" ? "no-referrer" : undefined}
+                  aria-label={p.label}
+                  aria-current={active ? "page" : undefined}
+                  data-tip={p.label}
+                  data-tip-hint={p.hint}
+                  data-key={p.hotkey}
+                  onPointerEnter={(e) =>
+                    e.pointerType === "mouse" && setHoverView(p.id)
+                  }
+                  onPointerLeave={() => setHoverView(null)}
+                  className={cn(
+                    "group relative flex h-full items-center rounded-full pr-1 pl-2.5 text-sm font-semibold tracking-[-0.01em] outline-none",
+                    "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    active && "cursor-default",
+                  )}
+                >
+                  <InkLabel
+                    label={
+                      <p.Icon
+                        aria-hidden
+                        className="size-4"
+                        strokeWidth={2.25}
+                      />
+                    }
+                    rowRef={rowRef}
+                    left={liquidLeft}
+                    right={liquidRight}
+                    liquid
+                    className={cn(
+                      "transition-opacity duration-200 motion-reduce:transition-none",
+                      idleInk(active),
+                    )}
+                  />
+                  <m.span
+                    aria-hidden
+                    initial={
+                      fromView
+                        ? {
+                            width: wasActive ? "auto" : 6,
+                            opacity: wasActive ? 1 : 0,
+                          }
+                        : false
+                    }
+                    animate={{
+                      width: active ? "auto" : 6,
+                      opacity: active ? 1 : 0,
+                    }}
+                    transition={
+                      reduced
+                        ? INSTANT
+                        : {
+                            width: COLLAPSE,
+                            opacity: active
+                              ? { duration: 0.22, delay: 0.14 }
+                              : { duration: 0.1 },
+                          }
+                    }
+                    className="flex h-full items-center [overflow-x:clip]"
+                  >
+                    <span data-liquid-extra className="block w-max min-w-1.5">
+                      <span className="block px-1.5">
+                        <InkLabel
+                          label={p.label}
+                          rowRef={rowRef}
+                          left={liquidLeft}
+                          right={liquidRight}
+                          liquid={active}
+                        />
+                      </span>
+                    </span>
+                  </m.span>
+                </Link>
+              </div>
+            );
+          })}
+
+          {/*//! ─── A HELYEK CELLÁJA ─────────────────────────────────────────
             //! Egy gomb, nem négy. Inaktívan egy iránytű: „innen máshová is
             //! mehetsz". Ha egy helyen állsz, a folyadék ide folyik át, az
             //! iránytű helyén a hely SAJÁT ikonja áll, és `sm`-től a neve is —
@@ -1435,146 +1441,147 @@ export function PillNav({
             //! A GOMB NYITVA IS GOMB MARAD. Újra megnyomva becsukja a
             //! buborékot; a folyadék közben nem mozdul, mert a hely, ahol
             //! állsz, nem változott. */}
-        {overflow && (
-          <div
-            ref={(el) => {
-              if (el) itemsRef.current.set("places", el);
-              else itemsRef.current.delete("places");
-            }}
-            data-pn-cell="places"
-            data-active={placesActive || undefined}
-            className="relative flex items-center"
-          >
-            <button
-              ref={triggerRef}
-              type="button"
-              aria-expanded={placesOpen}
-              aria-controls={placesOpen ? panelId : undefined}
-              aria-label={
-                place && !wide ? `Helyek — most: ${place.label}` : "Helyek"
-              }
-              title={
-                wide
-                  ? "A többi hely (a testreszabóban elrejtettek)"
-                  : "További helyek"
-              }
-              onClick={() => {
-                setPickOpen(false);
-                setPlacesOpen((v) => !v);
+          {overflow && (
+            <div
+              ref={(el) => {
+                if (el) itemsRef.current.set("places", el);
+                else itemsRef.current.delete("places");
               }}
-              onPointerEnter={(e) =>
-                e.pointerType === "mouse" && setHoverView("places")
-              }
-              onPointerLeave={() => setHoverView(null)}
-              className={cn(
-                "group relative flex h-full cursor-pointer items-center rounded-full pr-1 pl-2.5 text-sm font-semibold tracking-[-0.01em] outline-none sm:pl-3",
-                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
-              )}
+              data-pn-cell="places"
+              data-active={placesActive || undefined}
+              className="relative flex items-center"
             >
-              <motion.span
-                ref={iconRef}
-                className="relative flex"
-                style={{
-                  x: flyX,
-                  y: flyY,
-                  scale: flyScale,
-                  opacity: flyOpacity,
+              <button
+                ref={triggerRef}
+                type="button"
+                aria-expanded={placesOpen}
+                aria-controls={placesOpen ? panelId : undefined}
+                aria-label={
+                  place && !wide ? `Helyek — most: ${place.label}` : "Helyek"
+                }
+                title={
+                  wide
+                    ? "A többi hely (a testreszabóban elrejtettek)"
+                    : "További helyek"
+                }
+                onClick={() => {
+                  setPickOpen(false);
+                  setPlacesOpen((v) => !v);
                 }}
+                onPointerEnter={(e) =>
+                  e.pointerType === "mouse" && setHoverView("places")
+                }
+                onPointerLeave={() => setHoverView(null)}
+                className={cn(
+                  "group relative flex h-full cursor-pointer items-center rounded-full pr-1 pl-2.5 text-sm font-semibold tracking-[-0.01em] outline-none sm:pl-3",
+                  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
+                )}
               >
-                <InkLabel
-                  label={
-                    <motion.span
-                      key={place?.id ?? "compass"}
-                      className="flex"
-                      initial={false}
-                      animate={{
-                        rotate: placesOpen && !placesActive ? 135 : 0,
-                      }}
-                      transition={reduced ? INSTANT : ROLL}
-                    >
-                      <PlaceIcon className="size-4" strokeWidth={2.25} />
-                    </motion.span>
+                <m.span
+                  ref={iconRef}
+                  className="relative flex"
+                  style={{
+                    x: flyX,
+                    y: flyY,
+                    scale: flyScale,
+                    opacity: flyOpacity,
+                  }}
+                >
+                  <InkLabel
+                    label={
+                      <m.span
+                        key={place?.id ?? "compass"}
+                        className="flex"
+                        initial={false}
+                        animate={{
+                          rotate: placesOpen && !placesActive ? 135 : 0,
+                        }}
+                        transition={reduced ? INSTANT : ROLL}
+                      >
+                        <PlaceIcon className="size-4" strokeWidth={2.25} />
+                      </m.span>
+                    }
+                    rowRef={rowRef}
+                    left={liquidLeft}
+                    right={liquidRight}
+                    liquid={Boolean(activeView)}
+                    follow={flyFollow}
+                    className={cn(
+                      "transition-opacity duration-200 motion-reduce:transition-none",
+                      idleInk(placesActive || placesOpen),
+                    )}
+                  />
+                </m.span>
+                <m.span
+                  initial={
+                    fromView
+                      ? {
+                          width: placesWasActive ? "auto" : 6,
+                          opacity: placesWasActive ? 1 : 0,
+                        }
+                      : false
                   }
-                  rowRef={rowRef}
-                  left={liquidLeft}
-                  right={liquidRight}
-                  liquid={Boolean(activeView)}
-                  follow={flyFollow}
-                  className={cn(
-                    "transition-opacity duration-200 motion-reduce:transition-none",
-                    idleInk(placesActive || placesOpen),
-                  )}
-                />
-              </motion.span>
-              <motion.span
-                initial={
-                  fromView
-                    ? {
-                        width: placesWasActive ? "auto" : 6,
-                        opacity: placesWasActive ? 1 : 0,
-                      }
-                    : false
-                }
-                animate={{
-                  width: placesActive ? "auto" : 6,
-                  opacity: placesActive ? 1 : 0,
-                }}
-                transition={
-                  reduced
-                    ? INSTANT
-                    : {
-                        width: COLLAPSE,
-                        opacity: placesActive
-                          ? { duration: 0.22, delay: 0.14 }
-                          : { duration: 0.1 },
-                      }
-                }
-                className="flex h-full items-center [overflow-x:clip]"
-              >
-                <span data-liquid-extra className="block w-max min-w-1.5">
-                  <span className="block pr-1.5 pl-1.5 max-sm:hidden">
-                    <InkLabel
-                      label={place?.label ?? ""}
-                      rowRef={rowRef}
-                      left={liquidLeft}
-                      right={liquidRight}
-                      liquid={placesActive}
-                    />
+                  animate={{
+                    width: placesActive ? "auto" : 6,
+                    opacity: placesActive ? 1 : 0,
+                  }}
+                  transition={
+                    reduced
+                      ? INSTANT
+                      : {
+                          width: COLLAPSE,
+                          opacity: placesActive
+                            ? { duration: 0.22, delay: 0.14 }
+                            : { duration: 0.1 },
+                        }
+                  }
+                  className="flex h-full items-center [overflow-x:clip]"
+                >
+                  <span data-liquid-extra className="block w-max min-w-1.5">
+                    <span className="block pr-1.5 pl-1.5 max-sm:hidden">
+                      <InkLabel
+                        label={place?.label ?? ""}
+                        rowRef={rowRef}
+                        left={liquidLeft}
+                        right={liquidRight}
+                        liquid={placesActive}
+                      />
+                    </span>
                   </span>
-                </span>
-              </motion.span>
-            </button>
-          </div>
-        )}
-      </div>
+                </m.span>
+              </button>
+            </div>
+          )}
+        </div>
 
-      {wide && <RailTips railRef={navRef} />}
-      <PlacesPanel
-        open={placesOpen}
-        onClose={closePlaces}
-        navRef={navRef}
-        triggerRef={triggerRef}
-        floating={floating}
-        current={place}
-        panelId={panelId}
-      />
-      {rolePicker && (
-        <SubjectQuickPick
-          spec={rolePicker}
-          open={pickOpen && quick}
-          onClose={closePick}
-          onLegacy={goLegacy}
-          panelId={pickId}
+        {wide && <RailTips railRef={navRef} />}
+        <PlacesPanel
+          open={placesOpen}
+          onClose={closePlaces}
+          navRef={navRef}
+          triggerRef={triggerRef}
+          floating={floating}
+          current={place}
+          panelId={panelId}
         />
-      )}
-      <QuickPickToast
-        open={toast}
-        onUndo={() => {
-          saveQuickPick(true);
-          setToast(false);
-        }}
-        onDismiss={hideToast}
-      />
-    </nav>
+        {rolePicker && (
+          <SubjectQuickPick
+            spec={rolePicker}
+            open={pickOpen && quick}
+            onClose={closePick}
+            onLegacy={goLegacy}
+            panelId={pickId}
+          />
+        )}
+        <QuickPickToast
+          open={toast}
+          onUndo={() => {
+            saveQuickPick(true);
+            setToast(false);
+          }}
+          onDismiss={hideToast}
+        />
+      </nav>
+    </MotionFeatures>
   );
 }

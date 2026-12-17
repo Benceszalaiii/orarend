@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
-import { isClassKey } from "@/lib/prefs-shared";
-import { Customization } from "./customization";
+import { Suspense } from "react";
+import { Customization, CustomizationFromUrl } from "./customization";
 
 export const metadata: Metadata = { title: "Testreszabás - Jedlik Info" };
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ from?: string; class?: string }>;
-}) {
-  const params = await searchParams;
-  const wrapped = params.from === "wrapped";
-  const linked =
-    !wrapped && typeof params.class === "string" && isClassKey(params.class)
-      ? params.class
-      : null;
-  return <Customization wrapped={wrapped} linked={linked} />;
+//! STATIKUS LAP (JDLK-77). A `?from=` és a `?class=` a böngészőben olvasódik
+//! (`CustomizationFromUrl`), nem itt: a szerveroldali `searchParams` minden
+//! megnyitást egy függvényhívássá tenne a Vercelen. A HTML-be az alapállapot
+//! kerül (vissza az órarendre, mentett osztály); a cím a hidratáláskor ér el.
+export default function Page() {
+  return (
+    <Suspense fallback={<Customization wrapped={false} linked={null} />}>
+      <CustomizationFromUrl />
+    </Suspense>
+  );
 }

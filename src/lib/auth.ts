@@ -8,6 +8,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins";
 import { isBlockedAuthPath } from "./auth-blocked-paths";
+import { AUTH_HINT_COOKIE, AUTH_HINT_MAX_AGE } from "./auth-hint";
 import { jedlikAd } from "./auth-jedlik";
 import prisma from "./prisma";
 import { schoolRoleForEmail } from "./school-domain";
@@ -581,6 +582,38 @@ export const auth = betterAuth({
         throw new APIError("FORBIDDEN", {
           message: "Ez a végpont ezen az oldalon nem érhető el.",
         });
+      }
+    }),
+
+    //! ─── A BELÉPÉS JELZŐSÜTIJE (JDLK-77) ─────────────────────────────────
+    //! A lap minden megnyitáskor megkérdezte a szervert, van-e munkamenet —
+    //! az is, aki sosem lépett be: oldalbetöltésenként egy függvényhívás a
+    //! Vercelen. A munkamenet sütijét a böngésző szkriptje nem látja
+    //! (`httpOnly`), ezért mellé kerül egy JELZŐ, amit lát: `1`, semmi más.
+    //! Ha nincs, a kliens meg sem kérdezi a szervert, és a belépés kódját le
+    //! sem tölti (`lib/session.ts`).
+    //*
+    //! A JELZŐ NEM JOGOSULTSÁG. Nem hitelesít semmit, a szerver soha nem olvassa:
+    //! ha valaki kézzel beállítja, annyi történik, hogy a böngészője megkérdezi
+    //! a munkamenetet, és üreset kap — amire a szerver törli a jelzőt.
+    after: createAuthMiddleware(async (ctx) => {
+      const hint = (on: boolean) =>
+        ctx.setCookie(AUTH_HINT_COOKIE, on ? "1" : "", {
+          path: "/",
+          sameSite: "lax",
+          secure: BASE_URL.startsWith("https://"),
+          httpOnly: false,
+          maxAge: on ? AUTH_HINT_MAX_AGE : 0,
+        });
+      if (ctx.context.newSession) {
+        hint(true);
+      } else if (ctx.path === "/sign-out") {
+        hint(false);
+      } else if (ctx.path === "/get-session") {
+        //* A válasz `{ session, user }` vagy `null`. Belépve megújítja a
+        //* jelzőt, kilépve (lejárt munkamenet) törli.
+        const returned = ctx.context.returned as { session?: unknown } | null;
+        hint(Boolean(returned?.session));
       }
     }),
   },

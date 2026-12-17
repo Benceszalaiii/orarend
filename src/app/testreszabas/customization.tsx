@@ -11,6 +11,7 @@ import {
   Undo2,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppearanceOptions } from "@/components/appearance/appearance-menu";
 import { useAppearance } from "@/components/appearance/use-appearance";
@@ -24,6 +25,7 @@ import {
 } from "@/lib/dual-schedule";
 import { classGrid } from "@/lib/first-pick";
 import { onPrefsChanged } from "@/lib/prefs-events";
+import { isClassKey } from "@/lib/prefs-shared";
 import {
   fetchTimetableSubjects,
   loadCachedClass,
@@ -40,6 +42,17 @@ const option =
 const active = "aria-pressed:bg-primary aria-pressed:text-primary-foreground";
 const heading = "text-2xl font-bold tracking-tight";
 const hint = "text-xs leading-relaxed text-muted-strong";
+
+//* A cím két jelzése, a böngészőben olvasva (JDLK-77, lásd `page.tsx`):
+//* `?from=wrapped` — a Wrappedből jött, oda mutat a vissza-gomb;
+//* `?class=10A` — megosztott linkről jött, ezt az osztályt állítja be.
+export function CustomizationFromUrl() {
+  const params = useSearchParams();
+  const wrapped = params.get("from") === "wrapped";
+  const cls = params.get("class");
+  const linked = !wrapped && cls && isClassKey(cls) ? cls : null;
+  return <Customization wrapped={wrapped} linked={linked} />;
+}
 
 export function Customization({
   wrapped,

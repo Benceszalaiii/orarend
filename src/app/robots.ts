@@ -14,13 +14,14 @@ import {
 //! Ez a lap NEM zár ki minden robotot — a keresőt kifejezetten várjuk. Aki
 //! találatot ad, az embert hoz ide; aki tanítóanyagot gyűjt vagy kész választ
 //! épít a tartalomból, az csak elvisz. A névsor és az indoklás a
-//! `lib/ai-bots.ts`-ben van, mert ugyanabból a listából dolgozik a `proxy.ts`
-//! is — a kiírt szabály és a betartatás nem csúszhat szét.
+//! `lib/ai-bots.ts`-ben van.
 //*
-//! A ROBOTS.TXT KÉRÉS, NEM ZÁR. Aki betartja, el se jut a kapuig; aki nem, azt
-//! a `proxy.ts` fogadja 403-mal. Ettől még ki kell írni: a Google-Extended és
-//! az Applebot-Extended mögött nincs külön robot, amit el lehetne kapni — ott
-//! ez az egyetlen létező eszköz.
+//! A ROBOTS.TXT KÉRÉS, NEM ZÁR — és nem is tartatjuk be (JDLK-77). A korábbi
+//! 403-as kapu (`proxy.ts`) minden lapbetöltést függvényhívássá tett, és az
+//! oldal AI-asszisztenseknek is szól (`/llms.txt`, nyílt `/api`). Aki betartja,
+//! nem jön; aki nem, ugyanazt a nyilvános lapot kapja, mint bárki. A kérést
+//! ettől még ki kell írni: a Google-Extended és az Applebot-Extended mögött
+//! nincs külön robot — ott ez az egyetlen létező eszköz.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [

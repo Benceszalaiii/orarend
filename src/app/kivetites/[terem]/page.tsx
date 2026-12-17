@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { KivetitesRoom } from "../kivetites-client";
+import { Suspense } from "react";
+import { KivetitesRoom, KivetitesRoomFromUrl } from "../kivetites-client";
 
 type Props = {
   params: Promise<{ terem: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 function roomOf(raw: string): string {
@@ -12,6 +12,13 @@ function roomOf(raw: string): string {
   } catch {
     return raw;
   }
+}
+
+//! NINCS ELŐRE GYÁRTOTT TEREM, DE AMI EGYSZER ELKÉSZÜLT, AZ MARAD (JDLK-77). Az
+//! üres lista azt mondja ki, hogy a terem lapja az első megnyitáskor készül el,
+//! és onnantól a CDN-ről jön — nem kérésenként renderelve.
+export async function generateStaticParams(): Promise<{ terem: string }[]> {
+  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -24,14 +31,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params, searchParams }: Props) {
-  //* `?tanar=` — az órarendből érkezve: a diák saját (tartalék) címét ehhez a
-  //* tanárhoz keressük. Közvetlen (QR-kódos) megnyitásnál nincs, és nem is kell.
-  const tanar = (await searchParams).tanar;
+//! A `?tanar=` A BÖNGÉSZŐBEN OLVASÓDIK (JDLK-77): a szerveroldali
+//! `searchParams` minden megnyitást kérésenként renderelt lappá tenne. Így a
+//! terem lapja az első megnyitás után a CDN-ről jön.
+export default async function Page({ params }: Props) {
+  const room = roomOf((await params).terem);
   return (
-    <KivetitesRoom
-      room={roomOf((await params).terem)}
-      teacher={typeof tanar === "string" ? tanar : null}
-    />
+    <Suspense fallback={<KivetitesRoom room={room} teacher={null} />}>
+      <KivetitesRoomFromUrl room={room} />
+    </Suspense>
   );
 }
